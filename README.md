@@ -1,0 +1,52 @@
+# Missionbound Labs
+
+> We do not make agents safe. We make the world they live in safe.
+
+An AI agent can only misuse what exists in its world. Most guardrails try to catch a bad
+action after the agent has chosen it: a filter, a classifier, a "denied" message. These labs
+take the other road. They decide what the agent's world contains *before* the agent acts, and
+enforce it with plain, deterministic code. No model sits on the decision path.
+
+Each lab is one small experiment: a claim, the code that tests it, and an honest note on what
+it does and does not show.
+
+## Try a lab: give the prompt to your agent
+
+You do not need to clone anything by hand. Open the lab's `AGENT-PROMPT.md`, copy the prompt
+into your coding agent (Claude Code, Codex, Grok Build, Antigravity, or any agent that can run
+shell commands), and it does the rest: checks what you have, gets the code, runs the demo and
+the tests, and explains the result.
+
+The prompt tells the agent to ask you before anything that costs money, needs a sign-in or
+changes your setup, and to stop if something it needs is missing.
+
+| # | Lab | The claim | Prompt |
+|---|---|---|---|
+| 01 | [A tool that is absent cannot be called](labs/01-absent-tool/) | An MCP gateway that removes tools from the agent's world gives it nothing to argue with, unlike a deny rule | [AGENT-PROMPT.md](labs/01-absent-tool/AGENT-PROMPT.md) |
+
+## Or run it yourself
+
+```bash
+git clone https://github.com/missionbound-labs/labs missionbound-labs
+cd missionbound-labs/labs/01-absent-tool
+node demo.mjs
+```
+
+Run every lab's tests from the root: `npm test`.
+
+Requirements: Node.js 20 or newer. No install step, no API keys. The labs are plain
+JavaScript with `// @ts-check`, so an editor type-checks them without a build step.
+
+## Layout
+
+| Folder | What goes there |
+|---|---|
+| `labs/` | One folder per lab: `README.md`, `AGENT-PROMPT.md`, `demo.mjs`, `test.mjs` |
+| `packages/` | Shared code, once the same piece repeats in two or three labs (none yet) |
+| `infra/` | Ways to run labs in the cloud instead of your own machine (none yet) |
+
+Labs come first. Nothing is built ahead of a lab that needs it.
+
+## License
+
+MIT
