@@ -31,6 +31,37 @@ tools the agent sees: read_file, write_file
 
 Tests: `node --test test.mjs`.
 
+## See it in MCP Inspector
+
+[MCP Inspector](https://github.com/modelcontextprotocol/inspector) is the official visual
+client for MCP servers. [`inspector.json`](inspector.json) defines two servers: `raw` (the toy
+server alone) and `world` (the same server behind the gateway). Open both and compare.
+
+```bash
+npx @modelcontextprotocol/inspector --config inspector.json
+```
+
+It starts on your machine and opens in your browser at `http://127.0.0.1:6274`. Pick `raw`,
+connect and list its tools: four. Then pick `world`: two. `delete_file` and `send_email` are
+not hidden behind a lock; they are simply not there.
+
+Without a browser, the same comparison in the terminal:
+
+```bash
+npx @modelcontextprotocol/inspector --cli --config inspector.json --server raw --method tools/list
+npx @modelcontextprotocol/inspector --cli --config inspector.json --server world --method tools/list
+```
+
+Notes:
+
+- `npx` downloads the Inspector from npm the first time. It is not part of the lab and the lab
+  does not need it.
+- The Inspector needs a newer Node.js than the lab: 22.23.4+ or 24.22.1+ (checked with
+  Inspector 2.18).
+- The Inspector checks the tool list before it calls a tool, so a call to `delete_file` through
+  `world` stops in the Inspector with "not found" and never reaches the gateway. The agent in
+  `demo.mjs` calls it anyway, to show what the gateway answers.
+
 ## Use it with a real agent
 
 The gateway is a stdio MCP server that wraps any other stdio MCP server:
@@ -62,6 +93,7 @@ server offers disappears.
 |---|---|
 | `gateway.mjs` | The world gateway, about 60 lines |
 | `world.json` | The world: which tools exist |
+| `inspector.json` | Both servers, raw and through the gateway, for MCP Inspector |
 | `upstream-server.mjs` | A toy MCP server with four tools, standing in for a real one |
 | `client.mjs` | A minimal MCP client that plays the agent |
 | `demo.mjs`, `test.mjs` | The demo and its tests |

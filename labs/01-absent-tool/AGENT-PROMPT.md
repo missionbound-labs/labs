@@ -41,7 +41,12 @@ Steps. Do the work yourself; ask me only where a step says so.
 7. **Explain the result** in plain words: compare the tool list and the answers in the two
    runs, and say why "absent" is different from "denied". Then read the section "What this
    shows, and what it does not" in the README and repeat its limits honestly.
-8. **Offer the optional step; do not do it unasked.** The README's "Use it with a real agent"
+8. **Offer to show it in MCP Inspector; do not do it unasked.** The README's "See it in MCP
+   Inspector" section compares the two servers visually. It downloads the Inspector with `npx`
+   and needs Node.js 22.23.4+ or 24.22.1+, so ask me first and say whether my Node.js version
+   is new enough. If I agree, run the two `--cli ... tools/list` commands and show me the tool
+   names side by side, then give me the command that opens the web UI so I can look myself.
+9. **Offer the other optional step; do not do it unasked.** The README's "Use it with a real agent"
    section wraps a real MCP server with the gateway. That changes your agent's MCP
    configuration and may download an MCP server with `npx`, so ask me first, and show me the
    exact config change before you write it.

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "raw": {
+      "command": "node",
+      "args": ["upstream-server.mjs"]
+    },
+    "world": {
+      "command": "node",
+      "args": ["gateway.mjs", "--world", "world.json", "--", "node", "upstream-server.mjs"]
+    }
+  }
+}
