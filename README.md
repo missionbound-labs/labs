@@ -23,6 +23,7 @@ changes your setup, and to stop if something it needs is missing.
 | # | Lab | The claim | Prompt |
 |---|---|---|---|
 | 01 | [A tool that is absent cannot be called](labs/01-absent-tool/) | An MCP gateway that removes tools from the agent's world gives it nothing to argue with, unlike a deny rule | [AGENT-PROMPT.md](labs/01-absent-tool/AGENT-PROMPT.md) |
+| 02 | [A reviewer that cannot approve](labs/02-reviewer-cannot-approve/) | A review agent gets three narrow tools (read, comment, request changes); approve and merge are not in its world, even though GitHub folds approval into the same call | [AGENT-PROMPT.md](labs/02-reviewer-cannot-approve/AGENT-PROMPT.md) |
 
 ## Or run it yourself
 

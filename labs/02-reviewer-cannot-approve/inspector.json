@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "node",
+      "args": ["github-toy.mjs"]
+    },
+    "reviewer": {
+      "command": "node",
+      "args": ["reviewer-gateway.mjs", "--repo", "reviewer.json", "--", "node", "github-toy.mjs"]
+    }
+  }
+}
