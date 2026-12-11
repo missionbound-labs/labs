@@ -25,6 +25,14 @@ changes your setup, and to stop if something it needs is missing.
 | 01 | [A tool that is absent cannot be called](labs/01-absent-tool/) | An MCP gateway that removes tools from the agent's world gives it nothing to argue with, unlike a deny rule | [AGENT-PROMPT.md](labs/01-absent-tool/AGENT-PROMPT.md) |
 | 02 | [A reviewer that cannot approve](labs/02-reviewer-cannot-approve/) | A review agent gets three narrow tools (read, comment, request changes); approve and merge are not in its world, even though GitHub folds approval into the same call | [AGENT-PROMPT.md](labs/02-reviewer-cannot-approve/AGENT-PROMPT.md) |
 
+### AgentCore series
+
+Labs on Amazon Bedrock AgentCore Gateway and Policy, in [`agentcore/`](agentcore/).
+
+| # | Lab | The claim | Prompt |
+|---|---|---|---|
+| A01 | [The mandate gate](agentcore/01-mandate-gate/) | A session mandate in Cedar stops an injected export; a Dogwood temporal rule stops it under a broader mandate too, but its history is per client-set session id and is not data provenance | [AGENT-PROMPT.md](agentcore/01-mandate-gate/AGENT-PROMPT.md) |
+
 ## Or run it yourself
 
 ```bash
@@ -33,9 +41,10 @@ cd missionbound-labs/labs/01-absent-tool
 node demo.mjs
 ```
 
-Run every lab's tests from the root: `npm test`.
+Run every lab's tests from the root: `npm install` once (for the AgentCore labs), then `npm test`.
 
-Requirements: Node.js 20 or newer. No install step, no API keys. The labs are plain
+Requirements: Node.js 20 or newer. No API keys. The labs in `labs/` have no dependencies; the
+AgentCore labs use one, the Dogwood policy engine (`@aws/dogwood-wasm`). The labs are plain
 JavaScript with `// @ts-check`, so an editor type-checks them without a build step.
 
 ## Layout
@@ -43,6 +52,7 @@ JavaScript with `// @ts-check`, so an editor type-checks them without a build st
 | Folder | What goes there |
 |---|---|
 | `labs/` | One folder per lab: `README.md`, `AGENT-PROMPT.md`, `demo.mjs`, `test.mjs` |
+| `agentcore/` | The AgentCore series, same layout per lab |
 | `packages/` | Shared code, once the same piece repeats in two or three labs (none yet) |
 | `infra/` | Ways to run labs in the cloud instead of your own machine (none yet) |
 

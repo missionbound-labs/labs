@@ -1,6 +1,7 @@
 # AGENTS.md
 
-This repository is a series of small labs. Each lab lives in `labs/NN-name/` and has:
+This repository is a series of small labs. Each lab lives in `labs/NN-name/` (or, for the
+AgentCore series, `agentcore/NN-name/`) and has:
 
 - `README.md`: the claim, how to run it, and "What this shows, and what it does not"
 - `AGENT-PROMPT.md`: a prompt a reader gives to their own coding agent to set up and run the lab

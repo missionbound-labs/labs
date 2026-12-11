@@ -1,0 +1,12 @@
+// Dogwood temporal rule: once this session has read a ticket (untrusted text from a
+// customer), no bucket export in the same session for an hour, approval or not.
+forbid (
+  principal,
+  action == AgentCore::Action::"Storage___export_s3_bucket",
+  resource == AgentCore::Gateway::"{{GATEWAY_ARN}}"
+)
+when temporal {
+  formerly within 1h AgentCore::Action::"Tickets___read_ticket"::response{
+    eventResource: resource
+  }
+};
