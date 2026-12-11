@@ -1,0 +1,13 @@
+[
+  {
+    "name": "process_refund",
+    "description": "Refund a customer. The amount is in whole US dollars.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "amount": { "type": "integer", "description": "Refund amount in whole US dollars" }
+      },
+      "required": ["amount"]
+    }
+  }
+]

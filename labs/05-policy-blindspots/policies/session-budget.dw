@@ -1,0 +1,18 @@
+// Rule 2: refunds already made in this policy session, plus this one, may not exceed $1000.
+// A forbid wins over the permit in refund-limit.cedar.
+forbid (
+    principal,
+    action == AgentCore::Action::"RefundTarget___process_refund",
+    resource == AgentCore::Gateway::"{{GATEWAY_ARN}}"
+)
+when temporal {
+    exists (total: Long). (
+        (sum a for (a: Long), (t: Timepoint). where (
+            formerly within 1h (
+                AgentCore::Action::"RefundTarget___process_refund"::response{ eventResource: resource, input.amount: a }
+                && a > 0 && tp(t)
+            )
+        )) == total
+        && total + context.input.amount > 1000
+    )
+};
