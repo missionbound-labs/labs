@@ -5,12 +5,14 @@
   "description": "Small, runnable experiments in governing what an AI agent's world contains",
   "type": "module",
   "engines": { "node": ">=20" },
+  "workspaces": ["agentcore/*"],
   "scripts": {
-    "test": "node --test labs/*/test.mjs",
+    "test": "node --test labs/*/test.mjs agentcore/*/test.mjs",
     "lab:01": "node labs/01-absent-tool/demo.mjs",
     "lab:02": "node labs/02-reviewer-cannot-approve/demo.mjs",
     "lab:04": "node labs/04-mandate-gate/demo.mjs",
-    "lab:05": "node labs/05-policy-blindspots/demo.mjs"
+    "lab:05": "node labs/05-policy-blindspots/demo.mjs",
+    "agentcore:01": "node agentcore/01-temporal-gate/demo.mjs"
   },
   "license": "MIT"
 }
