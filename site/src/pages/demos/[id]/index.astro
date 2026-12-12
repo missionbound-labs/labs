@@ -2,6 +2,9 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import { describe } from '../../../lib/demo.mjs';
+import RunReplay from '../../../components/RunReplay.astro';
+
+const runs = import.meta.glob('../../../data/runs/*.json', { eager: true, import: 'default' });
 
 export async function getStaticPaths() {
 	const entries = await getCollection('demos');
@@ -12,6 +15,7 @@ const { entry } = Astro.props;
 const d = describe(entry);
 const { Content } = await render(entry);
 const { live, posts, videos, slides } = d.links;
+const run = Object.entries(runs).find(([path]) => path.endsWith(`/${entry.id}.json`))?.[1];
 ---
 <Base title={`Demo ${d.number}: ${d.title}`} description={d.claim}>
 	<aside class="facts">
@@ -28,7 +32,11 @@ const { live, posts, videos, slides } = d.links;
 			<dt>Code</dt>
 			<dd><a href={d.code}>demos/{d.id} on GitHub</a></dd>
 			<dt>Live view</dt>
-			<dd>{live ? <a href={live}>Watch a run</a> : <span class="planned">planned</span>}</dd>
+			<dd>
+				{live && <div><a href={live}>Live stand</a></div>}
+				{run && <div><a href="#run">Watch a recorded run</a></div>}
+				{!live && !run && <span class="planned">planned</span>}
+			</dd>
 			<dt>Posts</dt>
 			<dd>
 				{posts.length
@@ -47,4 +55,5 @@ const { live, posts, videos, slides } = d.links;
 	<article>
 		<Content />
 	</article>
+	{run && <RunReplay run={run} />}
 </Base>

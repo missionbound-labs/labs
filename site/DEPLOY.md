@@ -15,6 +15,14 @@ npm test         # link-rewriting tests
 
 Node 22.12 or newer (see `.nvmrc`).
 
+## Recorded runs
+
+`npm run record-runs` runs `node demo.mjs` in every local demo and saves what it prints to
+`src/data/runs/<demo>.json`. The demo's page then shows it under "Recorded run" and replays it line
+by line. Re-record after a demo's output changes. Demos with `provision.mjs` (AWS stands) are
+skipped; save their output by hand after a run on a real stand. A demo whose dependencies are not
+installed fails here, so run `npm install` for it first.
+
 ## Cloudflare Pages
 
 Connect the `missionbound-labs/labs` repository in Cloudflare Pages with these settings:

@@ -1,0 +1,55 @@
+---
+import { REPO } from '../lib/links.mjs';
+
+/** @type {{ run: { demo: string, command: string, recordedAt: string, node: string, commit: string | null, lines: string[] } }} */
+const { run } = Astro.props;
+
+/** @param {string} line */
+function kind(line) {
+	if (/^\s*===/.test(line)) return 'head';
+	if (/error|Unknown tool|DENY|denied/i.test(line)) return 'stop';
+	if (/->/.test(line)) return 'pass';
+	return 'note';
+}
+const date = run.recordedAt.slice(0, 10);
+---
+<section id="run" class="run">
+	<h2>Recorded run</h2>
+	<p class="run-meta">
+		Output of <code>{run.command}</code> in <code>demos/{run.demo}</code>, recorded {date} on Node {run.node}
+		{run.commit && <> at commit <a href={`${REPO}/commit/${run.commit}`}>{run.commit}</a></>}.
+		It is the real output, replayed line by line; run it yourself to get the same.
+	</p>
+	<div class="run-controls" hidden>
+		<button type="button" class="run-play">Play</button>
+		<button type="button" class="run-all">Show all</button>
+	</div>
+	<pre class="run-out">{run.lines.map((line) => <span class={`run-line ${kind(line)}`}>{line || ' '}</span>)}</pre>
+</section>
+
+<script>
+	for (const section of document.querySelectorAll('section.run')) {
+		const controls = section.querySelector('.run-controls');
+		const lines = [...section.querySelectorAll('.run-line')];
+		let timer = 0;
+		const showAll = () => {
+			clearTimeout(timer);
+			lines.forEach((l) => l.classList.remove('hidden'));
+		};
+		const play = () => {
+			clearTimeout(timer);
+			lines.forEach((l) => l.classList.add('hidden'));
+			let i = 0;
+			const next = () => {
+				if (i >= lines.length) return;
+				const line = lines[i++];
+				line.classList.remove('hidden');
+				timer = setTimeout(next, line.classList.contains('head') ? 900 : 380);
+			};
+			next();
+		};
+		controls.hidden = false;
+		controls.querySelector('.run-play').addEventListener('click', play);
+		controls.querySelector('.run-all').addEventListener('click', showAll);
+	}
+</script>

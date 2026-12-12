@@ -29,3 +29,15 @@ code { font-size: .92em; }
 .prompt-box { position: relative; }
 .prompt-box pre { white-space: pre-wrap; }
 .copy { position: absolute; top: .5rem; right: .5rem; font: inherit; font-size: .85rem; padding: .25rem .75rem; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+
+/* Recorded run */
+.run { margin: 2rem 0; }
+.run-meta { color: var(--muted); font-size: .9rem; }
+.run-controls { display: flex; gap: .5rem; margin: .5rem 0; }
+.run-controls button { font: inherit; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
+.run-out { background: #0d1117; color: #c9d1d9; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+.run-line { display: block; white-space: pre; }
+.run-line.hidden { visibility: hidden; }
+.run-line.head { color: #79c0ff; font-weight: 600; }
+.run-line.stop { color: #ff7b72; }
+.run-line.pass { color: #7ee787; }
