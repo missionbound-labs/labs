@@ -24,6 +24,7 @@ changes your setup, and to stop if something it needs is missing.
 |---|---|---|---|
 | 01 | [A tool that is absent cannot be called](labs/01-absent-tool/) | An MCP gateway that removes tools from the agent's world gives it nothing to argue with, unlike a deny rule | [AGENT-PROMPT.md](labs/01-absent-tool/AGENT-PROMPT.md) |
 | 02 | [A reviewer that cannot approve](labs/02-reviewer-cannot-approve/) | A review agent gets three narrow tools (read, comment, request changes); approve and merge are not in its world, even though GitHub folds approval into the same call | [AGENT-PROMPT.md](labs/02-reviewer-cannot-approve/AGENT-PROMPT.md) |
+| 04 | [A mandate the ticket cannot change](labs/04-mandate-gate/) | A Cedar policy at the gateway checks the session mandate on every MCP tool call, so a support ticket that tells the agent to export the database gets DENY with the policy's name, and the tool never runs | [AGENT-PROMPT.md](labs/04-mandate-gate/AGENT-PROMPT.md) |
 | 05 | [A per-session budget that the caller can reset](labs/05-policy-blindspots/) | AgentCore Policy keeps a temporal budget per policy session, and the caller names the session: a new session id starts the budget again. Runs on a stand in your own AWS account | [AGENT-PROMPT.md](labs/05-policy-blindspots/AGENT-PROMPT.md) |
 
 ## Or run it yourself
@@ -34,9 +35,11 @@ cd missionbound-labs/labs/01-absent-tool
 node demo.mjs
 ```
 
-Run every lab's tests from the root: `npm test`.
+Run every lab's tests from the root: `npm test`. Lab 04 needs `npm install` in its own folder
+first; without it, its Cedar tests are skipped with a message.
 
-Requirements: Node.js 20 or newer. No install step. Most labs need no API keys; a lab that
+Requirements: Node.js 20 or newer. Most labs have no install step; Lab 04 installs one
+package, the Cedar policy engine, into its own folder. Most labs need no API keys; a lab that
 runs on a cloud service (such as Lab 05 on AWS) says so, provisions its own stand in your
 account, and removes it when you are done. The labs are plain
 JavaScript with `// @ts-check`, so an editor type-checks them without a build step.

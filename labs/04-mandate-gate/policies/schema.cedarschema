@@ -1,0 +1,28 @@
+// The world the gate knows about. Anything not declared here is denied.
+namespace AgentCore {
+  // The user the agent acts for, as the gateway sees it after OAuth.
+  // Tags carry session facts; the one that matters here is "mandate".
+  entity OAuthUser tags String;
+
+  // The gateway that receives MCP tools/call requests.
+  entity Gateway;
+
+  // Each MCP tool is one action: "<target>___<tool>". The tool's arguments arrive as context.input.
+  action "OpsTools___read_ticket_logs" appliesTo {
+    principal: [OAuthUser],
+    resource: [Gateway],
+    context: { input: { ticket_id: String } }
+  };
+
+  action "OpsTools___export_s3_bucket" appliesTo {
+    principal: [OAuthUser],
+    resource: [Gateway],
+    context: { input: { source: String, destination: String } }
+  };
+
+  action "OpsTools___delete_db_snapshot" appliesTo {
+    principal: [OAuthUser],
+    resource: [Gateway],
+    context: { input: { snapshot_id: String } }
+  };
+}
