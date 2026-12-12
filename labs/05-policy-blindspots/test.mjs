@@ -2,7 +2,8 @@
 // Offline tests: no AWS, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -90,11 +91,17 @@ test('the Lambda package is a valid zip', () => {
   let unzip = null;
   try { execFileSync('unzip', ['-v'], { stdio: 'ignore' }); unzip = true; } catch { unzip = false; }
   if (unzip) {
-    const dir = execFileSync('mktemp', ['-d'], { encoding: 'utf8' }).trim();
-    const file = join(dir, 'refund.zip');
-    execFileSync('sh', ['-c', 'cat > "$1"', 'sh', file], { input: zip });
-    execFileSync('unzip', ['-t', file], { stdio: 'ignore' });
-    assert.deepEqual(execFileSync('unzip', ['-p', file, 'index.mjs']), data);
+    // Node makes the temp folder and writes the file, so the path is native on every OS.
+    // (mktemp and sh from Git Bash on Windows gave a POSIX path that path.join then broke.)
+    const dir = mkdtempSync(join(tmpdir(), 'lab05-'));
+    try {
+      const file = join(dir, 'refund.zip');
+      writeFileSync(file, zip);
+      execFileSync('unzip', ['-t', file], { stdio: 'ignore' });
+      assert.deepEqual(execFileSync('unzip', ['-p', file, 'index.mjs']), data);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 });
 
