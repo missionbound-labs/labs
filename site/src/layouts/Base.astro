@@ -1,0 +1,50 @@
+---
+import '../styles/site.css';
+interface Props { title: string; description?: string }
+const { title, description = 'Small, runnable demos in governing what an AI agent’s world contains.' } = Astro.props;
+const full = title === 'Missionbound Labs' ? title : `${title} · Missionbound Labs`;
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{full}</title>
+		<meta name="description" content={description} />
+		<meta property="og:title" content={full} />
+		<meta property="og:description" content={description} />
+		<link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+	</head>
+	<body>
+		<header class="site">
+			<a class="brand" href="/">Missionbound Labs</a>
+			<a href="/#demos">Demos</a>
+			<a href="https://github.com/missionbound-labs/labs">GitHub</a>
+		</header>
+		<main>
+			<slot />
+		</main>
+		<footer class="site">
+			Every demo is MIT-licensed code you can run yourself. No model sits on the decision path.
+		</footer>
+		<script>
+			// Draw ```mermaid blocks the way GitHub does. Loaded only on pages that have one.
+			if (document.querySelector('pre.mermaid')) {
+				import('mermaid').then(({ default: mermaid }) => {
+					const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+					mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' });
+					mermaid.run({ querySelector: 'pre.mermaid' });
+				});
+			}
+			// Copy buttons next to agent prompts.
+			for (const btn of document.querySelectorAll('button.copy')) {
+				btn.addEventListener('click', async () => {
+					const text = btn.parentElement?.querySelector('pre')?.textContent ?? '';
+					await navigator.clipboard.writeText(text);
+					btn.textContent = 'Copied';
+					setTimeout(() => (btn.textContent = 'Copy prompt'), 2000);
+				});
+			}
+		</script>
+	</body>
+</html>
