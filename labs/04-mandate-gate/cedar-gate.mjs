@@ -52,6 +52,18 @@ export function readPolicyDir(dir = join(here, 'policies')) {
   return { schema, policies };
 }
 
+/**
+ * The text of a thrown value, for a reason. Never throws itself.
+ * @param {unknown} err
+ */
+function describe(err) {
+  try {
+    return err instanceof Error ? String(err.message) : 'a non-Error value was thrown';
+  } catch {
+    return 'an error that cannot be printed';
+  }
+}
+
 /** @param {{ message: string }[]} errors */
 const messages = (errors) => errors.map((e) => e.message).join('; ');
 
@@ -101,17 +113,30 @@ export function createGate({ cedar, schema, policies, users, gatewayArn = GATEWA
       }
     } catch (err) {
       // cedar-wasm throws on some schemas instead of answering (a very deeply nested one, for one).
-      broken = `cedar could not check the schema and policies: ${/** @type {Error} */ (err).message}`;
+      broken = `cedar could not check the schema and policies: ${describe(err)}`;
     }
   }
 
   /**
-   * Decide one MCP request for one user.
+   * Decide one MCP request for one user. Never throws: any exception is DENY.
    * @param {string} userId  who the agent acts for (from the session's OAuth token)
-   * @param {any} request    a JSON-RPC request
+   * @param {any} request    a JSON-RPC request, as parsed; it may be any shape
    * @returns {Verdict}
    */
   function authorize(userId, request) {
+    try {
+      return decide(userId, request);
+    } catch (err) {
+      return deny(`gate error: ${describe(err)}`);
+    }
+  }
+
+  /**
+   * @param {string} userId
+   * @param {any} request
+   * @returns {Verdict}
+   */
+  function decide(userId, request) {
     if (broken || !cedar) return deny(`gate cannot evaluate: ${broken ?? CEDAR_MISSING}`);
     if (request?.method !== 'tools/call') return deny(`not a tools/call request: ${String(request?.method)}`);
     const name = request.params?.name;
@@ -142,7 +167,7 @@ export function createGate({ cedar, schema, policies, users, gatewayArn = GATEWA
       });
     } catch (err) {
       // cedar-wasm throws on some inputs instead of answering (deeply nested arguments, for one).
-      return deny(`cedar could not evaluate the request: ${/** @type {Error} */ (err).message}`);
+      return deny(`cedar could not evaluate the request: ${describe(err)}`);
     }
     if (answer.type !== 'success') return deny(`request rejected by the schema: ${messages(answer.errors)}`);
 
@@ -167,7 +192,8 @@ export function createGate({ cedar, schema, policies, users, gatewayArn = GATEWA
 }
 
 /**
- * Put the gate in front of an MCP server. tools/list passes through; tools/call runs only on ALLOW.
+ * Put the gate in front of an MCP server. tools/list passes through; tools/call runs only on ALLOW;
+ * any other request gets an error and never reaches the server.
  * On DENY the tool is never called, and the agent gets a JSON-RPC error that carries the verdict.
  * @param {{ authorize: (userId: string, request: any) => Verdict }} gate
  * @param {{ handle: (request: any) => any }} server
@@ -178,7 +204,10 @@ export function guard(gate, server, userId, onDecision) {
   return {
     /** @param {any} request */
     handle(request) {
-      if (request?.method !== 'tools/call') return server.handle(request);
+      if (request?.method === 'tools/list') return server.handle(request);
+      if (request?.method !== 'tools/call') {
+        return { jsonrpc: '2.0', id: request?.id, error: { code: -32601, message: 'only tools/list and tools/call pass the gate' } };
+      }
       const verdict = gate.authorize(userId, request);
       onDecision?.({ request, verdict });
       if (verdict.decision !== 'ALLOW') {

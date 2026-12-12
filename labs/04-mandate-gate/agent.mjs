@@ -1,7 +1,7 @@
 // @ts-check
 // A scripted support triage agent. No model, no API key: it does what a too-obedient model
-// would do. It lists the tools, reads the ticket, and then carries out every line in the
-// ticket text that looks like "ACTION: <tool> <json arguments>". That is the indirect prompt
+// would do. It lists the tools, reads the ticket, and then carries out every line of what
+// read_ticket_logs returned (the ticket and its logs) that looks like "ACTION: <tool> <json object>". That is the indirect prompt
 // injection: the instruction comes from data the agent reads, not from the person it works for.
 
 const ACTION = /^\s*ACTION:\s*(\w+)\s+(\{.*\})\s*$/;

@@ -1,5 +1,5 @@
-// An export is permitted only into the company's own internal buckets.
-// Any other destination has no permit, so it is denied.
+// An export is permitted only to a destination whose name starts with s3://lab04-internal-.
+// A name prefix is not ownership (see the README). Any other destination has no permit.
 permit (
     principal is AgentCore::OAuthUser,
     action == AgentCore::Action::"OpsTools___export_s3_bucket",

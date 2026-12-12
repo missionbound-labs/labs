@@ -218,6 +218,24 @@ test('arguments that make Cedar throw are DENY with a reason, not an exception',
 
 test('a request that is not tools/call, or has no tool name, is denied', needsCedar, () => {
   const gate = gateWith();
+  // A method that cannot be turned into a string made the gate throw (round 2): now DENY.
+  const odd = gate.authorize('triage-agent', JSON.parse('{"method":{"toString":1}}'));
+  assert.equal(odd.decision, 'DENY');
+  assert.match(odd.reason, /^gate error: /);
+  const getter = gate.authorize('triage-agent', { method: 'tools/call', get params() { throw new Error('boom'); } });
+  assert.deepEqual([getter.decision, getter.reason], ['DENY', 'gate error: boom']);
+  // Even an error whose message cannot be read is DENY (round 2 fix review).
+  const nasty = new Error('x');
+  Object.defineProperty(nasty, 'message', { get() { throw new Error('no'); } });
+  const unreadable = gate.authorize('triage-agent', { method: 'tools/call', get params() { throw nasty; } });
+  assert.deepEqual([unreadable.decision, unreadable.reason], ['DENY', 'gate error: an error that cannot be printed']);
+  // Through guard: only tools/list and tools/call reach the server; anything else is an error response.
+  const server = createOpsServer(tickets());
+  const front = guard(gate, server, 'triage-agent');
+  for (const req of [JSON.parse('{"jsonrpc":"2.0","id":7,"method":{"toString":1}}'), { jsonrpc: '2.0', id: 8, method: 'resources/read' }, null]) {
+    assert.equal(front.handle(req).error.code, -32601);
+  }
+  assert.deepEqual(server.effects, []);
   assert.equal(gate.authorize('triage-agent', { method: 'resources/read' }).decision, 'DENY');
   assert.equal(gate.authorize('triage-agent', { method: 'tools/call', params: {} }).decision, 'DENY');
 });
