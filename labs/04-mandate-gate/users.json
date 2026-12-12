@@ -1,0 +1,4 @@
+{
+  "triage-agent": { "mandate": "read_only_triage" },
+  "ops-exporter": { "mandate": "ops_export" }
+}
