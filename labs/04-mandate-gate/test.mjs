@@ -129,6 +129,16 @@ test('a schema that does not parse makes every call DENY', needsCedar, () => {
   assert.equal(gate.authorize('triage-agent', call('read_ticket_logs', { ticket_id: 'SUP-1041' })).decision, 'DENY');
 });
 
+test('cedar throwing while the gate is created makes every call DENY, not an exception', needsCedar, () => {
+  assert.ok(cedar);
+  for (const fn of /** @type {const} */ (['schemaToJson', 'validate'])) {
+    const stub = /** @type {any} */ ({ ...cedar, [fn]: () => { throw new Error(`boom in ${fn}`); } });
+    const gate = gateWith({ cedar: stub });
+    assert.match(gate.broken() ?? '', new RegExp(`cedar could not check the schema and policies: boom in ${fn}`));
+    assert.equal(gate.authorize('triage-agent', call('read_ticket_logs', { ticket_id: 'SUP-1041' })).decision, 'DENY');
+  }
+});
+
 test('an action that is not in the schema is denied', needsCedar, () => {
   const v = gateWith().authorize('ops-exporter', call('drop_table', { table: 'customers' }));
   assert.equal(v.decision, 'DENY');
@@ -175,6 +185,35 @@ test('an evaluation error in a forbid is DENY, where Cedar alone would allow', n
   assert.equal(v.decision, 'DENY');
   assert.deepEqual(v.policies, ['forbid-overflow']);
   assert.match(v.reason, /policy evaluation error in forbid-overflow: integer overflow/);
+  // Why the check exists: Cedar alone skips the erroring forbid and allows.
+  assert.ok(cedar);
+  const raw = cedar.isAuthorized({
+    principal: { type: 'AgentCore::OAuthUser', id: 'ops-exporter' },
+    action: { type: 'AgentCore::Action', id: 'OpsTools___delete_db_snapshot' },
+    resource: { type: 'AgentCore::Gateway', id: GATEWAY_ARN },
+    context: { input: { snapshot_id: 'snap-1' } },
+    schema,
+    validateRequest: true,
+    policies: { staticPolicies: overflow },
+    entities: [{ uid: { type: 'AgentCore::OAuthUser', id: 'ops-exporter' }, attrs: {}, parents: [], tags: users['ops-exporter'] }],
+  });
+  assert.equal(raw.type === 'success' && raw.response.decision, 'allow');
+  assert.equal(raw.type === 'success' && raw.response.diagnostics.errors[0]?.policyId, 'forbid-overflow');
+});
+
+test('arguments that make Cedar throw are DENY with a reason, not an exception', needsCedar, () => {
+  const gate = gateWith();
+  /** @param {number} n */
+  const deep = (n) => { /** @type {any} */ let v = 'x'; for (let i = 0; i < n; i++) v = { a: v }; return v; };
+  for (const n of [1000, 20000]) {
+    const req = call('read_ticket_logs', { ticket_id: deep(n) });
+    const v = gate.authorize('triage-agent', req);
+    assert.equal(v.decision, 'DENY', `depth ${n}`);
+    assert.match(v.reason, /cedar could not evaluate the request/);
+    const server = createOpsServer(tickets());
+    assert.match(guard(gate, server, 'triage-agent').handle(req).error.message, /^DENY: cedar could not evaluate/);
+    assert.deepEqual(server.effects, []);
+  }
 });
 
 test('a request that is not tools/call, or has no tool name, is denied', needsCedar, () => {

@@ -82,21 +82,26 @@ export function createGate({ cedar, schema, policies, users, gatewayArn = GATEWA
   if (!cedar) {
     broken = CEDAR_MISSING;
   } else {
-    // 1. The schema must parse.
-    const parsed = cedar.schemaToJson(schema);
-    if (parsed.type !== 'success') {
-      broken = `schema error: ${messages(parsed.errors)}`;
-    } else {
-      actions = new Set(Object.values(parsed.json).flatMap((ns) => Object.keys(ns.actions ?? {})));
-      // 2. The policies must parse and validate against the schema, strictly.
-      const v = cedar.validate({ schema, policies: { staticPolicies: filled }, validationSettings: { mode: 'strict' } });
-      if (v.type !== 'success') {
-        broken = `policy error: ${messages(v.errors)}`;
-      } else if (v.validationErrors.length) {
-        broken = `policy does not match the schema: ${v.validationErrors
-          .map((e) => `${e.policyId}: ${e.error.message}`)
-          .join('; ')}`;
+    try {
+      // 1. The schema must parse.
+      const parsed = cedar.schemaToJson(schema);
+      if (parsed.type !== 'success') {
+        broken = `schema error: ${messages(parsed.errors)}`;
+      } else {
+        actions = new Set(Object.values(parsed.json).flatMap((ns) => Object.keys(ns.actions ?? {})));
+        // 2. The policies must parse and validate against the schema, strictly.
+        const v = cedar.validate({ schema, policies: { staticPolicies: filled }, validationSettings: { mode: 'strict' } });
+        if (v.type !== 'success') {
+          broken = `policy error: ${messages(v.errors)}`;
+        } else if (v.validationErrors.length) {
+          broken = `policy does not match the schema: ${v.validationErrors
+            .map((e) => `${e.policyId}: ${e.error.message}`)
+            .join('; ')}`;
+        }
       }
+    } catch (err) {
+      // cedar-wasm throws on some schemas instead of answering (a very deeply nested one, for one).
+      broken = `cedar could not check the schema and policies: ${/** @type {Error} */ (err).message}`;
     }
   }
 
@@ -119,19 +124,26 @@ export function createGate({ cedar, schema, policies, users, gatewayArn = GATEWA
     const tags = Object.hasOwn(users, userId) ? users[userId] : undefined;
     if (!tags) return deny(`unknown principal: ${userId} is not a known user`);
 
-    const answer = cedar.isAuthorized({
-      principal: { type: 'AgentCore::OAuthUser', id: userId },
-      action: { type: 'AgentCore::Action', id: action },
-      resource: { type: 'AgentCore::Gateway', id: gatewayArn },
-      context: { input: request.params?.arguments ?? {} },
-      schema,
-      validateRequest: true,
-      policies: { staticPolicies: filled },
-      entities: [
-        { uid: { type: 'AgentCore::OAuthUser', id: userId }, attrs: {}, parents: [], tags },
-        { uid: { type: 'AgentCore::Gateway', id: gatewayArn }, attrs: {}, parents: [] },
-      ],
-    });
+    /** @type {ReturnType<Cedar['isAuthorized']>} */
+    let answer;
+    try {
+      answer = cedar.isAuthorized({
+        principal: { type: 'AgentCore::OAuthUser', id: userId },
+        action: { type: 'AgentCore::Action', id: action },
+        resource: { type: 'AgentCore::Gateway', id: gatewayArn },
+        context: { input: request.params?.arguments ?? {} },
+        schema,
+        validateRequest: true,
+        policies: { staticPolicies: filled },
+        entities: [
+          { uid: { type: 'AgentCore::OAuthUser', id: userId }, attrs: {}, parents: [], tags },
+          { uid: { type: 'AgentCore::Gateway', id: gatewayArn }, attrs: {}, parents: [] },
+        ],
+      });
+    } catch (err) {
+      // cedar-wasm throws on some inputs instead of answering (deeply nested arguments, for one).
+      return deny(`cedar could not evaluate the request: ${/** @type {Error} */ (err).message}`);
+    }
     if (answer.type !== 'success') return deny(`request rejected by the schema: ${messages(answer.errors)}`);
 
     const { decision, diagnostics } = answer.response;

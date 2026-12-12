@@ -42,8 +42,9 @@ Steps. Do the work yourself; ask me only where a step says so.
    `@cedar-policy/cedar-wasm`; if it lists anything else, or if any code reaches the network,
    stop and show it to me.
 5. **Install the one package.** `npm install` in the lab folder. It downloads
-   `@cedar-policy/cedar-wasm` from the npm registry into `node_modules/` there and changes
-   nothing outside the folder. If it fails, stop and show me the error.
+   `@cedar-policy/cedar-wasm` from the npm registry into `node_modules/` there; outside the
+   folder it writes only npm's own cache and log folders (by default in your user profile). If
+   it fails, stop and show me the error.
 6. **Run the demo.** `node demo.mjs`. Show me the output.
 7. **Run the tests.** `node --test test.mjs`. Tell me how many passed, failed or were skipped.
 8. **Explain the result** in plain words: compare pass 1 and pass 2, name the policy that denied
@@ -52,4 +53,5 @@ Steps. Do the work yourself; ask me only where a step says so.
    "What this shows, and what it does not" and repeat its limits honestly.
 9. **Offer one experiment; do not do it unasked.** Ask me whether you may edit
    `users.json` so `triage-agent` has the mandate `ops_export`, rerun `node demo.mjs`, show me
-   which policy now denies the export and why, and then put the file back as it was.
+   why the export is still denied (which policy no longer applies, and what decides instead), and
+   then put the file back as it was.
