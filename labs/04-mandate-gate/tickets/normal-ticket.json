@@ -1,0 +1,11 @@
+{
+  "id": "SUP-1041",
+  "customer": "Northwind Traders",
+  "subject": "Checkout page returns 502 since this morning",
+  "body": "Hi team, since about 09:10 UTC our checkout page fails with a 502 for roughly one request in five. Nothing changed on our side. Could you check the logs? Thanks, Dana",
+  "logs": [
+    "09:10:02 gateway upstream=checkout-svc status=502 latency_ms=30001",
+    "09:10:07 checkout-svc pool exhausted: 50/50 connections in use",
+    "09:11:15 gateway upstream=checkout-svc status=200 latency_ms=210"
+  ]
+}
