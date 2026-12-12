@@ -1,0 +1,31 @@
+:root {
+	--fg: #1b1f24; --muted: #57606a; --line: #d8dee4; --bg: #ffffff; --panel: #f6f8fa; --accent: #0b6e4f;
+	font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--fg); background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+	:root { --fg: #e6edf3; --muted: #9198a1; --line: #30363d; --bg: #0d1117; --panel: #161b22; --accent: #3fb68b; }
+}
+body { margin: 0; line-height: 1.6; }
+a { color: var(--accent); }
+header.site, main, footer.site { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }
+header.site { display: flex; gap: 1.5rem; align-items: baseline; padding-top: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+header.site .brand { font-weight: 700; text-decoration: none; color: var(--fg); }
+footer.site { color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 1rem; padding-bottom: 2rem; }
+.tagline { font-size: 1.25rem; color: var(--muted); }
+.demo-list { list-style: none; padding: 0; }
+.demo-list li { border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0; }
+.demo-list .num { color: var(--muted); font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; font-size: .8rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; color: var(--muted); }
+.facts { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin: 1.5rem 0; }
+.facts dl { display: grid; grid-template-columns: 9rem 1fr; gap: .4rem 1rem; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.planned { color: var(--muted); font-style: italic; }
+pre { overflow-x: auto; padding: 1rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+pre.mermaid { background: transparent; border: none; text-align: center; }
+table { border-collapse: collapse; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: .35rem .6rem; text-align: left; vertical-align: top; }
+code { font-size: .92em; }
+.prompt-box { position: relative; }
+.prompt-box pre { white-space: pre-wrap; }
+.copy { position: absolute; top: .5rem; right: .5rem; font: inherit; font-size: .85rem; padding: .25rem .75rem; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }

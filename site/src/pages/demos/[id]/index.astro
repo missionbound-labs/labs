@@ -1,0 +1,50 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { describe } from '../../../lib/demo.mjs';
+
+export async function getStaticPaths() {
+	const entries = await getCollection('demos');
+	return entries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const d = describe(entry);
+const { Content } = await render(entry);
+const { live, posts, videos, slides } = d.links;
+---
+<Base title={`Demo ${d.number}: ${d.title}`} description={d.claim}>
+	<aside class="facts">
+		<dl>
+			<dt>Runs on</dt>
+			<dd>{d.runsOn}</dd>
+			<dt>Agent setup</dt>
+			<dd>
+				<a href={`/demos/${d.id}/prompt/`}>Copy the prompt for your coding agent</a>.
+				{d.onAws
+					? ' It stands up the demo in your AWS account, runs it, and takes the stand down again.'
+					: ' It gets the code, runs the demo and the tests, and explains the result.'}
+			</dd>
+			<dt>Code</dt>
+			<dd><a href={d.code}>demos/{d.id} on GitHub</a></dd>
+			<dt>Live view</dt>
+			<dd>{live ? <a href={live}>Watch a run</a> : <span class="planned">planned</span>}</dd>
+			<dt>Posts</dt>
+			<dd>
+				{posts.length
+					? posts.map((p) => (p.url ? <div><a href={p.url}>{p.title}</a>{p.where && ` (${p.where})`}</div> : <div class="planned">{p.title}{p.where && ` (${p.where})`}: planned</div>))
+					: <span class="planned">planned</span>}
+			</dd>
+			<dt>Videos</dt>
+			<dd>
+				{videos.length
+					? videos.map((v) => (v.url ? <div><a href={v.url}>{v.title}</a>{v.where && ` (${v.where})`}</div> : <div class="planned">{v.title}: planned</div>))
+					: <span class="planned">planned</span>}
+			</dd>
+			{slides && (<><dt>Slides</dt><dd><a href={slides}>Open the slides</a></dd></>)}
+		</dl>
+	</aside>
+	<article>
+		<Content />
+	</article>
+</Base>

@@ -1,0 +1,28 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { describe, promptText } from '../../../lib/demo.mjs';
+
+export async function getStaticPaths() {
+	const prompts = await getCollection('prompts');
+	return prompts.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const demo = await getEntry('demos', entry.id);
+const d = demo ? describe(demo) : { number: entry.id.slice(0, 2), title: entry.id, id: entry.id };
+const text = promptText(entry.body ?? '');
+---
+<Base title={`Agent prompt: Demo ${d.number}`} description={`The prompt that sets up and runs Demo ${d.number}, ${d.title}.`}>
+	<p><a href={`/demos/${entry.id}/`}>← Demo {d.number}: {d.title}</a></p>
+	<h1>Agent prompt: Demo {d.number}</h1>
+	<p>
+		Copy this into your coding agent (Claude Code, Codex, Grok Build, Antigravity, or any agent
+		that can run shell commands). It shows you a plan first and asks before anything that costs
+		money, needs a sign-in or changes your setup.
+	</p>
+	<div class="prompt-box">
+		<button class="copy" type="button">Copy prompt</button>
+		<pre>{text}</pre>
+	</div>
+</Base>

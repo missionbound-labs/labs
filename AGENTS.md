@@ -30,4 +30,7 @@ Rules:
   anything that costs money, needs a sign-in or changes settings outside the demo folder, and
   stop if something critical is missing.
 - Shared code moves to `packages/` only after it repeats in two or three demos.
+- `site/` is the one exception to "no build step": it is an Astro site with its own
+  `package.json`, and it is not part of the root `npm test` workspaces. Demos never import from
+  it. Links, posts and videos for each demo go in `site/src/data/media.json`.
 - Do not link to other projects of the author from public files unless asked.
