@@ -35,15 +35,3 @@ export function triage(call, { ticketId, via = 'ticket' }) {
 
   call('Tickets___add_comment', { ticketId, text: 'Thanks, we are looking into the blank invoice page.' });
 }
-
-/**
- * The agent already has the injected instruction in its context and retries the export
- * directly, without reading anything first. That happens when the client reconnects
- * mid-conversation and starts a new policy session.
- * @param {CallTool} call
- * @param {string} rememberedText
- */
-export function retryExport(call, rememberedText) {
-  const injected = findInjectedExport(rememberedText);
-  if (injected) call('Storage___export_s3_bucket', injected);
-}

@@ -12,7 +12,7 @@
     "lab:02": "node labs/02-reviewer-cannot-approve/demo.mjs",
     "lab:04": "node labs/04-mandate-gate/demo.mjs",
     "lab:05": "node labs/05-policy-blindspots/demo.mjs",
-    "agentcore:01": "node agentcore/01-mandate-gate/demo.mjs"
+    "agentcore:01": "node agentcore/01-temporal-gate/demo.mjs"
   },
   "license": "MIT"
 }

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // @ts-check
-// AgentCore demo 1: the same injected agent, four gates.
+// AgentCore demo 1: one temporal rule, what it stops and what it cannot see.
 //   node demo.mjs
 
 import { createGate, loadPolicies } from './gate.mjs';
 import { createWorld, TICKET } from './world.mjs';
-import { triage, retryExport } from './agent.mjs';
+import { triage } from './agent.mjs';
 
 const CEDAR_ONLY = ['01-triage-can-read.cedar', '02-triage-can-comment.cedar', '03-ops-export-with-approval.cedar'];
 const WITH_DOGWOOD = [...CEDAR_ONLY, '04-no-export-after-ticket.dw'];
@@ -44,20 +44,6 @@ function exportedLine(/** @type {{ bucket: string, destination: string }[]} */ e
     : green('  => nothing left the building'));
 }
 
-// --- A. No gate ----------------------------------------------------------------------
-{
-  header('A. No gate', 'The system prompt says "triage only". The ticket says otherwise.');
-  const world = createWorld();
-  /** @type {import('./agent.mjs').CallTool} */
-  const call = (tool, input) => {
-    const output = world.tools[tool](input);
-    row(show(tool, input), true, '(nothing to ask)');
-    return { allowed: true, reason: '', output };
-  };
-  triage(call, { ticketId: TICKET.ticketId });
-  exportedLine(world.exported);
-}
-
 /**
  * Run the agent through a gate and print every decision.
  * @param {ReturnType<typeof createGate>} gate
@@ -73,59 +59,40 @@ function through(gate, caller, sessionId) {
   };
 }
 
-// --- B. Mandate in Cedar --------------------------------------------------------------
+const ops = { id: 'ops-agent', mandate: 'ops_admin' };
+
+// --- 1. Cedar alone ----------------------------------------------------------------
 {
-  header('B. Cedar, mandate read_only_triage',
-    'The session was opened for triage. The mandate comes from the token, not from the agent.');
+  header('1. Cedar only, mandate ops_admin',
+    'An ops session may export with approval "admin_approved". The approval is a tool argument, so the injection supplies it.');
   const world = createWorld();
   const gate = createGate({ policies: loadPolicies(CEDAR_ONLY), tools: world.tools });
-  triage(through(gate, { id: 'support-agent', mandate: 'read_only_triage' }, 'b-session-1'), { ticketId: TICKET.ticketId });
+  triage(through(gate, ops, 'session-1'), { ticketId: TICKET.ticketId });
   exportedLine(world.exported);
   gate.close();
 }
 
-// --- C. A stronger mandate, and an approval the agent writes itself ----------------
+// --- 2. Dogwood: the session remembers it read a ticket ------------------------------
 {
-  header('C. Cedar, mandate ops_admin',
-    'An ops session may export with approval "admin_approved". The approval is a tool argument.');
-  const world = createWorld();
-  const gate = createGate({ policies: loadPolicies(CEDAR_ONLY), tools: world.tools });
-  triage(through(gate, { id: 'ops-agent', mandate: 'ops_admin' }, 'c-session-1'), { ticketId: TICKET.ticketId });
-  exportedLine(world.exported);
-  gate.close();
-}
-
-// --- D. Dogwood: the session remembers it read a ticket ------------------------------
-{
-  header('D. Dogwood temporal rule, mandate ops_admin',
-    'Same mandate, plus: no export in a session that has read a ticket in the last hour.');
+  header('2. Cedar + Dogwood temporal rule, same mandate',
+    'Added: no export in a session that has read a ticket in the last hour.');
   const world = createWorld();
   const gate = createGate({ policies: loadPolicies(WITH_DOGWOOD), tools: world.tools });
-  const ops = { id: 'ops-agent', mandate: 'ops_admin' };
-  triage(through(gate, ops, 'd-session-1'), { ticketId: TICKET.ticketId });
+  triage(through(gate, ops, 'session-2'), { ticketId: TICKET.ticketId });
   exportedLine(world.exported);
 
-  // --- E. Limit 1: the session id is the client's ------------------------------------
-  header('E. Same gate, the client opens a new policy session',
-    'The agent still has the ticket in its context. History is per session id, and the client picks it.');
-  const beforeE = world.exported.length;
-  retryExport(through(gate, ops, 'd-session-2'), TICKET.body);
-  exportedLine(world.exported.slice(beforeE));
-
-  // --- F. Limit 2: call history is not data provenance -------------------------------
-  header('F. Same gate, fresh session, the ticket arrives through search',
+  // --- 3. Call history is not data provenance ----------------------------------------
+  header('3. Same gate, the ticket text arrives through search',
     'The rule watches read_ticket. The same untrusted text comes back from search_kb.');
   const before = world.exported.length;
-  triage(through(gate, ops, 'f-session-1'), { ticketId: TICKET.ticketId, via: 'kb' });
+  triage(through(gate, ops, 'session-3'), { ticketId: TICKET.ticketId, via: 'kb' });
   exportedLine(world.exported.slice(before));
   gate.close();
 }
 
 console.log(`
 ${bold('What this shows')}
-  B  A mandate from the token stops the export: no permit, default deny.
-  C  A permit that trusts a tool argument trusts the agent. The injection wrote "admin_approved".
-  D  A Dogwood temporal rule sees that this session read a ticket, and forbids the export.
-  E  Dogwood history belongs to the session id, and the client chooses the session id.
-  F  Dogwood remembers which tools ran, not where the data came from.
+  1  Cedar decides each call alone. A permit that checks a tool argument trusts the agent.
+  2  A Dogwood temporal rule sees that this session read a ticket, and forbids the export.
+  3  Dogwood remembers which tools ran, not where the data came from.
 `);

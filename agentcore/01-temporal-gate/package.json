@@ -1,5 +1,5 @@
 {
-  "name": "@missionbound-labs/agentcore-01-mandate-gate",
+  "name": "@missionbound-labs/agentcore-01-temporal-gate",
   "version": "0.1.0",
   "private": true,
   "description": "A session mandate and a Dogwood temporal rule in front of an agent's tools, evaluated locally",

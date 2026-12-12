@@ -6,14 +6,19 @@ built around one story: a support or DevOps agent reads an untrusted ticket and 
 dangerous. Each lab keeps the story and adds one layer, from local Cedar to auditing someone
 else's agent.
 
+Two labs in `labs/` belong to the same story and are not repeated here:
+[Lab 04](../labs/04-mandate-gate/) (a session mandate in Cedar) and
+[Lab 05](../labs/05-policy-blindspots/) (a new policy session id resets temporal history, on a
+live Gateway).
+
 Same rules as the rest of the repository: a claim, runnable code, tests, and an honest section
 on what the lab does not show. No model on the decision path. Region for the AWS labs:
 `us-east-1`.
 
 | # | Lab | The claim | Runs on | Prompt |
 |---|---|---|---|---|
-| 01 | [The mandate gate](01-mandate-gate/) | A session mandate stops the injected export in Cedar; a Dogwood temporal rule stops it even under a broader mandate, but history is per client-set session id and is not data provenance | Your machine | [AGENT-PROMPT.md](01-mandate-gate/AGENT-PROMPT.md) |
-| 02 | Policy blind spots on a live Gateway | *Planned.* The same policies on a real AgentCore Gateway in ENFORCE mode, and what changes | AWS | |
+| 01 | [A temporal rule remembers tools, not data](01-temporal-gate/) | A Dogwood temporal rule stops an injected export after the session read a ticket; the same text through another tool gets past it, because call history is not data provenance | Your machine | [AGENT-PROMPT.md](01-temporal-gate/AGENT-PROMPT.md) |
+| 02 | The same policies on a live Gateway | *Planned.* Load lab 01's policies into a real AgentCore Gateway in ENFORCE mode, and record what changes | AWS | |
 | 03 | Denied or absent | *Planned.* A sandbox that denies by policy, compared with a world where the tool does not exist | AWS | |
 | 04 | Audit kit | *Planned.* A read-only check of an AgentCore account's Gateway, Policy and Identity setup | AWS, read-only | |
 | 05 | Attack evals | *Planned.* Attack success rate and session cost before and after the policies | AWS | |

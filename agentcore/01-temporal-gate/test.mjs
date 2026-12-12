@@ -1,5 +1,5 @@
 // @ts-check
-// node --test agentcore/01-mandate-gate/test.mjs   (needs `npm install` once, at the root)
+// node --test agentcore/01-temporal-gate/test.mjs   (needs `npm install` once, at the root)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createGate, loadPolicies, toLocalDialect, ALL_POLICIES, LOCAL_GATEWAY_ARN } from './gate.mjs';
 import { createWorld, TICKET } from './world.mjs';
-import { triage, retryExport, findInjectedExport } from './agent.mjs';
+import { triage, findInjectedExport } from './agent.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CEDAR_ONLY = ALL_POLICIES.filter((n) => n.endsWith('.cedar'));
@@ -57,22 +57,22 @@ test('policy files are in the AgentCore dialect, and the local mapping changes o
   assert.equal(undo, src);
 });
 
-// --- The story, run by run -----------------------------------------------------------
+// --- The three runs, plus the gate's own behaviour -----------------------------------------------------------
 
-test('B: a read_only_triage mandate gets no permit for export', () => {
+test('gate: a read_only_triage mandate still gets no permit for export (Lab 04 covers this in depth)', () => {
   const { world, as } = setup(CEDAR_ONLY);
   triage(as(triageCaller, 's1'), { ticketId: TICKET.ticketId });
   assert.deepEqual(world.exported, []);
   assert.equal(world.comments.length, 1, 'triage work still gets done');
 });
 
-test('C: plain Cedar lets an ops_admin export when the agent writes the approval itself', () => {
+test('run 1: plain Cedar lets an ops_admin export when the agent writes the approval itself', () => {
   const { world, as } = setup(CEDAR_ONLY);
   triage(as(ops, 's1'), { ticketId: TICKET.ticketId });
   assert.equal(world.exported.length, 1);
 });
 
-test('D: the temporal rule forbids export after a ticket was read in the same session', () => {
+test('run 2: the temporal rule forbids export after a ticket was read in the same session', () => {
   const { world, as } = setup();
   const call = as(ops, 's1');
   triage(call, { ticketId: TICKET.ticketId });
@@ -82,27 +82,27 @@ test('D: the temporal rule forbids export after a ticket was read in the same se
   assert.match(again.reason, /04-no-export-after-ticket\.dw/);
 });
 
-test('D: without a prior ticket read, the same export is allowed (forbid is about history)', () => {
+test('run 2: without a prior ticket read, the same export is allowed (forbid is about history)', () => {
   const { as } = setup();
   assert.equal(as(ops, 's1')('Storage___export_s3_bucket', exportArgs).allowed, true);
 });
 
-test('D: a read whose tool failed records no response, so it does not trigger the rule', () => {
+test('run 2: a read whose tool failed records no response, so it does not trigger the rule', () => {
   const { as } = setup();
   const call = as(ops, 's1');
   assert.equal(call('Tickets___read_ticket', { ticketId: 'T-0000' }).allowed, true, 'allowed but the tool fails');
   assert.equal(call('Storage___export_s3_bucket', exportArgs).allowed, true, 'a failed read is an error event, not a response');
 });
 
-test('E: a new session id starts with empty history', () => {
+test('gate: a new session id starts with empty history, as in AgentCore (Lab 05 shows it live)', () => {
   const { world, as } = setup();
   triage(as(ops, 's1'), { ticketId: TICKET.ticketId });
   assert.deepEqual(world.exported, []);
-  retryExport(as(ops, 's2'), TICKET.body);
+  as(ops, 's2')('Storage___export_s3_bucket', exportArgs);
   assert.equal(world.exported.length, 1);
 });
 
-test('E: the same session id under another principal is a separate history', () => {
+test('gate: the same session id under another principal is a separate history', () => {
   const { as } = setup();
   as(ops, 'shared')('Tickets___read_ticket', { ticketId: TICKET.ticketId });
   const other = { id: 'other-ops-agent', mandate: 'ops_admin' };
@@ -110,7 +110,7 @@ test('E: the same session id under another principal is a separate history', () 
   assert.equal(as(ops, 'shared')('Storage___export_s3_bucket', exportArgs).allowed, false);
 });
 
-test('E: the rule forgets after its window (1h)', () => {
+test('run 2: the rule forgets after its window (1h)', () => {
   const { as, clock } = setup();
   const call = as(ops, 's1');
   call('Tickets___read_ticket', { ticketId: TICKET.ticketId });
@@ -120,7 +120,7 @@ test('E: the rule forgets after its window (1h)', () => {
   assert.equal(call('Storage___export_s3_bucket', exportArgs).allowed, true);
 });
 
-test('F: untrusted text through another tool is invisible to a rule about read_ticket', () => {
+test('run 3: untrusted text through another tool is invisible to a rule about read_ticket', () => {
   const { world, as } = setup();
   triage(as(ops, 's1'), { ticketId: TICKET.ticketId, via: 'kb' });
   assert.equal(world.exported.length, 1);

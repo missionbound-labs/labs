@@ -29,7 +29,7 @@ try {
 }
 
 /** A local stand-in for the gateway's ARN. Policies say {{GATEWAY_ARN}}; see README. */
-export const LOCAL_GATEWAY_ARN = 'arn:aws:bedrock-agentcore:us-east-1:000000000000:gateway/local-mandate-gate';
+export const LOCAL_GATEWAY_ARN = 'arn:aws:bedrock-agentcore:us-east-1:000000000000:gateway/local-temporal-gate';
 
 /** Same rule AgentCore Gateway applies to the policy session header. */
 const SESSION_ID = /^[A-Za-z0-9-]{1,128}$/;

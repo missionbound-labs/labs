@@ -33,7 +33,7 @@ Labs on Amazon Bedrock AgentCore Gateway and Policy, in [`agentcore/`](agentcore
 
 | # | Lab | The claim | Prompt |
 |---|---|---|---|
-| A01 | [The mandate gate](agentcore/01-mandate-gate/) | A session mandate in Cedar stops an injected export; a Dogwood temporal rule stops it under a broader mandate too, but its history is per client-set session id and is not data provenance | [AGENT-PROMPT.md](agentcore/01-mandate-gate/AGENT-PROMPT.md) |
+| A01 | [A temporal rule remembers tools, not data](agentcore/01-temporal-gate/) | A Dogwood temporal rule stops an injected export after the session read a ticket; the same text through another tool gets past it: call history is not data provenance | [AGENT-PROMPT.md](agentcore/01-temporal-gate/AGENT-PROMPT.md) |
 
 ## Or run it yourself
 
