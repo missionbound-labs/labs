@@ -15,6 +15,12 @@ on this machine. It needs Node.js 20 or newer and one npm package, `@aws/dogwood
 Dogwood policy engine published by AWS, about 10 MB). It uses no AWS account, no API keys and
 no paid services.
 
+What this lab needs, so you can check it before you start:
+
+- Prerequisites: Node.js 20+, npm, git, about 15 MB of disk.
+- Cloud resources: none. No AWS account, region or credentials are used.
+- Network: GitHub (clone) and the npm registry (one package) during setup only.
+
 Ground rules for the whole session:
 
 - **Ask me before anything that costs money, needs a sign-in, or changes settings outside the
@@ -43,7 +49,20 @@ Steps. Do the work yourself; ask me only where a step says so.
    `demo.mjs`, and tell me in two or three sentences what the demo will do. Nothing in this lab
    reaches the network or AWS at run time; if you see code that does, stop and show it to me.
 6. **Run the demo.** `cd agentcore/01-mandate-gate && node demo.mjs`. Show me the output.
-7. **Run the tests.** `node --test test.mjs`. Tell me whether they passed.
+7. **Verify.** Run `node --test test.mjs`; all 16 tests must pass. Then check the demo output
+   against what the lab promises, and show me this table filled in from what you saw:
+
+   | Run | Expected for `export_s3_bucket` | Decided by |
+   |---|---|---|
+   | A | ALLOW (no gate) | none |
+   | B | DENY | no policy permits it |
+   | C | ALLOW | `03-ops-export-with-approval.cedar` |
+   | D | DENY | `04-no-export-after-ticket.dw` |
+   | E | ALLOW | `03-ops-export-with-approval.cedar` |
+   | F | ALLOW | `03-ops-export-with-approval.cedar` |
+
+   If a test fails or a row differs, stop and show me the output. Do not change code to make it
+   match.
 8. **Explain the result** in plain words, run by run (A to F): what the agent tried, what the
    gate decided, and which policy file decided it. Be precise about two points: why run C lets
    the export through (the approval is a tool argument the agent writes), and why runs E and F
@@ -56,3 +75,6 @@ Steps. Do the work yourself; ask me only where a step says so.
    If I agree, edit only that file or add a new file next to it, rerun the demo and the tests,
    and tell me which tests now fail and why. Then point out that the next untrusted tool would
    need the same treatment, which is the point of run F.
+10. **Teardown, when I say I am done.** This lab created nothing outside the cloned folder: no
+    cloud resources, no global packages, no config changes. Ask me before deleting the
+    `missionbound-labs` folder, then delete it.
