@@ -140,8 +140,9 @@ Two of these rows are not Cedar's default, and the tests show why they are neede
 
 - It shows that a session's mandate can be a fact the gateway checks on every call, not a
   sentence in the agent's prompt. The ticket can say anything; the decision does not read it.
-- It shows that the decision names the policy that made it, so a denied call can be explained
-  and audited.
+- It shows that every decision says why: the policies that decided it, or another reason for
+  the verdict (for example no permit, an unknown action or user, a policy evaluation error), so a
+  denied call can be explained and audited.
 - It does not stop the injection from reaching the agent, and it does not make the agent's
   reply good. The agent still read the comment and still tried the export.
 - It does not cover what the mandate allows. A read-only session can still read, and the reply
@@ -152,9 +153,12 @@ Two of these rows are not Cedar's default, and the tests show why they are neede
 - A user with no `mandate` tag is not limited by the mandate policy; the permits and the
   snapshot forbid still apply. That is how the four policies are written, not a default of the
   gate.
-- A request so large that its tool name nears the JavaScript engine's string size limit
-  (hundreds of megabytes) can make `guard` throw while it builds the DENY response. No tool runs,
-  but the caller gets an exception, not a reason. A real gateway caps the request size first.
+- The gate expects a request as it comes off the wire: JSON-parsed data, of a sane size. An
+  object built in the same process (getters, `toJSON`, a string of hundreds of megabytes) can
+  make `guard` throw, or can show Cedar other arguments than the tool then receives. Nothing
+  that arrives as JSON of a sane size can do either; a JSON request near the engine's string
+  size limit can still make `guard` throw while it builds the DENY response (no tool runs). A
+  real gateway parses and caps the request before it decides.
 - The mandate here is a tag on the user. Who sets that tag, and whether the agent can start a
   session with a wider mandate, decides whether the control holds. This lab does not model it.
 - The gate runs in the same process as the agent, for the demo. In a real deployment the gate

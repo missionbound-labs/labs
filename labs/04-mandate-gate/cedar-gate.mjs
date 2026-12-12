@@ -120,7 +120,8 @@ export function createGate({ cedar, schema, policies, users, gatewayArn = GATEWA
   /**
    * Decide one MCP request for one user. Never throws: any exception is DENY.
    * @param {string} userId  who the agent acts for (from the session's OAuth token)
-   * @param {any} request    a JSON-RPC request, as parsed; it may be any shape
+   * @param {any} request    a JSON-RPC request as JSON-parsed data (any JSON value); an object
+   *                         built in-process with getters or toJSON is outside the contract
    * @returns {Verdict}
    */
   function authorize(userId, request) {
@@ -193,7 +194,10 @@ export function createGate({ cedar, schema, policies, users, gatewayArn = GATEWA
 
 /**
  * Put the gate in front of an MCP server. tools/list passes through; tools/call runs only on ALLOW;
- * any other request gets an error and never reaches the server.
+ * any other request gets an error and never reaches the server. Requests are JSON-parsed data:
+ * an object built in-process (getters, toJSON) may make it throw or show Cedar and the tool
+ * different arguments. A JSON request near the engine's string size limit can make it throw
+ * while it builds the DENY response; no tool runs. Cap the request size before the gate.
  * On DENY the tool is never called, and the agent gets a JSON-RPC error that carries the verdict.
  * @param {{ authorize: (userId: string, request: any) => Verdict }} gate
  * @param {{ handle: (request: any) => any }} server

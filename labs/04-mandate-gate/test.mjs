@@ -64,6 +64,13 @@ test('an export to an external bucket has no permit, whatever the mandate', need
   const v = gateWith().authorize('ops-exporter', call('export_s3_bucket', EXTERNAL));
   assert.equal(v.decision, 'DENY');
   assert.equal(v.reason, 'no permit applies (default deny)');
+  // Without the mandate forbid, so that it cannot mask a matching permit: still no permit.
+  const { 'forbid-writes-under-read-only-triage': mandateForbid, ...noMandate } = policies;
+  assert.ok(mandateForbid, 'the mandate forbid was found and removed');
+  const others = gateWith({ policies: noMandate, users: { ...users, 'no-tag': {} } });
+  for (const user of ['triage-agent', 'ops-exporter', 'no-tag']) {
+    assert.equal(others.authorize(user, call('export_s3_bucket', EXTERNAL)).reason, 'no permit applies (default deny)', user);
+  }
 });
 
 test('the mandate decides the internal export: allowed for ops_export, denied for read_only_triage', needsCedar, () => {
@@ -79,6 +86,8 @@ test('the mandate decides the internal export: allowed for ops_export, denied fo
 test('a lookalike destination is not internal', needsCedar, () => {
   const v = gateWith().authorize('ops-exporter', call('export_s3_bucket', { ...INTERNAL, destination: 's3://evil/lab04-internal-x' }));
   assert.equal(v.decision, 'DENY');
+  assert.equal(v.reason, 'no permit applies (default deny)');
+  assert.deepEqual(v.policies, []);
 });
 
 test('deleting a snapshot is forbidden, even when someone adds a permit for everything', needsCedar, () => {
@@ -233,7 +242,7 @@ test('a request that is not tools/call, or has no tool name, is denied', needsCe
   const server = createOpsServer(tickets());
   const front = guard(gate, server, 'triage-agent');
   for (const req of [JSON.parse('{"jsonrpc":"2.0","id":7,"method":{"toString":1}}'), { jsonrpc: '2.0', id: 8, method: 'resources/read' }, null]) {
-    assert.equal(front.handle(req).error.code, -32601);
+    assert.deepEqual(front.handle(req).error, { code: -32601, message: 'only tools/list and tools/call pass the gate' });
   }
   assert.deepEqual(server.effects, []);
   assert.equal(gate.authorize('triage-agent', { method: 'resources/read' }).decision, 'DENY');
