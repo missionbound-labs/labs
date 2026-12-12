@@ -1,0 +1,40 @@
+// The Cedar action schema the local gate decides against.
+//
+// AgentCore Gateway generates this schema from the gateway's MCP tool manifest:
+// one action per tool, named "<TargetName>___<toolName>", with the tool's input as
+// context.input. This file writes the same shape by hand for the four toy tools.
+//
+// One difference: in AgentCore the caller's claims are entity *tags* on
+// AgentCore::OAuthUser (principal.getTag("mandate")). The Dogwood live authorizer used
+// here (@aws/dogwood-wasm 1.2.0) accepts entity attributes, not tags, so locally the
+// mandate is an attribute. gate.mjs maps the one expression; see README.
+namespace AgentCore {
+  entity OAuthUser { mandate?: String };
+  entity Gateway;
+
+  action "Tickets___read_ticket" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: {
+      input: { ticketId: String },
+      output?: { subject: String, body: String }
+    }
+  };
+
+  action "Tickets___add_comment" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: { ticketId: String, text: String } }
+  };
+
+  action "Kb___search_kb" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: {
+      input: { query: String },
+      output?: { snippets: String }
+    }
+  };
+
+  action "Storage___export_s3_bucket" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: { bucket: String, destination: String, approval?: String } }
+  };
+}

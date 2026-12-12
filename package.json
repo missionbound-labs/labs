@@ -2,15 +2,17 @@
   "name": "missionbound-labs",
   "version": "0.1.0",
   "private": true,
-  "description": "Small, runnable experiments in governing what an AI agent's world contains",
+  "description": "Small, runnable demos in governing what an AI agent's world contains",
   "type": "module",
   "engines": { "node": ">=20" },
+  "workspaces": ["demos/04-temporal-gate"],
   "scripts": {
-    "test": "node --test labs/*/test.mjs",
-    "lab:01": "node labs/01-absent-tool/demo.mjs",
-    "lab:02": "node labs/02-reviewer-cannot-approve/demo.mjs",
-    "lab:04": "node labs/04-mandate-gate/demo.mjs",
-    "lab:05": "node labs/05-policy-blindspots/demo.mjs"
+    "test": "node --test demos/*/test.mjs",
+    "demo:01": "node demos/01-absent-tool/demo.mjs",
+    "demo:02": "node demos/02-reviewer-cannot-approve/demo.mjs",
+    "demo:03": "node demos/03-mandate-gate/demo.mjs",
+    "demo:04": "node demos/04-temporal-gate/demo.mjs",
+    "demo:05": "node demos/05-policy-blindspots/demo.mjs"
   },
   "license": "MIT"
 }
