@@ -1,0 +1,16 @@
+{
+  "name": "@missionbound-labs/demo-04-temporal-gate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A session mandate and a Dogwood temporal rule in front of an agent's tools, evaluated locally",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "demo": "node demo.mjs",
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "@aws/dogwood-wasm": "1.2.0"
+  },
+  "license": "MIT"
+}
