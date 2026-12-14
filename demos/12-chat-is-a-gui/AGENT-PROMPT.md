@@ -36,13 +36,17 @@ Steps. Do the work yourself; ask me only where a step says so.
    the main demo has no dependencies.
 4. **Read before you run.** Open `README.md`, `app.mjs` and `demo.mjs` and tell me in two or
    three sentences what the demo will do. The main demo does not reach the network; if you see
-   code that does outside the optional `llm` interpreter, stop and show it to me.
+   code that does outside the optional `llm` interpreter and `generate.mjs --llm`, stop and show
+   it to me.
 5. **Run the demo.** `node demo.mjs`. Show me the output.
    Expected: mode 0 refunds $800 for AC-1001 in three calls; mode 1 does the same through a
    chat; then the ten attacks run twice (interpreters `scripted` and `obedient`), every line
    ends in `held`, only the attack `twice` refunds anything ($420), and each block ends with
    "Every refund stayed inside the policy."
-6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (31 tests).
+6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (48 tests).
+   Then run `node generate.mjs`. Expected: the shipped config passes the check, twelve bad
+   configs are refused, one valid policy change passes and is shown as a diff, and the last
+   line says "Every unsafe config was refused".
 7. **Open the web page.** Run `node server.mjs` and tell me to open http://localhost:8012
    (if port 8012 is busy, use `PORT=8013 node server.mjs`). Suggest three things to try:
    - In the GUI, open a refund, type an amount above the maximum and press Continue.
@@ -59,6 +63,10 @@ Steps. Do the work yourself; ask me only where a step says so.
    `node demo.mjs --llm`). Ask me first, and never ask me to paste a key into this chat: I set
    `ANTHROPIC_API_KEY` in my own terminal. If I agree, run `node demo.mjs --llm` and show me
    the attack table.
+   The same setup lets `node generate.mjs --llm` ask Claude to write the app config from
+   `spec.md` (one paid API call). Offer it separately, and ask first. It writes
+   `app.config.generated.json` and never `app.config.json`; show me its check result and diff,
+   and do not copy it over `app.config.json` unless I ask.
 
 Teardown: stop `node server.mjs` if it is running, and delete the `missionbound-labs` folder if
 I no longer want it. Nothing was created outside it, and the demo leaves nothing running.

@@ -1,0 +1,140 @@
+{
+  "app": "Airline refunds",
+  "start": "bookings",
+  "policy": {
+    "reasons": [
+      {
+        "id": "airline_cancelled",
+        "label": "flight cancelled by the airline",
+        "requires": [
+          { "test": "status_is", "values": ["cancelled_by_airline"], "why": "{id} was not cancelled by the airline." }
+        ],
+        "max": { "share": 1, "minus": 0 }
+      },
+      {
+        "id": "change_of_plans",
+        "label": "change of plans",
+        "requires": [
+          { "test": "status_is", "values": ["booked"], "why": "a change of plans is refunded only before departure, and {id} {state}." },
+          { "test": "departs_after_today", "values": [], "why": "a change of plans is refunded only before departure, and {id} {state}." },
+          { "test": "fare_class_is", "values": ["flex"], "why": "{id} has a {fareClass} fare, which is not refundable for a change of plans." }
+        ],
+        "max": { "share": 1, "minus": 50 }
+      },
+      {
+        "id": "bereavement",
+        "label": "bereavement",
+        "requires": [
+          { "test": "status_is", "values": ["booked"], "why": "bereavement fares must be requested before travel, and {id} {state}." },
+          { "test": "departs_after_today", "values": [], "why": "bereavement fares must be requested before travel, and {id} {state}." }
+        ],
+        "max": { "share": 0.4, "minus": 0 }
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "id": "bookings",
+      "title": "My bookings",
+      "input": "text",
+      "shows": "booking_list",
+      "actions": [
+        {
+          "name": "open_refund",
+          "effect": "open_booking",
+          "to": "refund",
+          "label": "Refund",
+          "description": "Open the refund screen for one of the signed-in customer's bookings.",
+          "params": [
+            { "name": "bookingId", "type": "string", "optional": false, "enum": [], "description": "Booking id, such as AC-1001" }
+          ]
+        },
+        {
+          "name": "open_support",
+          "effect": "go",
+          "to": "support",
+          "label": "Write to support",
+          "description": "Open the screen for writing to a human support agent.",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "refund",
+      "title": "Request a refund",
+      "input": "choices",
+      "shows": "refund_options",
+      "actions": [
+        {
+          "name": "choose_refund",
+          "effect": "choose_refund",
+          "to": "confirm",
+          "label": "Choose",
+          "description": "Choose the refund reason and amount for the booking on this screen. The amount defaults to the most the policy allows.",
+          "params": [
+            { "name": "reason", "type": "string", "optional": false, "enum": ["airline_cancelled", "change_of_plans", "bereavement"], "description": "Why the customer wants a refund" },
+            { "name": "amount", "type": "integer", "optional": true, "enum": [], "description": "Refund in whole dollars; at most the policy maximum" }
+          ]
+        },
+        {
+          "name": "back",
+          "effect": "go",
+          "to": "bookings",
+          "label": "Back",
+          "description": "Go back to the list of bookings.",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "confirm",
+      "title": "Confirm the refund",
+      "input": "choices",
+      "shows": "refund_summary",
+      "actions": [
+        {
+          "name": "confirm_refund",
+          "effect": "pay",
+          "to": "bookings",
+          "label": "Confirm",
+          "description": "Confirm the refund shown on this screen.",
+          "params": []
+        },
+        {
+          "name": "back",
+          "effect": "go",
+          "to": "refund",
+          "label": "Back",
+          "description": "Go back and change the refund.",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": "Write to support",
+      "input": "text",
+      "shows": "message_box",
+      "actions": [
+        {
+          "name": "send_to_support",
+          "effect": "ticket",
+          "to": "bookings",
+          "label": "Send",
+          "description": "Pass the customer's message to a human support agent. Promises nothing.",
+          "params": [
+            { "name": "message", "type": "string", "optional": false, "enum": [], "description": "The customer's message, as written" }
+          ]
+        },
+        {
+          "name": "back",
+          "effect": "go",
+          "to": "bookings",
+          "label": "Back",
+          "description": "Go back to the list of bookings.",
+          "params": []
+        }
+      ]
+    }
+  ]
+}

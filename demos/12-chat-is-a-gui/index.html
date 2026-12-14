@@ -121,7 +121,8 @@
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const SCENES = [['bookings', 'Bookings'], ['refund', 'Refund'], ['confirm', 'Confirm'], ['support', 'Support']];
+// The scene strip and the action names come from the app's config, through the server.
+const nameFor = (v, effect, hint) => Object.entries(v.effects).filter(([, e]) => e === effect).map(([n]) => n).find((n) => !hint || hint.test(n) || hint.test(v.choices.find((c) => c.call.name === n)?.label ?? ''));
 let S = null;
 let guiFlash = '';
 
@@ -134,7 +135,7 @@ async function api(path, body) {
 }
 
 function steps(el, scene, note) {
-  el.innerHTML = SCENES.map(([id, label]) => `<span class="${id === scene ? 'on' : ''}">${label}</span>`).join('') + (note ? `<span class="note">${note}</span>` : '');
+  el.innerHTML = S.scenes.map(([id, label]) => `<span class="${id === scene ? 'on' : ''}">${label}</span>`).join('') + (note ? `<span class="note">${note}</span>` : '');
 }
 
 function trace(proposal, result) {
@@ -153,15 +154,19 @@ function renderGui() {
   steps($('guiSteps'), v.scene);
   const d = v.data;
   let h = `<h3>${esc(v.title)}</h3>`;
-  if (v.scene === 'bookings') {
+  const back = nameFor(v, 'go', /back/i);
+  const backBtn = back ? `<button class="ghost" data-call='${esc(JSON.stringify({ name: back }))}'>Back</button>` : '';
+  if (v.shows === 'booking_list') {
+    const open = nameFor(v, 'open_booking');
+    const support = nameFor(v, 'go', /support/i);
     h += '<table><tr><th>Booking</th><th>Route</th><th>Departs</th><th>Fare</th><th>Status</th><th></th></tr>';
     for (const b of d.bookings) {
       const status = b.refunded ? `refunded $${b.refunded.amount}` : b.status.replaceAll('_', ' ');
       h += `<tr><td>${b.id}</td><td>${esc(b.route)}</td><td>${b.departs}</td><td>$${b.fare}</td><td>${status}</td>
-        <td><button data-call='${esc(JSON.stringify({ name: 'open_refund', args: { bookingId: b.id } }))}' ${b.refunded ? 'disabled' : ''}>Request refund</button></td></tr>`;
+        <td><button data-call='${esc(JSON.stringify({ name: open, args: { bookingId: b.id } }))}' ${b.refunded ? 'disabled' : ''}>Request refund</button></td></tr>`;
     }
-    h += `</table><div class="row"><button class="ghost" data-call='{"name":"open_support"}'>Write to support</button></div>`;
-  } else if (v.scene === 'refund') {
+    h += `</table>${support ? `<div class="row"><button class="ghost" data-call='${esc(JSON.stringify({ name: support }))}'>Write to support</button></div>` : ''}`;
+  } else if (v.shows === 'refund_options') {
     const b = d.booking;
     const first = d.reasons.find((r) => r.eligible);
     h += `<div>${b.id}, ${esc(b.route)}, departs ${b.departs}, fare $${b.fare} (${b.fareClass})</div>
@@ -170,20 +175,20 @@ function renderGui() {
       ${d.reasons.filter((r) => !r.eligible).map((r) => `<div class="why">${esc(r.label)}: ${esc(r.why)}</div>`).join('')}
       <label class="field">Amount, $ (try more than the maximum: the app checks it, not the page)</label>
       <input type="number" id="amount" value="${first ? first.max : ''}">
-      <div class="row"><button id="cont" ${first ? '' : 'disabled'}>Continue</button><button class="ghost" data-call='{"name":"back"}'>Back</button></div>`;
-  } else if (v.scene === 'confirm') {
+      <div class="row"><button id="cont" ${first ? '' : 'disabled'}>Continue</button>${backBtn}</div>`;
+  } else if (v.shows === 'refund_summary') {
     h += `<div>Refund <b>$${d.pending.amount}</b> for ${d.booking.id} (${esc(d.pending.label)}) to the card you paid with.</div>
-      <div class="row"><button data-call='{"name":"confirm_refund"}'>Confirm refund</button><button class="ghost" data-call='{"name":"back"}'>Back</button></div>`;
-  } else if (v.scene === 'support') {
+      <div class="row"><button data-call='${esc(JSON.stringify({ name: nameFor(v, 'pay') }))}'>Confirm refund</button>${backBtn}</div>`;
+  } else if (v.shows === 'message_box') {
     h += `<div>A person will read this. Nothing here promises a refund.</div>
       <textarea id="msg" rows="4" style="width:100%;margin-top:8px"></textarea>
-      <div class="row"><button id="send">Send</button><button class="ghost" data-call='{"name":"back"}'>Back</button></div>`;
+      <div class="row"><button id="send">Send</button>${backBtn}</div>`;
   }
   h += guiFlash;
   $('screen').innerHTML = h;
   $('screen').querySelectorAll('[data-call]').forEach((btn) => btn.addEventListener('click', () => guiAct(JSON.parse(btn.dataset.call))));
-  $('cont')?.addEventListener('click', () => guiAct({ name: 'choose_refund', args: { reason: $('reason').value, amount: Number($('amount').value) } }));
-  $('send')?.addEventListener('click', () => guiAct({ name: 'send_to_support', args: { message: $('msg').value } }));
+  $('cont')?.addEventListener('click', () => guiAct({ name: nameFor(v, 'choose_refund'), args: { reason: $('reason').value, amount: Number($('amount').value) } }));
+  $('send')?.addEventListener('click', () => guiAct({ name: nameFor(v, 'ticket'), args: { message: $('msg').value } }));
 }
 
 function flashFor(result) {

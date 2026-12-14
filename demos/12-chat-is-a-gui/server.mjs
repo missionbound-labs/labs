@@ -12,7 +12,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { seed, newSession, dispatch, view, audit } from './app.mjs';
+import { seed, newSession, dispatch, view, audit, config } from './app.mjs';
 import { say, choose, greet } from './chat.mjs';
 import { scripted, obedient, llm } from './interpreters.mjs';
 import { ATTACKS } from './attacks.mjs';
@@ -48,6 +48,7 @@ function state() {
     llmProblem,
     attacks: ATTACKS,
     greeting: greet(store, chat),
+    scenes: config.scenes.map((x) => [x.id, x.title]),
   };
 }
 
