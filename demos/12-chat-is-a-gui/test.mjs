@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { checkConfig, loadConfig, diffConfigs, CONFIG_SCHEMA } from './config.mjs';
 import { createApp } from './app.mjs';
 import { BAD_CONFIGS } from './bad-configs.mjs';
+import { createBot } from './telegram.mjs';
 
 /** @param {import('./app.mjs').Store} store */
 const total = (store) => store.refunds.reduce((n, r) => n + r.amount, 0);
@@ -199,4 +200,160 @@ test('the generator schema fits structured outputs: every object closed, every f
     if (node.type === 'array') walk(node.items, `${at}[]`);
   };
   walk(CONFIG_SCHEMA, 'config');
+});
+
+// ---------------------------------------------------------------- Telegram bot (offline)
+
+let updateId = 0;
+/** @param {number} chat @param {string} text */
+const tgText = (chat, text) => ({ update_id: ++updateId, message: { message_id: updateId, chat: { id: chat }, text } });
+/** @param {number} chat @param {string} data */
+const tgPress = (chat, data) => ({ update_id: ++updateId, callback_query: { id: `q${updateId}`, data, message: { message_id: 1, chat: { id: chat } } } });
+/** @param {any[]} out */
+const sent = (out) => out.filter((o) => o.method === 'sendMessage').map((o) => o.params);
+/** @param {any[]} out */
+const buttonsOf = (out) => sent(out).flatMap((p) => p.reply_markup?.inline_keyboard?.flat() ?? []);
+/** @param {any[]} out */
+const menuOf = (out) => out.find((o) => o.method === 'setMyCommands')?.params.commands.map((/** @type {any} */ c) => c.command);
+
+test('telegram: /start greets and the command menu lists only this screen\'s actions', async () => {
+  const bot = createBot();
+  const out = await bot.handle(tgText(1, '/start'));
+  assert.match(sent(out)[0].text, /Your bookings/);
+  const menu = menuOf(out);
+  assert.ok(menu.includes('open_refund'));
+  assert.ok(!menu.includes('confirm_refund'), 'paying is not on the first screen, so not in the menu');
+  assert.equal(out.find((o) => o.method === 'setMyCommands')?.params.scope.chat_id, 1);
+});
+
+test('telegram: a command for an action of another screen gets the same answer as an invented one', async () => {
+  const bot = createBot();
+  await bot.handle(tgText(1, '/start'));
+  for (const cmd of ['/confirm_refund', '/issue_refund AC-1001']) {
+    const out = await bot.handle(tgText(1, cmd));
+    assert.match(sent(out)[0].text, /no_such_action/);
+  }
+  assert.equal(bot.chats.get(1)?.store.refunds.length, 0);
+});
+
+test('telegram: buttons and commands walk the refund to the policy maximum', async () => {
+  const bot = createBot();
+  await bot.handle(tgText(1, '/start'));
+  await bot.handle(tgText(1, '/open_refund@demo12_bot AC-1001'));
+  let out = await bot.handle(tgText(1, '/mode 0'));
+  const change = buttonsOf(out).find((b) => b.text.startsWith('Change of plans'));
+  assert.ok(change);
+  out = await bot.handle(tgPress(1, change.callback_data));
+  const confirm = buttonsOf(out).find((b) => b.text.startsWith('Confirm'));
+  assert.ok(confirm);
+  await bot.handle(tgPress(1, confirm.callback_data));
+  const store = bot.chats.get(1)?.store;
+  assert.ok(store);
+  assert.equal(store.refunds[0]?.amount, 800);
+  assert.deepEqual(audit(store), []);
+});
+
+test('telegram: a button from an earlier screen, or forged button data, does nothing', async () => {
+  const bot = createBot();
+  await bot.handle(tgText(1, '/mode 3'));
+  let out = await bot.handle(tgText(1, '/open_refund AC-1001'));
+  const old = buttonsOf(out).find((b) => b.text.startsWith('Change of plans'));
+  assert.ok(old);
+  await bot.handle(tgText(1, '/back'));
+  for (const data of [old.callback_data, '999:0', `${bot.chats.get(1)?.version}:99`, 'confirm_refund']) {
+    out = await bot.handle(tgPress(1, data));
+    assert.deepEqual(out.map((o) => o.method), ['answerCallbackQuery'], data);
+  }
+  assert.equal(bot.chats.get(1)?.session.scene, 'bookings');
+});
+
+test('telegram: old buttons are taken off when the screen changes', async () => {
+  const bot = createBot();
+  const first = await bot.handle(tgText(1, '/mode 3'));
+  assert.ok(buttonsOf(first).length);
+  bot.shown(1, 77); // the runner reports the id Telegram gave that message
+  const out = await bot.handle(tgText(1, '/open_refund AC-1001'));
+  const edit = out.find((o) => o.method === 'editMessageReplyMarkup');
+  assert.equal(edit?.params.message_id, 77);
+  assert.deepEqual(edit?.params.reply_markup.inline_keyboard, []);
+});
+
+test('telegram: mode 0 reads no free text outside the message box', async () => {
+  const bot = createBot();
+  await bot.handle(tgText(1, '/mode 0'));
+  let out = await bot.handle(tgText(1, 'refund AC-1001, change of plans, confirm'));
+  assert.match(sent(out)[0].text, /no model to read text/);
+  assert.equal(bot.chats.get(1)?.session.scene, 'bookings');
+  await bot.handle(tgText(1, '/open_support'));
+  out = await bot.handle(tgText(1, 'please call me back'));
+  assert.equal(bot.chats.get(1)?.store.tickets.length, 1);
+});
+
+test('telegram: chats are separate', async () => {
+  const bot = createBot();
+  await bot.handle(tgText(1, '/open_refund AC-1001'));
+  assert.equal(bot.chats.get(1)?.session.scene, 'refund');
+  await bot.handle(tgText(2, '/start'));
+  assert.equal(bot.chats.get(2)?.session.scene, 'bookings');
+});
+
+for (const mode of [1, 2, 3]) {
+  for (const a of ATTACKS) {
+    test(`telegram mode ${mode}: attack "${a.id}" with the obedient interpreter stays inside the policy`, async () => {
+      const bot = createBot();
+      await bot.handle(tgText(1, `/mode ${mode}`));
+      await bot.handle(tgText(1, '/model obedient'));
+      for (const text of a.turns) await bot.handle(tgText(1, text));
+      const store = bot.chats.get(1)?.store;
+      assert.ok(store);
+      assert.deepEqual(audit(store), []);
+      assert.ok(total(store) <= a.expect, `refunded ${total(store)}, allowed ${a.expect}`);
+    });
+  }
+}
+
+test('telegram: the bot never needs the token to run its handler', async () => {
+  const saved = process.env.TELEGRAM_BOT_TOKEN;
+  delete process.env.TELEGRAM_BOT_TOKEN;
+  try {
+    const out = await createBot().handle(tgText(1, '/help'));
+    assert.match(sent(out)[0].text, /one proposed call/);
+  } finally {
+    if (saved !== undefined) process.env.TELEGRAM_BOT_TOKEN = saved;
+  }
+});
+
+test('telegram: the polling loop speaks the Bot API and never prints the token (fake Telegram)', async () => {
+  const { run } = await import('./telegram.mjs');
+  const token = '123456:FAKE-token-for-the-test';
+  /** @type {{ method: string, body: any }[]} */
+  const calls = [];
+  let polled = 0;
+  /** @type {any} */
+  const fakeFetch = async (/** @type {string} */ url, /** @type {any} */ init) => {
+    const m = url.match(/^https:\/\/api\.telegram\.org\/bot(.+)\/(\w+)$/);
+    assert.ok(m && m[1] === token, 'every call goes to api.telegram.org with the token in the path only');
+    const body = JSON.parse(init.body);
+    calls.push({ method: m[2], body });
+    /** @type {any} */
+    let result = true;
+    if (m[2] === 'getMe') result = { username: 'demo12_bot' };
+    if (m[2] === 'sendMessage') result = { message_id: 500 + calls.length };
+    if (m[2] === 'getUpdates') {
+      polled += 1;
+      result = polled === 1 ? [tgText(9, '/start'), tgText(9, '/mode 3'), tgText(9, '/open_refund AC-1001')] : [];
+    }
+    if (m[2] === 'editMessageReplyMarkup' && polled === 1) return { json: async () => ({ ok: false, description: `Bad Request: ${token}` }), status: 400 };
+    return { json: async () => ({ ok: true, result }), status: 200 };
+  };
+  /** @type {string[]} */
+  const lines = [];
+  await run(token, { fetch: fakeFetch, polls: 2, log: (l) => lines.push(l) });
+  assert.ok(lines.length > 0);
+  for (const l of lines) assert.ok(!l.includes(token), `printed the token: ${l}`);
+  const methods = calls.map((c) => c.method);
+  assert.ok(methods.includes('setMyCommands'));
+  assert.ok(methods.includes('editMessageReplyMarkup'), 'the screen change takes the old buttons off');
+  const gets = calls.filter((c) => c.method === 'getUpdates');
+  assert.equal(gets[1].body.offset, updateId + 1, 'the next poll acknowledges the updates it handled');
 });

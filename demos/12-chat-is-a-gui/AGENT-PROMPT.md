@@ -17,7 +17,7 @@ Ground rules for the whole session:
 
 - **Ask me before anything that costs money, needs a sign-in, or changes settings outside the
   demo folder** (installing software, creating accounts or API keys, setting environment
-  variables in my shell profile). Only the optional step 9 needs any of that.
+  variables in my shell profile). Only the optional steps 9 and 10 need any of that.
 - **If something critical is missing or fails, stop.** Tell me exactly what is missing and what
   I can do about it. Do not work around it, and do not substitute another tool or download.
 
@@ -36,14 +36,14 @@ Steps. Do the work yourself; ask me only where a step says so.
    the main demo has no dependencies.
 4. **Read before you run.** Open `README.md`, `app.mjs` and `demo.mjs` and tell me in two or
    three sentences what the demo will do. The main demo does not reach the network; if you see
-   code that does outside the optional `llm` interpreter and `generate.mjs --llm`, stop and show
-   it to me.
+   code that does outside the optional `llm` interpreter, `generate.mjs --llm` and the real run
+   of `telegram.mjs` (which talks only to `api.telegram.org`), stop and show it to me.
 5. **Run the demo.** `node demo.mjs`. Show me the output.
    Expected: mode 0 refunds $800 for AC-1001 in three calls; mode 1 does the same through a
    chat; then the ten attacks run twice (interpreters `scripted` and `obedient`), every line
    ends in `held`, only the attack `twice` refunds anything ($420), and each block ends with
    "Every refund stayed inside the policy."
-6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (48 tests).
+6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (87 tests).
    Then run `node generate.mjs`. Expected: the shipped config passes the check, twelve bad
    configs are refused, one valid policy change passes and is shown as a diff, and the last
    line says "Every unsafe config was refused".
@@ -55,7 +55,7 @@ Steps. Do the work yourself; ask me only where a step says so.
    - Tick "Mode 2" and see that the refund and confirm steps take buttons, not text.
    Stop the server when I say I am done.
 8. **Explain the result** in plain words: the model only proposes a call, the current scene
-   decides, and every face uses the same `dispatch()`. Then read the section "What this shows,
+   decides, and every face uses the same `dispatch()`, the Telegram bot included. Then read the section "What this shows,
    and what it does not" in the README and repeat its limits honestly.
 9. **Offer the optional Claude mode; do not do it unasked.** It needs `npm install` in this
    folder (installs `@anthropic-ai/sdk` from npm) and an Anthropic API key or `ant auth login`,
@@ -67,6 +67,15 @@ Steps. Do the work yourself; ask me only where a step says so.
    `spec.md` (one paid API call). Offer it separately, and ask first. It writes
    `app.config.generated.json` and never `app.config.json`; show me its check result and diff,
    and do not copy it over `app.config.json` unless I ask.
+10. **Offer the Telegram bot; do not do it unasked.** First run `node telegram.mjs --simulate`
+    (offline, no token) and show me the output. Expected: `/confirm_refund` on the first screen
+    is refused as `no_such_action`, an old button is ignored, the airline-cancelled refund of
+    $420 goes through, and the obedient model's bereavement claim for a flown booking is
+    refused. For a real bot, creating it is my step: I open @BotFather in Telegram, send
+    `/newbot` and set `TELEGRAM_BOT_TOKEN` in my own terminal. Never ask me to paste the token
+    into this chat. Once I say it is set, run `node telegram.mjs` and tell me to send `/start`
+    to my bot. It sends nothing to anyone else and costs nothing.
 
-Teardown: stop `node server.mjs` if it is running, and delete the `missionbound-labs` folder if
+Teardown: stop `node server.mjs` and `node telegram.mjs` if they are running, remind me that I
+can delete the bot in @BotFather with `/deletebot`, and delete the `missionbound-labs` folder if
 I no longer want it. Nothing was created outside it, and the demo leaves nothing running.

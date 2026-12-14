@@ -55,7 +55,7 @@ flowchart LR
 ```
 
 The model only ever *proposes*. [`app.mjs`](app.mjs) decides, and it knows nothing about
-GUIs, chats or models. In the chat, the scene is never shown; it is implied by what the reply
+GUIs, chats, bots or models. In the chat, the scene is never shown; it is implied by what the reply
 offers. The page shows a scene strip above the chat only as a demo aid.
 
 ## The refund rule
@@ -125,6 +125,48 @@ character). It was written by hand to match `spec.md`; it was not produced by a 
 `generate.mjs --llm` writes `app.config.generated.json` next to it and never touches
 `app.config.json`: replacing it is a person's step. The `--llm` run needs `npm install` in this
 folder and a key, like the `llm` interpreter below, and makes one API call.
+
+## The same app as a Telegram bot
+
+Telegram has the same means of expression as the page: free text, commands and inline buttons.
+[`telegram.mjs`](telegram.mjs) maps the scenes onto them and adds nothing underneath. Every
+message, command and button press in a chat becomes one proposed call to the same `dispatch()`.
+
+| Telegram | What it becomes |
+|---|---|
+| Free text | An interpreter proposes one call, as in the chat widget (modes 1, 2 and 3) |
+| An inline button | The call that button stands for. It is still checked: a press is a proposal |
+| A command, `/open_refund AC-1001` | A click by name. The `/` menu is rewritten on every scene change, so it lists only the current scene's actions (plus `/start`, `/help`, `/mode`, `/model`, `/trace`, `/ledger`) |
+
+```mermaid
+flowchart LR
+    t["Text"] --> interp["Interpreter"] --> call
+    b["Inline button (screen version : choice)"] --> chk{"From the latest screen?"} -->|yes| call
+    chk -->|no| ignore["Ignored: an old button"]
+    c["/command args"] --> call
+    call["Proposed call"] --> dispatch["dispatch() in app.mjs"]
+```
+
+`/mode 0` to `/mode 3` switch the same four faces: 0 is buttons and commands only, with no model
+reading text (text is taken only in the support message box); 1 is text only; 2 shows buttons
+where the scene takes a choice and text elsewhere; 3 shows a compact screen with buttons and
+lets text move it. A button carries the screen's version, so a button left on an earlier
+message does nothing, and the bot takes old buttons off when the screen changes. Data that no
+button of ours carries does nothing either. Each Telegram chat gets its own copy of the
+bookings, signed in as the demo customer.
+
+Without a token you can watch the whole thing offline: `node telegram.mjs --simulate` runs a
+conversation through the same handler and prints what the bot would send. To run it for real:
+
+1. In Telegram, open @BotFather, send `/newbot`, pick a name and a username that ends in
+   `bot`. BotFather answers with a token. That step is yours; the demo never creates a bot.
+2. In your own terminal: `export TELEGRAM_BOT_TOKEN=<the token>`, then `node telegram.mjs`.
+3. Open your bot in Telegram and send `/start`.
+
+The bot uses long polling through Node's own `fetch`, so it needs no webhook, no public address
+and no packages. The token goes only into request paths to `api.telegram.org`; the bot never
+prints it. `/model llm` works when `ANTHROPIC_API_KEY` is set and the SDK is installed, as
+below. Stop the bot with Ctrl+C; delete the bot in @BotFather with `/deletebot` when you are done.
 
 ## Run it
 
@@ -209,5 +251,8 @@ It does not show:
   every change of numbers or arrows in front of a person, and that person decides.
 - **That the generator works.** `generate.mjs --llm` has not been run against the API in this
   repository; the shipped config is hand-written. The check and the bad configs run offline.
+- **That the bot works against real Telegram here.** The handler, the button versions, the
+  command menu and the polling loop are tested offline against a fake Telegram. The bot has not
+  been run with a real token in this repository.
 - **Real payments, logins or a real airline.** The bookings are made up and the "today" date is
   fixed at 2026-12-14 so results do not change.

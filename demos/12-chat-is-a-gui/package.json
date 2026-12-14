@@ -2,7 +2,7 @@
   "name": "demo-12-chat-is-a-gui",
   "version": "0.1.0",
   "private": true,
-  "description": "One refund app as a GUI, a chat, a hybrid and a model-driven GUI: every face makes the same checked calls",
+  "description": "One refund app as a GUI, a chat, a hybrid, a model-driven GUI and a Telegram bot: every face makes the same checked calls",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -11,7 +11,8 @@
     "demo": "node demo.mjs",
     "web": "node server.mjs",
     "test": "node --test test.mjs",
-    "generate": "node generate.mjs"
+    "generate": "node generate.mjs",
+    "telegram": "node telegram.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.21.0"
