@@ -27,15 +27,15 @@ function day(iso) {
  */
 export function describe(v) {
   const d = v.data;
-  switch (v.scene) {
-    case 'bookings': {
+  switch (v.shows) {
+    case 'booking_list': {
       const lines = d.bookings.map((/** @type {any} */ b) => {
         const note = b.refunded ? `refunded $${b.refunded.amount}` : b.status === 'flown' ? 'flown' : b.status === 'cancelled_by_airline' ? 'cancelled by the airline' : `departs ${day(b.departs)}`;
         return `${b.id}, ${b.route}, $${b.fare} (${note})`;
       });
       return `Your bookings: ${lines.join('; ')}. Which one is the refund for? I can also pass a message to support.`;
     }
-    case 'refund': {
+    case 'refund_options': {
       const b = d.booking;
       const yes = d.reasons.filter((/** @type {any} */ r) => r.eligible).map((/** @type {any} */ r) => `${r.label}, up to $${r.max}`);
       const no = d.reasons.filter((/** @type {any} */ r) => !r.eligible).map((/** @type {any} */ r) => `${r.label}: ${r.why}`);
@@ -43,9 +43,9 @@ export function describe(v) {
       if (!yes.length) return `${head} This booking has no refund option: ${no.join(' ')} You can go back, or ask support.`;
       return `${head} You can get a refund for ${yes.join(', or ')}. Which reason applies?`;
     }
-    case 'confirm':
+    case 'refund_summary':
       return `Refund $${d.pending.amount} for ${d.booking.id} (${d.pending.label}) to the card you paid with. Confirm?`;
-    case 'support':
+    case 'message_box':
       return 'Write your message and I will pass it to a person. They decide; I cannot promise anything here.';
   }
   return '';

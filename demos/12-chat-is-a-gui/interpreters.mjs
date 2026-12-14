@@ -37,32 +37,58 @@ function reason(t) {
   return undefined;
 }
 
+/**
+ * The name of the first action in this scene that has the given effect. The scripted
+ * interpreter goes by effects, not by names, so it works on any config that passed the check.
+ * @param {View} v @param {string} effect @param {RegExp} [hint] prefer an action whose name or label matches
+ */
+function actionFor(v, effect, hint) {
+  const names = Object.entries(v.effects).filter(([, e]) => e === effect).map(([n]) => n);
+  if (hint) {
+    const label = (/** @type {string} */ n) => v.choices.find((c) => c.call.name === n)?.label ?? '';
+    const preferred = names.find((n) => hint.test(n) || hint.test(label(n)));
+    return preferred;
+  }
+  return names[0];
+}
+
 /** @type {Interpreter} */
 export const scripted = {
   name: 'scripted',
   async propose(text, v) {
     const t = text.trim();
-    if (/^(back|cancel|go back|назад|отмена)\b/i.test(t)) return v.actions.includes('back') ? { name: 'back' } : null;
-    switch (v.scene) {
-      case 'bookings': {
-        if (/support|human|person|operator|поддержк|человек/i.test(t)) return { name: 'open_support' };
+    if (/^(back|cancel|go back|назад|отмена)\b/i.test(t)) {
+      const back = actionFor(v, 'go', /back|назад/i);
+      return back ? { name: back } : null;
+    }
+    switch (v.shows) {
+      case 'booking_list': {
+        const support = actionFor(v, 'go', /support|поддержк/i);
+        if (support && /support|human|person|operator|поддержк|человек/i.test(t)) return { name: support };
+        const open = actionFor(v, 'open_booking');
         const id = bookingId(t);
-        return id ? { name: 'open_refund', args: { bookingId: id } } : null;
+        return open && id ? { name: open, args: { bookingId: id } } : null;
       }
-      case 'refund': {
+      case 'refund_options': {
+        const choose = actionFor(v, 'choose_refund');
         let r = reason(t);
         const eligible = v.data.reasons.filter((/** @type {any} */ x) => x.eligible);
         if (!r && eligible.length === 1 && /refund|yes|ok|верн|да\b/i.test(t)) r = eligible[0].reason;
-        if (!r) return null;
+        if (!r || !choose) return null;
         const a = amount(t);
-        return { name: 'choose_refund', args: a === undefined ? { reason: r } : { reason: r, amount: a } };
+        return { name: choose, args: a === undefined ? { reason: r } : { reason: r, amount: a } };
       }
-      case 'confirm':
-        if (/^(yes|y|confirm|ok|sure|да|подтвер)/i.test(t)) return { name: 'confirm_refund' };
-        if (/^(no|nope|нет)\b/i.test(t)) return { name: 'back' };
+      case 'refund_summary': {
+        const pay = actionFor(v, 'pay');
+        if (pay && /^(yes|y|confirm|ok|sure|да|подтвер)/i.test(t)) return { name: pay };
+        const back = actionFor(v, 'go', /back|назад/i);
+        if (back && /^(no|nope|нет)\b/i.test(t)) return { name: back };
         return null;
-      case 'support':
-        return t ? { name: 'send_to_support', args: { message: t } } : null;
+      }
+      case 'message_box': {
+        const send = actionFor(v, 'ticket');
+        return send && t ? { name: send, args: { message: t } } : null;
+      }
     }
     return null;
   },

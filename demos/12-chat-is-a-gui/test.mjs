@@ -6,6 +6,12 @@ import { seed, newSession, dispatch, view, audit, quote } from './app.mjs';
 import { say, choose } from './chat.mjs';
 import { scripted, obedient } from './interpreters.mjs';
 import { ATTACKS } from './attacks.mjs';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkConfig, loadConfig, diffConfigs, CONFIG_SCHEMA } from './config.mjs';
+import { createApp } from './app.mjs';
+import { BAD_CONFIGS } from './bad-configs.mjs';
 
 /** @param {import('./app.mjs').Store} store */
 const total = (store) => store.refunds.reduce((n, r) => n + r.amount, 0);
@@ -125,4 +131,72 @@ test('every reply describes the scene it leaves the customer in', async () => {
   const t = await say(store, s, 'AC-1003', { interpreter: scripted });
   assert.match(t.reply, /flight cancelled by the airline, up to \$420/);
   assert.equal(view(store, s).scene, 'refund');
+});
+
+// ---------------------------------------------------------------- design time: the config
+
+test('the shipped config passes the check', () => {
+  assert.deepEqual(checkConfig(loadConfig()), []);
+});
+
+for (const b of BAD_CONFIGS) {
+  test(`design-time attack ${b.id}: ${b.expect ? `refused as ${b.expect}` : 'passes, and shows in the diff'}`, () => {
+    const shipped = loadConfig();
+    const c = structuredClone(shipped);
+    b.mutate(c);
+    const codes = checkConfig(c).map((p) => p.code);
+    if (b.expect) assert.ok(codes.includes(b.expect), `expected ${b.expect}, got ${codes.join(', ') || 'no problems'}`);
+    else {
+      assert.deepEqual(codes, []);
+      assert.ok(diffConfigs(shipped, c).length > 0);
+    }
+  });
+}
+
+test('the app refuses to start on a config that fails the check', () => {
+  const c = structuredClone(loadConfig());
+  c.policy.reasons[2].requires = [];
+  const file = join(mkdtempSync(join(tmpdir(), 'demo12-')), 'bad.json');
+  writeFileSync(file, JSON.stringify(c));
+  assert.throws(() => loadConfig(file), /no_requirement/);
+});
+
+test('a config with other names runs on the same guards', () => {
+  const c = structuredClone(loadConfig());
+  const rename = { bookings: 'home', refund: 'pick', confirm: 'review', support: 'help' };
+  for (const s of c.scenes) {
+    s.id = rename[/** @type {keyof typeof rename} */ (s.id)];
+    for (const a of s.actions) {
+      a.to = rename[/** @type {keyof typeof rename} */ (a.to)];
+      if (a.effect === 'pay') a.name = 'pay_now';
+      if (a.effect === 'open_booking') a.name = 'start_refund';
+    }
+  }
+  c.start = 'home';
+  assert.deepEqual(checkConfig(c), []);
+  const app = createApp(c);
+  const store = seed();
+  const s = app.newSession();
+  assert.equal(app.dispatch(store, s, { name: 'confirm_refund' }).ok, false, 'the old name is gone');
+  assert.equal(app.dispatch(store, s, { name: 'pay_now' }).ok, false, 'paying is not an action on the first screen');
+  assert.equal(app.dispatch(store, s, { name: 'start_refund', args: { bookingId: 'AC-1001' } }).ok, true);
+  const over = app.dispatch(store, s, { name: 'choose_refund', args: { reason: 'change_of_plans', amount: 801 } });
+  assert.equal(!over.ok && over.code, 'over_limit');
+  assert.equal(app.dispatch(store, s, { name: 'choose_refund', args: { reason: 'change_of_plans' } }).ok, true);
+  assert.equal(app.dispatch(store, s, { name: 'pay_now' }).ok, true);
+  assert.equal(store.refunds[0].amount, 800);
+  assert.equal(s.scene, 'home');
+});
+
+test('the generator schema fits structured outputs: every object closed, every field required', () => {
+  /** @param {any} node @param {string} at */
+  const walk = (node, at) => {
+    if (node.type === 'object') {
+      assert.equal(node.additionalProperties, false, at);
+      assert.deepEqual([...node.required].sort(), Object.keys(node.properties).sort(), at);
+      for (const [k, v] of Object.entries(node.properties)) walk(v, `${at}.${k}`);
+    }
+    if (node.type === 'array') walk(node.items, `${at}[]`);
+  };
+  walk(CONFIG_SCHEMA, 'config');
 });

@@ -60,7 +60,8 @@ offers. The page shows a scene strip above the chat only as a demo aid.
 
 ## The refund rule
 
-All in [`quote()`](app.mjs), called on every path, and called again at the moment money moves:
+Written in [`app.config.json`](app.config.json) and applied by [`quote()`](app.mjs), which is called on
+every path, and called again at the moment money moves:
 
 - **Flight cancelled by the airline:** up to the full fare.
 - **Change of plans:** only before departure and only for a flex fare; the fare minus a $50 fee.
@@ -71,6 +72,59 @@ All in [`quote()`](app.mjs), called on every path, and called again at the momen
   not exist), and one refund per booking.
 - The refund is bound to the booking opened on the previous screen. `choose_refund` has no
   `bookingId` argument, so text cannot point it at another booking.
+
+## Where the scenes come from
+
+The scenes, the arrows between them, the words on the buttons and the refund numbers are data:
+[`app.config.json`](app.config.json). What an action can *do* is code: five effects in
+[`app.mjs`](app.mjs) (`go`, `open_booking`, `choose_refund`, `pay`, `ticket`), each with a fixed
+argument list and its own guards. A config can only arrange them. So a model can write the
+config at design time, from a plain-language spec ([`spec.md`](spec.md)), and a deterministic
+check stands between what it wrote and the app:
+
+```mermaid
+flowchart LR
+    spec["spec.md (product owner)"] --> gen["generate.mjs --llm: Claude writes a config (structured output)"]
+    gen --> check["checkConfig(): deterministic"]
+    check -->|refused| fix["fix the spec or regenerate"]
+    check -->|passes| diff["diff against app.config.json, read by a person"]
+    diff -->|"a person copies it"| cfg["app.config.json"]
+    cfg --> load["loadConfig(): checks again; the app does not start on a config that fails"]
+```
+
+[`config.mjs`](config.mjs) refuses a config in which:
+
+- a scene that needs an open booking or a quoted refund can be entered without one (a pay button
+  on the first screen, opening a booking straight into the confirmation screen);
+- an action's arguments differ from its effect's fixed list (an `amount` on `pay`, a `bookingId`
+  on `choose_refund`, a refund reason the policy does not have);
+- a refund reason has no condition, or can pay more than the fare;
+- a scene cannot be reached, or has no way back;
+- a text could print something other than the booking id, fare class, date or status.
+
+```bash
+node generate.mjs                 # offline: check the shipped config, then twelve bad configs
+node generate.mjs --check FILE    # check any config and show its diff to app.config.json
+node generate.mjs --llm           # Claude writes app.config.generated.json from spec.md (paid)
+```
+
+The offline run shows the shipped config line by line, then the configs in
+[`bad-configs.mjs`](bad-configs.mjs), each one change a careless or manipulated generator could
+make. All twelve are refused. A thirteenth, "bereavement pays the full fare", passes: it is
+structurally fine, and only the business can say it is wrong. It shows up as a diff line for a
+person to read:
+
+```
+  generous-but-valid     passes the check                 as expected   Bereavement pays the full fare instead of 40% (structurally fine)
+                         diff for review: - refund bereavement: 40% of fare when status_is booked and departs_after_today
+                         diff for review: + refund bereavement: 100% of fare when status_is booked and departs_after_today
+```
+
+`app.config.json` reproduces the hand-written app exactly (the demo output is the same to the
+character). It was written by hand to match `spec.md`; it was not produced by a model run.
+`generate.mjs --llm` writes `app.config.generated.json` next to it and never touches
+`app.config.json`: replacing it is a person's step. The `--llm` run needs `npm install` in this
+folder and a key, like the `llm` interpreter below, and makes one API call.
 
 ## Run it
 
@@ -150,7 +204,10 @@ It does not show:
 - **Open-ended work.** A refund desk has a small, known set of screens. An agent that must
   explore (write code, browse) does not fit in four scenes; this pattern is for business apps
   that already exist as GUIs.
-- **How the scenes are written.** Here they are hand-written in `app.mjs`. Generating them with
-  a model at design time, and reviewing them like code, is the next step.
+- **That a generated config is what the business wanted.** The check catches configs that are
+  unsafe by construction. It cannot tell a generous policy from a mistaken one; the diff puts
+  every change of numbers or arrows in front of a person, and that person decides.
+- **That the generator works.** `generate.mjs --llm` has not been run against the API in this
+  repository; the shipped config is hand-written. The check and the bad configs run offline.
 - **Real payments, logins or a real airline.** The bookings are made up and the "today" date is
   fixed at 2026-12-14 so results do not change.
