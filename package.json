@@ -12,7 +12,8 @@
     "demo:02": "node demos/02-reviewer-cannot-approve/demo.mjs",
     "demo:03": "node demos/03-mandate-gate/demo.mjs",
     "demo:04": "node demos/04-temporal-gate/demo.mjs",
-    "demo:05": "node demos/05-policy-blindspots/demo.mjs"
+    "demo:05": "node demos/05-policy-blindspots/demo.mjs",
+    "demo:12": "node demos/12-chat-is-a-gui/demo.mjs"
   },
   "license": "MIT"
 }
