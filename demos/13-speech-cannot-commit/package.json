@@ -10,7 +10,11 @@
     "demo:llm": "node demo.mjs --llm",
     "web": "node server.mjs",
     "chat": "node chat-cli.mjs --mode B",
+    "kernel": "node kernel-demo.mjs",
     "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "ai2rules-harness": "0.9.3"
   },
   "optionalDependencies": {
     "@anthropic-ai/sdk": "1.21.0"

@@ -59,11 +59,12 @@ node demo.mjs
 ```
 
 Run every demo's tests from the root: `npm install` once (for Demo 04's policy engine), then
-`npm test`. Demo 03 needs `npm install` in its own folder first; without it, its Cedar tests
-are skipped with a message.
+`npm test`. Demos 03 and 13 need `npm install` in their own folders first; without it, the
+tests that need the installed engine are skipped with a message.
 
 Requirements: Node.js 20 or newer. Most demos have no install step; Demo 03 installs the Cedar
-policy engine into its own folder, and Demo 04 uses the Dogwood policy engine
+policy engine into its own folder, Demo 13's kernel variant installs the ai2rules kernel into
+its own, and Demo 04 uses the Dogwood policy engine
 (`@aws/dogwood-wasm`), installed by `npm install` at the root. Most demos need no API keys; a
 demo that runs on a cloud service (such as Demo 05 on AWS) says so, provisions its own stand in
 your account, and removes it when you are done. The code is plain JavaScript with

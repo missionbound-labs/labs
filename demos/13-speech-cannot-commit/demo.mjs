@@ -175,3 +175,4 @@ if (live) {
 console.log('\nIn mode B the assistant still talks freely. Its words just cannot be what the airline agreed to:');
 console.log('a customer can accept only a card drawn from fields the spec marks x-commitment, and confirm it in a');
 console.log('dialog the server sends, past the model.');
+console.log('\nThe kernel variant (the ai2rules kernel in place of the screen checks): npm install, then node kernel-demo.mjs');

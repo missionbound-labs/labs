@@ -85,6 +85,17 @@ export function commitmentFields(schema) {
 }
 
 /**
+ * The fields of a schema marked `x-untrusted: true`: text from a third party, which the app shows
+ * but did not write (looking through arrays). Only the kernel variant reads this mark.
+ * @param {Json | null} schema @returns {string[]}
+ */
+export function untrustedFields(schema) {
+  if (!schema) return [];
+  if (schema.type === 'array') return untrustedFields(schema.items);
+  return Object.entries(schema.properties ?? {}).filter(([, s]) => /** @type {any} */ (s)['x-untrusted'] === true).map(([k]) => k);
+}
+
+/**
  * The arguments a button takes from whoever presses it (a click, a chat message, a model),
  * as a JSON schema. Everything else comes from the screen's context and cannot be supplied.
  * @param {Spec} spec @param {Transition} t @returns {Json}

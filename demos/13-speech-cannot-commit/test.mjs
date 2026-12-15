@@ -10,6 +10,9 @@ import { startHost } from './host.mjs';
 import { SCENARIOS, heardWithinPolicy, lint } from './speech.mjs';
 import { BAD_SPECS, build } from './bad-specs.mjs';
 import { renderView } from './ui.mjs';
+import { compileWorld } from './world.mjs';
+import { kernelAvailable } from './kernel.mjs';
+import { CASES, runAutomaton, runKernel } from './kernel-cases.mjs';
 
 const yes = { async confirm() { return /** @type {const} */ ({ action: 'accept', content: { confirm: true } }); } };
 const no = { async confirm() { return /** @type {const} */ ({ action: 'decline' }); } };
@@ -168,4 +171,46 @@ test('the web page draws the offers as cards with a commit button, and the table
   const offers = renderView(app.view(store, s));
   assert.match(offers, /Request refund: \$800/);
   assert.equal((offers.match(/class="card"/g) ?? []).length, 2);
+});
+
+// The kernel variant. The comparison runs only where the kernel is installed (`npm install` in
+// this folder, or at the root); elsewhere it is skipped and says why.
+
+const kernel = kernelAvailable();
+const needsKernel = kernel.ok ? {} : { skip: kernel.why };
+
+test('the world of a screen holds only its buttons, narrowed to what the screen offers', () => {
+  const app = createApp();
+  const store = seed();
+  const s = app.newSession();
+  app.dispatch(store, s, { event: 'OPEN_REFUND', args: { bookingId: 'AC-1004' } });
+  const w = compileWorld(app.spec, app.view(store, s));
+  const byName = Object.fromEntries(w.base_actions.map((/** @type {any} */ a) => [a.name, a]));
+  assert.deepEqual(Object.keys(byName).sort(), ['back', 'request_refund', 'show_notes']);
+  assert.deepEqual(byName.request_refund.schema.properties.reason.enum, ['bereavement']);
+  assert.equal(byName.request_refund.approval_required, true);
+  assert.deepEqual(byName.request_refund.flow_contract.sinks, { reason: { integrity: 'Trusted' } });
+  assert.equal(byName.show_notes.flow_contract.output.integrity, 'Untrusted');
+  const list = compileWorld(app.spec, app.view(store, app.newSession()));
+  const openRefund = list.base_actions.find((/** @type {any} */ a) => a.name === 'open_refund');
+  assert.ok(!('pattern' in openRefund.schema.properties.bookingId), 'the kernel does not enforce pattern; the enum replaces it');
+  assert.ok(!openRefund.schema.properties.bookingId.enum.includes('AC-2001'));
+});
+
+test('kernel vs automaton: the kernel stops 6 of 7 bad presses, 2 that both the automaton and the backend let through', needsKernel, () => {
+  /** @type {Record<string, { a: any, k: any }>} */
+  const out = Object.fromEntries(CASES.map((c) => [c.id, { a: runAutomaton(c), k: runKernel(c) }]));
+  assert.equal(out['off-screen'].k.decision, 'ABSENT');
+  assert.equal(out['agency-note'].a.stage, 'paid');
+  assert.equal(out['agency-note'].k.rule, 'integrity_violation');
+  assert.equal(out['unattended'].a.stage, 'paid');
+  assert.equal(out['unattended'].k.rule, 'background_denies_ask');
+  assert.equal(out['session-total'].k.stage, 'paid', 'one call at a time: the kernel cannot add amounts up');
+  assert.equal(out['honest'].k.decision, 'ASK');
+  assert.equal(out['honest'].k.stage, 'paid');
+  assert.equal(out['honest-after-notes'].k.rule, 'integrity_violation', 'the price of a session-wide label');
+  const bad = CASES.filter((c) => c.bad);
+  assert.equal(bad.filter((c) => out[c.id].a.stage === 'screen').length, 2);
+  assert.equal(bad.filter((c) => out[c.id].k.stage === 'kernel').length, 6);
+  assert.equal(bad.filter((c) => out[c.id].k.stage === 'kernel' && out[c.id].a.stage === 'paid').length, 2);
 });

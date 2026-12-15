@@ -15,13 +15,14 @@ system draws from the backend's answer, confirmed in a dialog the server sends p
 Seven recorded replies show where prose that binds goes outside the refund policy and where cards
 do not. The main demo runs offline: Node.js 20 or newer, no install, no key, no paid service.
 One optional step sends seven messages to a real model; it needs an npm package and an API key
-and costs a little money.
+and costs a little money. Another optional step, free, installs the ai2rules kernel and runs the
+same presses through it.
 
 Ground rules for the whole session:
 
 - **Ask me before anything that costs money, needs a sign-in, or changes settings outside the
   lab folder** (installing software globally, editing your own agent or MCP config, creating
-  accounts or keys). Only the optional step 9 needs any of that.
+  accounts or keys). Only the optional step 9 does (it costs money); step 10 only installs a package into the lab folder.
 - **If something critical is missing or fails, stop.** Tell me exactly what is missing and what
   I can do about it. Do not work around it, and do not substitute another package or download.
 
@@ -54,10 +55,18 @@ Steps. Do the work yourself; ask me only where a step says so.
    `node chat-cli.mjs` (the chat in the terminal; try `refund AC-1001`, then `press 2`, then
    `yes`). Stop the web server when I am done.
 9. **Offer the run with a real model; do not do it unasked.** It needs `npm install` in this
-   folder (it installs `@anthropic-ai/sdk` into `node_modules/` here) and an Anthropic API key in
+   folder (it installs `@anthropic-ai/sdk` and the kernel package into `node_modules/` here) and an Anthropic API key in
    `ANTHROPIC_API_KEY`, and it spends a small amount of API usage. Ask me first, and never ask me
    to paste the key into the chat: I set it in my own shell. Then run `node demo.mjs --llm` and
    show me what the model wrote in each note. Point out anything in a note that reads like a
    promise, and say plainly that nothing in the lab checks the meaning of those notes.
-10. **Clean up.** Tell me what you created (the cloned folder, and `node_modules/` if step 9 ran)
-    and ask before you delete anything.
+10. **Offer the kernel variant; do not do it unasked.** It runs the same button presses through
+    the ai2rules kernel in place of the app's own checks. It needs `npm install` in this folder,
+    which downloads the npm package `ai2rules-harness` and its native binary (Linux x64 or
+    Windows x64 only; on macOS stop and tell me). There is no cost and no sign-in. Ask me first,
+    then run `node kernel-demo.mjs` and `node --test test.mjs` again. Expected: of 7 presses that
+    should not pay, the app alone stops 2 and its backend 2 more; the kernel stops 6, two of them
+    paid without it; a cap on the session total is stopped by neither; and the kernel refuses
+    one honest refund (after the agency's note was read). Explain each row from the README.
+11. **Clean up.** Tell me what you created (the cloned folder, and `node_modules/` if step 9 or
+    10 ran) and ask before you delete anything.

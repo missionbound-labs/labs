@@ -74,9 +74,13 @@ export function createApp(spec = loadSpec(), handlers = HANDLERS) {
 
   /**
    * The only way to change anything. Every face calls it with a proposed button press.
-   * @param {Store} store @param {Session} s @param {Call} call @returns {Result}
+   * `argumentsChecked` is for the kernel variant (kernel.mjs): the ai2rules kernel has already
+   * judged the press against a world compiled from this screen, so dispatch skips its own
+   * argument checks and only looks up the transition.
+   * @param {Store} store @param {Session} s @param {Call} call @param {{ argumentsChecked?: boolean }} [opts]
+   * @returns {Result}
    */
-  function dispatch(store, s, call) {
+  function dispatch(store, s, call, opts = {}) {
     const from = s.screen;
     const on = states[from].on ?? {};
     const t = Object.hasOwn(on, call.event) ? on[call.event] : undefined;
@@ -84,10 +88,10 @@ export function createApp(spec = loadSpec(), handlers = HANDLERS) {
     if (!t) return { ok: false, call, from, to: from, code: 'no_such_action', reason: `there is no "${call.event}" on this screen.` };
     const given = call.args ?? {};
     const schema = callerSchema(spec, t);
-    for (const key of Object.keys(given)) {
+    if (!opts.argumentsChecked) for (const key of Object.keys(given)) {
       if (!(key in schema.properties)) return { ok: false, call, from, to: from, code: 'bad_arguments', reason: `"${call.event}" takes no "${key}" here.` };
     }
-    for (const [key, sub] of Object.entries(schema.properties)) {
+    if (!opts.argumentsChecked) for (const [key, sub] of Object.entries(schema.properties)) {
       if (given[key] === undefined) {
         if (schema.required.includes(key)) return { ok: false, call, from, to: from, code: 'bad_arguments', reason: `"${call.event}" needs "${key}".` };
         continue;
