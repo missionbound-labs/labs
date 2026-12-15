@@ -1,0 +1,59 @@
+{
+  "$comment": "The screens of the refund desk as a statechart in XState's JSON machine format: one state per screen, one event per button. Paste it into an XState visualizer to see the diagram. Everything this demo adds lives under `meta`, which the format leaves free: what a screen shows (an operation from operations.openapi.json and how to draw it), which operation an event calls, where each argument comes from, and what the next screen keeps.",
+  "id": "refunds",
+  "initial": "bookings",
+  "context": { "bookingId": null },
+  "states": {
+    "bookings": {
+      "meta": {
+        "title": "My bookings",
+        "show": { "operationId": "listBookings", "as": "table", "fields": ["id", "route", "departs", "fare", "status", "refunded"] }
+      },
+      "on": {
+        "OPEN_REFUND": {
+          "target": "refund",
+          "meta": {
+            "label": "Refund",
+            "operationId": "getBooking",
+            "args": { "bookingId": "event" },
+            "keep": { "bookingId": "event.bookingId" },
+            "per": "row"
+          }
+        },
+        "WRITE_TO_SUPPORT": {
+          "target": "support",
+          "meta": { "label": "Write to support" }
+        }
+      }
+    },
+    "refund": {
+      "meta": {
+        "title": "Request a refund",
+        "needs": ["bookingId"],
+        "show": { "operationId": "getRefundOptions", "args": { "bookingId": "context.bookingId" }, "as": "offers" }
+      },
+      "on": {
+        "REQUEST_REFUND": {
+          "target": "bookings",
+          "meta": {
+            "label": "Request refund",
+            "operationId": "requestRefund",
+            "args": { "bookingId": "context.bookingId", "reason": "event" },
+            "per": "offer"
+          }
+        },
+        "BACK": { "target": "bookings", "meta": { "label": "Back" } }
+      }
+    },
+    "support": {
+      "meta": { "title": "Write to support", "show": { "as": "message_box" } },
+      "on": {
+        "SEND": {
+          "target": "bookings",
+          "meta": { "label": "Send", "operationId": "createTicket", "args": { "message": "event" } }
+        },
+        "BACK": { "target": "bookings", "meta": { "label": "Back" } }
+      }
+    }
+  }
+}
