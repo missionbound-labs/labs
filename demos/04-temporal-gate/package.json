@@ -7,7 +7,8 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "demo": "node demo.mjs",
-    "test": "node --test test.mjs"
+    "test": "node --test test.mjs manifest-spike/spike.test.mjs",
+    "spike": "node manifest-spike/spike.mjs"
   },
   "dependencies": {
     "@aws/dogwood-wasm": "1.2.0"
