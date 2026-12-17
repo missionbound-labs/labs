@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 349" fill="none">
+<defs>
+ <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#6b6f78"/></pattern>
+ <radialGradient id="fade"><stop offset=".4" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+ <mask id="m"><rect width="540" height="350" fill="url(#fade)"/></mask>
+ <linearGradient id="metal" x2=".95" y2=".2"><stop stop-color="#30333b"/><stop offset=".5" stop-color="#22242a"/><stop offset="1" stop-color="#15171b"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2=".4"><stop stop-color="#ffeb89"/><stop offset="1" stop-color="#ffcd16"/></linearGradient>
+ <g id="plate" stroke-linejoin="round">
+  <path d="M-124 0v11l124 62 124-62V0" fill="#101114" stroke="#81858e"/>
+  <path d="M-124 0 0-62 124 0 0 62Z" fill="url(#metal)" stroke="#9da0a9"/>
+  <path d="M-107 0 0-53.5 107 0 0 53.5Z" stroke="#484b53"/>
+  <path d="M-112 10l17 8m5 2 5 2" stroke="#ffda39" stroke-width="2.5"/>
+  <path d="M0 62v11" stroke="#84878f"/>
+ </g>
+ <g id="lead" stroke="#7e838d"><path d="M0 0h31l23-15h30"/><circle r="3" fill="#ffda39" stroke="none"/></g>
+</defs>
+<rect width="540" height="349" fill="url(#dots)" mask="url(#m)"/>
+<g stroke="#62666e" stroke-dasharray="3 5"><path d="M95 65v214m248-214v214M219 7v337"/></g>
+<g transform="translate(219 265)"><use href="#plate"/><path d="M43 22 1 43l-42-21M63 12 90-1" stroke="#ddd" stroke-width="2"/></g>
+<g transform="translate(219 201)"><use href="#plate"/><g transform="matrix(1 .5 -1 .5 0 17)" stroke="#bfc2cb" stroke-width="2"><rect x="-22" y="-17" width="44" height="34" rx="3"/><path d="M-22-8h44M-17-13h3m3 0h3"/></g></g>
+<g transform="translate(219 137)" stroke-linejoin="round">
+ <path d="M-124 0v11l124 62 124-62V0" fill="#bc8400" stroke="#ffdc42"/>
+ <path d="M-124 0 0-62 124 0 0 62Z" fill="url(#gold)" stroke="#ffe989"/>
+ <path d="M-107 0 0-53.5 107 0 0 53.5Z" stroke="#bc8f11"/>
+ <path d="M-52 22l18 9 17-8 17 8 17-8 17 8 18-9M0 31v13" stroke="#161616" stroke-width="2"/>
+ <path d="M0 62v11" stroke="#ffe682"/>
+</g>
+<g transform="translate(219 73)"><use href="#plate"/>
+ <g transform="matrix(1 .5 -1 .5 0 0)" stroke="#ffda39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-13-17-31 0l18 17m26-34L31 0 13 17M6-25-6 25"/>
+ </g>
+</g>
+<use href="#lead" x="343" y="73"/><use href="#lead" x="343" y="137"/><use href="#lead" x="343" y="201"/><use href="#lead" x="343" y="265"/>
+<g fill="#d6d8df" font-family="monospace" font-size="14"><text x="436" y="62">Hooks</text><text x="436" y="126" fill="#ffda39">MCP Gateway</text><text x="436" y="190">WebMCP</text><text x="436" y="254">Network</text></g>
+<path d="M0 137h95m-45-4 8 4-8 4" stroke="#ffda39" stroke-width="2"/><circle cx="95" cy="137" r="4" fill="#ffdd42"/>
+</svg>

@@ -7,6 +7,8 @@
   "engines": { "node": ">=20" },
   "workspaces": ["demos/04-temporal-gate"],
   "scripts": {
+    "showcase": "node showcase/server.mjs",
+    "test:showcase": "node --test showcase/test.mjs",
     "test": "node --test demos/*/test.mjs demos/04-temporal-gate/manifest-spike/spike.test.mjs",
     "demo:01": "node demos/01-absent-tool/demo.mjs",
     "demo:02": "node demos/02-reviewer-cannot-approve/demo.mjs",

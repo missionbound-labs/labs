@@ -16,6 +16,13 @@ it does and does not show. Two words, used the same way everywhere:
   the AWS demos it is a small set of resources the demo creates in your account and removes
   when you are done.
 
+## Try the interactive gallery
+
+Run the [local showcase](showcase/README.md) to compare two outcomes side by side.
+Try adding `APPROVE` to a change request and inspect the review that reached the sample PR.
+The runner executes local code on sample data. Demo 05 uses its offline simulator.
+In the gallery, MB-02 means Demo 02. Both refer to the same folder.
+
 ## Try a demo: give the prompt to your agent
 
 You do not need to clone anything by hand. Open the demo's `AGENT-PROMPT.md`, copy the prompt
@@ -44,6 +51,13 @@ Planned, in this order (each number is fixed now, so links will not move):
 | 09 | An interceptor that remembers taint | A REQUEST/RESPONSE interceptor keeps session taint outside the caller's reach and closes the Demo 05 reset; latency p50/p95 | AWS |
 | 10 | Audit kit | A read-only check of an AgentCore account's Gateway, Policy and Identity setup | AWS, read-only |
 | 11 | Attack evals | Attack success rate and session cost before and after the policies | AWS |
+
+In development on separate branches. These demos have no runner on main yet.
+
+| # | Demo | What it will show | Runs on |
+|---|---|---|---|
+| 12 | The chat is a GUI | A chat and a form offer the same actions and apply the same refund rules | Your machine |
+| 13 | Speech without the right to commit | A customer can confirm only the offer the service actually returned | Your machine |
 
 Demos 03, 04 and 05 tell one story: a support agent reads a ticket with an injected instruction.
 Demo 03 stops it with a session mandate, Demo 04 with a temporal rule (and shows where that
