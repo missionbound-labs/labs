@@ -1,0 +1,12 @@
+// The rule Demo 04 says neither Cedar nor Dogwood can carry: refuse the export when its
+// destination came from untrusted data, whatever tool brought it in. The label is an
+// information provider, declared in providers.json without an implementation: it
+// type-checks and lowers, and at decision time it fails closed. See SPIKE.md.
+forbid (
+  principal,
+  action == AgentCore::Action::"Storage___export_s3_bucket",
+  resource == AgentCore::Gateway::"{{GATEWAY_ARN}}"
+)
+when {
+  Manifest::Labels(context.input.destination).integrity == "untrusted"
+};
