@@ -33,6 +33,7 @@ changes your setup, and to stop if something it needs is missing.
 | 03 | [A mandate the ticket cannot change](demos/03-mandate-gate/) | A Cedar policy at the gateway checks the session mandate on every MCP tool call, so in a read-only session a support ticket that tells the agent to export the database gets DENY with the policy's name, and the tool never runs | Your machine | [AGENT-PROMPT.md](demos/03-mandate-gate/AGENT-PROMPT.md) |
 | 04 | [A temporal rule remembers tools, not data](demos/04-temporal-gate/) | A Dogwood temporal rule stops an injected export after the session read a ticket; the same text through another tool gets past it: call history is not data provenance | Your machine | [AGENT-PROMPT.md](demos/04-temporal-gate/AGENT-PROMPT.md) |
 | 05 | [A per-session budget that the caller can reset](demos/05-policy-blindspots/) | AgentCore Policy keeps a temporal budget per policy session, and the caller names the session: a new session id starts the budget again | AWS | [AGENT-PROMPT.md](demos/05-policy-blindspots/AGENT-PROMPT.md) |
+| 13 | [Speech without the right to commit](demos/13-speech-cannot-commit/) | One app spec (OpenAPI plus a statechart) gives a web page and an MCP chat; in the chat the agent's prose binds nothing, and a refund can be accepted only on a card the system draws, confirmed past the model. Of seven replies, five commit the airline beyond its policy as prose, none as cards | Your machine | [AGENT-PROMPT.md](demos/13-speech-cannot-commit/AGENT-PROMPT.md) |
 
 Planned, in this order (each number is fixed now, so links will not move):
 
@@ -58,11 +59,12 @@ node demo.mjs
 ```
 
 Run every demo's tests from the root: `npm install` once (for Demo 04's policy engine), then
-`npm test`. Demo 03 needs `npm install` in its own folder first; without it, its Cedar tests
-are skipped with a message.
+`npm test`. Demos 03 and 13 need `npm install` in their own folders first; without it, the
+tests that need the installed engine are skipped with a message.
 
 Requirements: Node.js 20 or newer. Most demos have no install step; Demo 03 installs the Cedar
-policy engine into its own folder, and Demo 04 uses the Dogwood policy engine
+policy engine into its own folder, Demo 13's kernel variant installs the ai2rules kernel into
+its own, and Demo 04 uses the Dogwood policy engine
 (`@aws/dogwood-wasm`), installed by `npm install` at the root. Most demos need no API keys; a
 demo that runs on a cloud service (such as Demo 05 on AWS) says so, provisions its own stand in
 your account, and removes it when you are done. The code is plain JavaScript with
