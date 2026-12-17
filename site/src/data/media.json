@@ -1,0 +1,8 @@
+{
+  "_about": "Links shown on each demo's page. Empty means planned. Filled from each demo's deliverables list as things are published.",
+  "01-absent-tool": { "live": null, "posts": [], "videos": [], "slides": null },
+  "02-reviewer-cannot-approve": { "live": null, "posts": [], "videos": [], "slides": null },
+  "03-mandate-gate": { "live": null, "posts": [], "videos": [], "slides": null },
+  "04-temporal-gate": { "live": null, "posts": [], "videos": [], "slides": null },
+  "05-policy-blindspots": { "live": null, "posts": [], "videos": [], "slides": null }
+}

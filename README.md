@@ -86,6 +86,7 @@ your account, and removes it when you are done. The code is plain JavaScript wit
 | `demos/` | One folder per demo, `NN-name`: `README.md`, `AGENT-PROMPT.md`, `demo.mjs`, `test.mjs`, and the code that stands it up |
 | `packages/` | Shared code, once the same piece repeats in two or three demos (none yet) |
 | `infra/` | Ways to run demos in the cloud instead of your own machine (none yet) |
+| `site/` | The demo site. It reads each demo's `README.md` and `AGENT-PROMPT.md` straight from `demos/`, so a demo's page changes in the same pull request as the demo. It has its own build and dependencies; see `site/DEPLOY.md` |
 
 Demos come first. Nothing is built ahead of a demo that needs it.
 

@@ -1,0 +1,31 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { describe } from '../lib/demo.mjs';
+
+const demos = (await getCollection('demos')).map(describe).sort((a, b) => a.id.localeCompare(b.id));
+---
+<Base title="Missionbound Labs">
+	<h1>We do not make agents safe. We make the world they live in safe.</h1>
+	<p class="tagline">
+		An AI agent can only misuse what exists in its world. These demos decide what the agent's
+		world contains before it acts, and enforce it with plain, deterministic code.
+	</p>
+	<p>
+		Each demo is one small experiment: a claim, the code that tests it, and an honest note on
+		what it does and does not show. Every demo has a prompt you give to your own coding agent;
+		it shows you a plan, asks before anything that costs money, stands the demo up, runs it and
+		takes it down again.
+	</p>
+
+	<h2 id="demos">Demos</h2>
+	<ul class="demo-list">
+		{demos.map((d) => (
+			<li>
+				<div><span class="num">Demo {d.number}</span> <span class="badge">{d.runsOn}</span></div>
+				<h3 style="margin:.25rem 0"><a href={`/demos/${d.id}/`}>{d.title}</a></h3>
+				<p style="margin:0">{d.claim}</p>
+			</li>
+		))}
+	</ul>
+</Base>
