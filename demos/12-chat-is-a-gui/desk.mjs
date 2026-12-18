@@ -101,8 +101,8 @@ export function desk(propose=codex,design={app:APP}) {
       revision++;
       return snapshot();
     },
-    /** @param {Record<string,any>} request */
-    async turn(request) {
+    /** @param {Record<string,any>} request @param {Awaited<ReturnType<typeof import('./webmcp.mjs').browserDesk>>} [browser] */
+    async turn(request,browser) {
       check(request);
       if (Object.keys(request).some(k=>!['id','revision','text'].includes(k))) throw RangeError();
       const follow=request.text===undefined;
@@ -112,10 +112,12 @@ export function desk(propose=codex,design={app:APP}) {
       const before=screen();
       busy=true;
       try {
-        const output=await propose({screen:project(before),history:history.slice(-8),
-          schema:responseSchema(before,SCENES,projection),prompt:design.prompt,
+        const input=browser?await browser.read(snapshot()):{modelScreen:project(before),schema:responseSchema(before,SCENES,projection)};
+        const output=await propose({screen:input.modelScreen,history:history.slice(-8),
+          schema:input.schema,prompt:design.prompt,
           text:follow?'Continue the same request if still needed. Original message: '+text:text});
         let action=parse(output);
+        if(browser && action)action=await browser.select(action);
         if(projection==='press' && action){
           const {button,...args}=action.args ?? {};
           if(action.name!=='press' || typeof button!=='string')throw Error('Malformed proposal. Expected a button.');

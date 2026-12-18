@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import { template,compile } from './design.mjs';
 import { desk } from './desk.mjs';
 import { airline } from './server.mjs';
+import { run } from './run.mjs';
 
 /** @param {any} draft */
 function build(draft) {
@@ -110,9 +111,52 @@ test('builder HTTP rejects invalid designs before any model call and serves an i
   assert.equal((await post('check',{draft})).status,200);
   const state=await (await post('start',{draft})).json();
   assert.equal(state.modelScreen.notes,'72 hours');
+  assert.equal((await post('mode',{...ref(state),mode:'unknown'})).status,400);
+  const plain=await (await post('start',{})).json();
+  assert.equal((await post('mode',{...ref(plain),mode:'visible'})).status,400);
   assert.deepEqual(state.screen.actions,[]);
   assert.equal(calls,0);
   assert.equal((await post('turn',{...ref(state),draft,text:'Hi'})).status,400);
   assert.equal((await post('turn',{...ref(state),text:'Hi'})).status,200);
   assert.equal(calls,1);
+  assert.equal((await post('close',{id:state.id})).status,200);
+  assert.equal((await post('mode',{...ref(state),mode:'direct'})).status,410);
+});
+
+test('WebMCP failures preserve the previous mode and never replay a committed ticket',async t=>{
+  let calls=0,disconnected=true;
+  const agent=desk(async()=>{
+    const action=++calls===1?{name:'open_support',args:{}}:{name:'send_to_support',args:{message:'Test'}};
+    return {action,reply:'OK',continue:false};
+  },build(template()));
+  const session=run(agent,async mode=>{
+    if(mode==='visible')throw Error('WebMCP launch failed');
+    return {
+      mode,close:async()=>{},select:async a=>({name:a.name,args:a.args || {}}),
+      read:async state=>{
+        if(disconnected)throw Error('WebMCP disconnected');
+        return {modelScreen:state.modelScreen,schema:state.schema};
+      },
+      navigate:async state=>{
+        if(state.tickets.length)throw Error('WebMCP capture failed');
+        return {mode,product:'test',path:'/',tools:[],jpeg:'test'};
+      }
+    };
+  });
+  t.after(()=>session.close());
+  const initial=await session.start('headless');
+  await assert.rejects(session.request('mode',{...ref(initial),mode:'visible'}),/launch failed/);
+  const turn=state=>session.request('turn',{...ref(state),text:'Test'});
+  await assert.rejects(turn(initial),/disconnected/);
+  assert.equal(calls,0);
+  disconnected=false;
+  const support=await turn(initial);
+  assert.equal(support.browser.mode,'headless');
+  const sent=await turn(support);
+  assert.match(sent.browser.error,/display stopped/);
+  assert.equal(sent.more,false);
+  await assert.rejects(turn(sent),/paused/);
+  const recovered=await session.request('mode',{...ref(sent),mode:'direct'});
+  assert.equal(recovered.tickets.length,1);
+  assert.equal(calls,2);
 });

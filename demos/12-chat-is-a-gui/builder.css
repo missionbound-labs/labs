@@ -157,3 +157,31 @@ header{position:sticky;top:0;z-index:4}
 .compose textarea{height:44px}
 .move{margin:6px 0}
 }
+#mode{width:auto;max-width:210px;color:#ffe174;font-size:13px;padding:9px 7px}
+#monitor{display:flex;align-items:center;gap:6px;padding:9px 14px;background:#17191e;border-bottom:1px solid var(--stroke)}
+#monitor button{padding:5px 10px;font-size:13px}
+#monitor [aria-pressed=true]{background:#3d3822;color:var(--accent);border-color:#77672a}
+#address{margin:0 auto 0 5px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--muted);font-size:12px}
+#counter{white-space:nowrap;font-size:12px}
+#preview{min-height:0;flex:1;display:flex;flex-direction:column;background:#0d0e11;align-items:center;padding:12px;gap:9px}
+#enlarge{min-height:0;width:100%;flex:1;position:relative;padding:0;border:0;background:transparent;cursor:zoom-in}
+#enlarge::after{content:'⤢';position:absolute;right:6px;top:6px;background:#252933dd;color:white;border-radius:5px;padding:2px 7px;font-size:18px}
+#capture{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#photo{width:min(920px,96vw);padding:0;max-height:94dvh}
+#photo .row{position:sticky;top:0;background:var(--tile);padding:8px 14px;overflow-wrap:anywhere}
+#fullCapture{display:block;width:100%;min-width:520px;cursor:zoom-out}
+#caption{color:#a4b4c4;font-size:12px;overflow-wrap:anywhere}
+.watching .bottom{display:none}
+.watching #viewport{display:none}
+#run:disabled{opacity:.7}
+@media(max-width:990px){#mode{font-size:12px;padding:8px 4px}#stats{display:none}}
+@media(max-width:760px){
+  #monitor{padding:4px 8px;gap:4px}
+  #monitor button{padding:4px 8px;font-size:12px}
+  #preview{padding:2px;gap:2px}
+  #caption{font-size:10px}
+  .running .board:has(#monitor:not([hidden])){height:41dvh;min-height:185px}
+  .running:has(#monitor:not([hidden])) #runner{min-height:280px}
+  .watching #again{display:none}
+}
+@media(max-width:580px){#mode{max-width:145px}header h1{font-size:13px}.running header h1{display:none}.running header a{margin-right:auto}}

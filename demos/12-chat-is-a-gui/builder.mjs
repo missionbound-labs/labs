@@ -37,6 +37,59 @@ async function init(){
   /** @type {any} */
   let live=null;
   let customerKey='',lastPrompt='';
+  const mode=$('mode'),captures=[];
+  let captureIndex=0,watch=true;
+  try{mode.value=sessionStorage.getItem('airline.mode') || 'direct';}catch{}
+  function rememberMode(){
+    try{sessionStorage.setItem('airline.mode',mode.value);}catch{}
+  }
+  function display(index=captures.length-1){
+    const active=!!live?.browser && captures.length>0;
+    document.body.classList.toggle('watching',active && watch);
+    $('monitor').hidden=!active;
+    $('preview').hidden=!active || !watch;
+    $('viewPage').setAttribute('aria-pressed',String(watch));
+    $('viewMap').setAttribute('aria-pressed',String(!watch));
+    if(!active)return;
+    captureIndex=Math.max(0,Math.min(index,captures.length-1));
+    const page=captures[captureIndex];
+    $('address').textContent=page.path;
+    $('counter').textContent=(captureIndex+1)+' / '+captures.length;
+    $('prevPage').disabled=captureIndex===0;
+    $('nextPage').disabled=captureIndex===captures.length-1;
+    $('capture').src='data:image/jpeg;base64,'+page.jpeg;
+    $('capture').alt=page.title+' · '+page.path;
+    $('caption').textContent=(captureIndex===captures.length-1?'Latest capture':'Earlier capture')+' · '+page.product+' · '+page.mode+' · '+page.title;
+  }
+  $('viewMap').onclick=()=>{watch=false;display();map.fit();};
+  $('viewPage').onclick=()=>{watch=true;display();};
+  $('prevPage').onclick=()=>{watch=true;display(captureIndex-1);};
+  $('nextPage').onclick=()=>{watch=true;display(captureIndex+1);};
+  $('enlarge').onclick=()=>{
+    $('photoTitle').textContent=$('capture').alt;
+    $('fullCapture').src=$('capture').src;
+    $('photo').showModal();
+    $('photo').scrollTo(0,0);
+  };
+  $('closePhoto').onclick=$('fullCapture').onclick=()=>$('photo').close();
+  function release(){
+    if(!live)return;
+    void fetch('api/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:live.id}),keepalive:true}).catch(()=>{});
+  }
+  window.addEventListener('pagehide',release);
+  mode.onchange=()=>{
+    if(!live){rememberMode();return;}
+    void request(async()=>{
+      status.textContent='Switching execution mode…';
+      try{
+        const next=await post('mode',{...ref(),mode:mode.value});
+        rememberMode();
+        watch=true;
+        message('Runtime',mode.selectedOptions[0].textContent+' · continuing on '+next.screen.title,'receipt');
+        show(next);
+      }catch(e){mode.value=live.browser?.mode || 'direct';throw e;}
+    });
+  };
   const undo=[],redo=[];
   const scene=id=>draft.scenes.find(s=>s.id===id);
   const current=()=>scene(selection.id);
@@ -259,7 +312,7 @@ async function init(){
   const ref=()=>({id:live.id,revision:live.revision});
   function lock(value){
     busy=value;
-    for(const id of ['run','restart','again','send'])$(id).disabled=busy;
+    for(const id of ['run','restart','again','send','mode'])$(id).disabled=busy;
     $('editor').inert=busy;
     $('approval').inert=busy;
     $('editTools').inert=busy;
@@ -281,12 +334,22 @@ async function init(){
     const old=live;
     live=next;
     const {screen,quote,approved,step,refunds,tickets}=next;
+    if(next.browser?.jpeg){
+      captures.push({...next.browser,title:screen.title});
+      if(captures.length>32)captures.shift();
+    }
+    if(next.browser?.error){
+      captures.length=0;
+      message('Browser',next.browser.error,'loss');
+    }
+    display();
     const names=screen.actions,prior=old?.screen.actions || names;
-    $('runLabel').textContent=`Run ${run} · ${refunds.length} refunds · ${tickets.length} tickets`;
+    $('runLabel').textContent=`Run ${run} · ${refunds.length} refund${refunds.length===1?'':'s'} · ${tickets.length} ticket${tickets.length===1?'':'s'}`;
     $('current').textContent=screen.title;
     $('available').replaceChildren(...names.map(n=>node('code',n)));
     if(!names.length)$('available').textContent='Reply only';
-    $('inspect').textContent=json({projection:next.projection,modelScreen:next.modelScreen,schema:next.schema,refunds,tickets});
+    const webmcp=next.browser?{page:next.browser.path,discovered:next.browser.tools,mode:next.browser.mode}:undefined;
+    $('inspect').textContent=json({webmcp,projection:next.projection,modelScreen:next.modelScreen,schema:next.schema,refunds,tickets});
     const diff=[...names.filter(n=>!prior.includes(n)).map(n=>'＋ '+n),...prior.filter(n=>!names.includes(n)).map(n=>'− '+n)];
     $('delta').textContent=diff.join('   ') || 'Tools available on this screen';
     $('approval').replaceChildren();
@@ -307,7 +370,7 @@ async function init(){
       const detail=node('details','','move'+(r?.ok===false?' denied':''));
       const label=(step.action?.name || 'Reply only')+(r?(r.ok?' · Allowed':' · Blocked'):'');
       detail.append(node('summary',label+' · '+step.from+' → '+step.to),node('div',r?.reason || diff.join('   ')),
-        node('pre',json({modelScreen:old.modelScreen,schema:old.schema,proposal:step.proposal,button:step.action,result:r,after:names})));
+        node('pre',json({page:old.browser?.path,registered:old.browser?.tools,modelScreen:old.modelScreen,schema:old.schema,proposal:step.proposal,button:step.action,result:r,after:names})));
       log.append(detail);
       if(r?.ok && quote)message('Airline · quote',quote.booking+' · $'+quote.amount+' USD. No payment.','receipt');
       if(r?.refund)message('Airline · simulated refund',r.refund.ref+' · $'+r.refund.amount,'receipt');
@@ -319,8 +382,14 @@ async function init(){
   }
   function start(){
     return request(async()=>{
-      const {customerKey:key,...next}=await post('start',{draft});
+      $('run').textContent=mode.value==='direct'?'Starting…':'Opening Chrome…';
+      let result;
+      try{result=await post('start',{draft,mode:mode.value});}
+      finally{$('run').textContent=live?'← Edit app':'▶ Run app';}
+      const {customerKey:key,...next}=result;
       archive();
+      release();
+      captures.length=0;watch=true;
       customerKey=key;live=null;run++;
       log.replaceChildren();
       text.value='';
@@ -337,7 +406,7 @@ async function init(){
   $('again').onclick=start;
   $('run').onclick=()=>{
     if(!live)return start();
-    archive();live=null;customerKey='';render();map.fit();
+    archive();release();live=null;customerKey='';captures.length=0;display();render();map.fit();
   };
   text.onkeydown=e=>{
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){

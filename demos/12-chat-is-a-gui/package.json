@@ -11,6 +11,7 @@
     "demo": "node demo.mjs",
     "web": "node server.mjs",
     "test": "node --test test.mjs",
+    "test:webmcp": "node --test webmcp.test.mjs",
     "check": "node generate.mjs"
   },
   "license": "MIT"

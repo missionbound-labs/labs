@@ -18,6 +18,26 @@ With the server running, choose **App builder** or visit [the standalone builder
 
 **System prompt** edits the application instructions supplied through Codex CLI’s developer instructions. The host still supplies the response protocol and checks all actions. The builder supports up to 24 screens and 12 buttons per screen. Navigation, opening a booking, quoting, payment and support tickets use fixed local handlers. The host rejects disconnected screens, dead ends and transitions missing required context.
 
+### Watch the agent use Chrome
+
+Choose an execution mode next to **Run app**. You can switch again between steps.
+
+| Execution mode | What you see |
+|---|---|
+| Direct · JSON | The map tracks the current screen. No extra browser process. |
+| WebMCP · Headless | Chrome runs in the background. **Browser** shows a capture after each step. |
+| WebMCP · Visible | A separate Chrome window shows the selected action and navigates to the next page. The builder also keeps captures. |
+
+Start in **Headless**. Ask “My plans changed. Calculate my refund for AC-1001. Do not pay.” Look for `bookings → refund → confirm`. At the $800 quote, switch to **Visible**. Compare the actions before and after clicking **Approve** in the builder. Ask the agent to finish. Check for one simulated refund. Switch back to **Headless** to close the window and continue. A switch opens the same step in a fresh browser profile. The server keeps the conversation, quote, approval and ledger.
+
+Use **Map** to follow transitions or **Browser** to step through the last 32 captures with ‹ and ›. Click a capture to enlarge it. Looking back changes only the picture. The chat always uses the current screen. Expand **Inspect live screen & schema** to compare the tools Chrome reported with the schema sent to Codex.
+
+Both WebMCP modes require Chrome with native WebMCP and the corresponding DevTools commands (tested on Chrome 159). Set `LAB_CHROME` to the executable path before starting the server if needed. The lab creates a temporary profile and uses a private pipe. It never attaches to your personal browser. **Edit app** closes the run. Idle browsers close after 15 minutes. If a window closes unexpectedly, select another mode to continue. An unsupported browser gives an error. You can always choose **Direct** explicitly.
+
+Each [local page](page.mjs) registers its current actions and a host-only screen reader with `document.modelContext`. The [bridge](webmcp.mjs) reads the screen, checks the registered schemas and invokes the chosen WebMCP tool through Chrome. The tool returns a proposal. The host checks it against the current session and dispatches it before navigating. The agent gets no general browser controls, approval key or debugging connection. Only the customer in the builder can approve a quote. Use fictional data throughout.
+
+To test without spending model allowance, run `npm run test:webmcp` in this directory. Set `LAB_SHOW_CHROME=1` to include a visible window switch. The tests use deterministic proposals and real Chrome. See [Chrome WebMCP updates](https://developer.chrome.com/docs/ai/webmcp/updates) (web search) and [the WebMCP protocol](https://chromedevtools.github.io/devtools-protocol/tot/WebMCP/) (web search).
+
 ### Compare the same graph through three interfaces
 
 In **System prompt → Agent view**, change only the representation. Keep the same prompt, application and customer request.
@@ -28,7 +48,7 @@ In **System prompt → Agent view**, change only the representation. Keep the sa
 | Data + named actions | The same business data and action schemas, without the screen title, notes or destination list |
 | Screen + one press action | The full screen with a single `press` proposal whose arguments select an available button and its typed fields |
 
-These are JSON proposals, not an MCP transport. In the last mode the list of permitted button arguments still changes. Compare completed tasks, unnecessary steps and recorded effects across repeated trials. Keep relevant facts available in all variants when testing navigation. A fact found only in a screen’s notes is intentionally absent from the data-only view.
+Codex returns JSON proposals in all three views. Execution mode determines whether the host routes a proposal through Chrome. In the last view the list of permitted button arguments still changes. Compare completed tasks, unnecessary steps and recorded effects across repeated trials. Keep relevant facts available in all variants when testing navigation. A fact found only in a screen’s notes is intentionally absent from the data-only view.
 
 ## Run
 

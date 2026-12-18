@@ -12,6 +12,11 @@
   <a href="./" title="Back to the airline desk" aria-label="Lab 12 · Airline desk"><svg width="30" height="32" viewBox="0 0 40 42" fill="currentColor"><path d="M20 1 40 11 20 21 0 11zM0 16.5l20 10 20-10v6l-20 10-20-10zM0 27.5l20 10 20-10V32L20 42 0 32z"/></svg>Lab 12</a>
   <h1>App builder</h1>
   <span class="save" id="saved"></span>
+  <select id="mode" aria-label="Execution mode" title="Direct runs locally. WebMCP launches Chrome with a temporary profile.">
+    <option value="direct">Direct · JSON</option>
+    <option value="headless">WebMCP · Headless</option>
+    <option value="visible">WebMCP · Visible</option>
+  </select>
   <button id="prompt"><span class="mono">›_</span> System prompt</button>
   <button class="primary" id="run" disabled>▶ &nbsp;Run app</button>
 </header>
@@ -26,6 +31,15 @@
         <button id="add">＋ Screen</button>
       </div>
       <button id="restart" hidden>Restart run</button>
+    </div>
+    <div id="monitor" hidden>
+      <button id="viewPage" aria-pressed="true">Browser</button><button id="viewMap" aria-pressed="false">Map</button>
+      <code id="address"></code>
+      <button id="prevPage" aria-label="Previous capture">‹</button><span id="counter"></span><button id="nextPage" aria-label="Next capture">›</button>
+    </div>
+    <div id="preview" hidden>
+      <button id="enlarge" title="Enlarge capture" aria-label="Enlarge capture"><img id="capture" alt="Browser page after the last step"></button>
+      <div id="caption"></div>
     </div>
     <div id="viewport" tabindex="0" aria-label="Drag empty space to pan the diagram">
       <div id="plane">
@@ -68,6 +82,7 @@
     </section>
   </aside>
 </main>
+<dialog id="photo" aria-labelledby="photoTitle"><div class="row"><code id="photoTitle"></code><button id="closePhoto">Close</button></div><img id="fullCapture" alt=""></dialog>
 <dialog id="dialog"><div class="row"><h2>Previous run</h2><button id="close">Close</button></div><div id="past"></div></dialog>
 </body>
 </html>

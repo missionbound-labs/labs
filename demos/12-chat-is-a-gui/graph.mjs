@@ -35,7 +35,7 @@ export function graph(api){
   }
   function fit(){
     const all=[...tiles.values()];
-    if(!all.length) return;
+    if(!all.length || !view.clientWidth || !view.clientHeight) return;
     const left=Math.min(...all.map(t=>t.offsetLeft))-77,top=Math.min(...all.map(t=>t.offsetTop))-21;
     const w=Math.max(...all.map(t=>t.offsetLeft+width))+77-left;
     const h=Math.max(...all.map(t=>t.offsetTop+t.offsetHeight))+21-top;

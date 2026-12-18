@@ -1,0 +1,17 @@
+:root{font:16px/1.5 system-ui,sans-serif;color:#f6f7fb;background:#101216;color-scheme:dark}
+body{margin:0;border-top:5px solid #ffdc45}
+main{max-width:830px;margin:auto;padding:clamp(18px,4vw,44px);overflow-wrap:anywhere}
+small,.status,code{font:600 14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+small{color:#ffdc45;letter-spacing:1px}
+h1{font-size:clamp(27px,5vw,40px);line-height:1.15;letter-spacing:-1.4px;margin:12px 0 22px}
+h2{font-size:17px;margin:22px 0 8px}
+p{color:#c4cbd6;margin:8px 0}
+.note,.last{white-space:pre-wrap;padding:7px 13px;border-left:3px solid #f5d554;margin:12px 0}
+.last{border-color:#77dbb8;color:#a3e4cb;font-size:14px}
+.flight,.action{border:1px solid #383d49;border-radius:10px;background:#1b1e25;padding:13px 16px;margin-top:8px;white-space:pre-wrap}
+.flight{font:600 16px/1.45 ui-monospace,Consolas,monospace}
+.action{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
+code{color:#7aebbc;min-width:155px}
+.pressed,.pressed code{background:#ffdc45;color:#151515;border-color:#ffdc45}
+.quote{font-size:24px;color:#7aebbc;margin-top:20px}
+.status{color:#96a2b5;font-size:13px;margin-top:18px}

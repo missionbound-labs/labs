@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { desk } from './desk.mjs';
 import { compile, template } from './design.mjs';
+import { run } from './run.mjs';
 
 const types = /** @type {Record<string,string>} */({
   'builder.html':'text/html','builder.css':'text/css','builder.mjs':'text/javascript','graph.mjs':'text/javascript',
@@ -28,14 +29,14 @@ async function read(req) {
 /** Only mount on loopback. A fresh desk per tab and a bounded pool of model requests.
  * @param {Parameters<typeof desk>[0]} [model] */
 export function airline(model) {
-  /** @type {Map<string,ReturnType<typeof desk>>} */
+  /** @type {Map<string,ReturnType<typeof run>>} */
   const desks=new Map();
   let active=0;
   /** @param {import('node:http').IncomingMessage} req @param {import('node:http').ServerResponse} res */
   return async (req,res,prefix='/')=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
-    res.setHeader('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
     const host=req.headers.host;
     /** @param {number} code @param {object} data */
     const send=(code,data)=>res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(data));
@@ -45,7 +46,7 @@ export function airline(model) {
     if (req.method==='GET' && Object.hasOwn(types,path)) {
       return res.writeHead(200,{'Content-Type':types[path]+'; charset=utf-8'}).end(readFileSync(new URL(path,import.meta.url)));
     }
-    if (req.method!=='POST' || !['api/start','api/check','api/turn','api/approve'].includes(path)) return send(404,{error:'Unknown route'});
+    if (req.method!=='POST' || !['api/start','api/check','api/turn','api/approve','api/mode','api/close'].includes(path)) return send(404,{error:'Unknown route'});
     if (req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json') {
       return send(403,{error:'Local browser only'});
     }
@@ -55,22 +56,34 @@ export function airline(model) {
         const built=path==='api/check' || Object.hasOwn(input,'draft') ? compile(input.draft) : undefined;
         if (built?.errors.length) return send(422,{error:built.errors[0],errors:built.errors});
         if (path==='api/check') return send(200,{errors:[]});
-        const agent=desk(model,built && 'design' in built ? built.design : undefined);
-        const state=agent.start();
-        if (desks.size>=64) desks.delete(desks.keys().next().value);
+        if(!built && input.mode && input.mode!=='direct')throw RangeError();
+        const agent=run(desk(model,built && 'design' in built ? built.design : undefined));
+        const state=await agent.start(input.mode);
+        if(res.destroyed){await agent.close();return;}
+        if (desks.size>=64) {
+          const oldest=[...desks.values()].find(d=>!d.busy);
+          if(!oldest){await agent.close();return send(429,{error:'All sessions busy'});}
+          desks.delete(oldest.id);
+          void oldest.close();
+        }
         desks.set(state.id,agent);
         return send(200,state);
       }
       const agent=desks.get(input.id);
       if (!agent) return send(410,{error:'This session has ended. Start a new desk.'});
-      if (path==='api/approve') return send(200,agent.approve(input));
+      if(path==='api/close'){
+        desks.delete(agent.id);
+        await agent.close();
+        return send(200,{closed:true});
+      }
+      if(path!=='api/turn')return send(200,await agent.request(path.slice(4),input));
       if (active>=2) return send(429,{error:'Two requests are already running. Try again shortly.'});
       active++;
-      try { return send(200,await agent.turn(input)); }
+      try { return send(200,await agent.request('turn',input)); }
       finally { active--; }
     } catch (err) {
       if (err instanceof RangeError || err instanceof SyntaxError) return send(400,{error:'Invalid or stale request. Check the current quote or reset.'});
-      const msg=err instanceof Error && /^(Codex |Sign in |Update Codex|This lab requires|Invalid model response|Malformed proposal)/.test(err.message)
+      const msg=err instanceof Error && /^(WebMCP |Codex |Sign in |Update Codex|This lab requires|Invalid model response|Malformed proposal)/.test(err.message)
         ? err.message : 'No usable model response. Check Codex CLI and retry.';
       return send(502,{error:msg});
     }
