@@ -35,7 +35,14 @@ const guides = [
 }</pre>
       <h2>Check the move where it happens</h2>
       <p>The agent can reason about a request and propose a move. The application looks up the current session, validates the call, performs the action and returns the next screen. An old button can remain in the conversation long after the quote expires. Test what happens if the agent tries it again.</p>
-      <p>In the preview the agent asks before confirming. That courtesy is scripted. For mandatory consent, have the service require a separate customer confirmation tied to the exact quote and consume it once. Keep payment credentials in the service.</p>
+      <h2>Who can approve the amount?</h2>
+      <p>In <a href="#demo/12">the refund comparison</a>, choose Amount calculated. B offers payment as soon as the quote exists. The agent asks first in the replay, but the service never requires it. C keeps a separate record of customer approval.</p>
+      <ol>
+        <li>The service calculates the quote. It owns the booking, quote ID, currency and amount.</li>
+        <li>The customer sees the amount and confirms through a separate control. Only that control holds the customer key. A chat message or an agent argument cannot stand in for the click.</li>
+        <li>The agent can only request <code>confirm_refund()</code>. The service checks the current quote against the stored approval, consumes the approval and records one simulated payment.</li>
+      </ol>
+      <p>Try approving $800, then changing C to $780. Even returning to $800 creates a new quote. Try paying again after a successful payment and inspect the receipt. The two roles share one demo browser. A real deployment needs an authenticated customer channel outside the agent’s control and durable payment records that prevent duplicates across retries and restarts.</p>
       <h2>The customer hears a different output</h2>
       <p>A message can still say “I’ve refunded you” before any payment. The preview uses fixed replies and a simulated receipt. <a href="#learn/speech">Control what gets published</a> if the model can write freely. The same distinction appears in <a href="#demo/02">code review</a>, where writing “approved” and recording an approval have different effects.</p>`
   },

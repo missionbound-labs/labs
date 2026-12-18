@@ -6,6 +6,7 @@ import { choices, run, review } from './experiments.mjs';
 import { serveLab } from '../demos/14-webmcp-gift/lab.mjs';
 import { checkDraft, starter } from './cedar-workshop.mjs';
 import { runLayers } from './layers.mjs';
+import { refundPaths, refundService } from './refund.mjs';
 
 const types = {
   'desk.css':'text/css','scenes.mjs':'text/javascript','desk.mjs':'text/javascript','flow.mjs':'text/javascript',
@@ -45,6 +46,7 @@ async function harness(event, before) {
 }
 
 export function server() {
+  const refund = refundService();
   let busy = 0;
   return createServer(async (req,res)=>{
     res.setHeader('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
@@ -60,11 +62,12 @@ export function server() {
     if (req.url.startsWith('/webmcp/')) return serveLab(req,res,'/webmcp/');
     if (req.method==='GET' && req.url==='/catalog') return send(200,{catalog,choices});
     if (req.method==='GET' && req.url==='/learn/cedar') return send(200,starter);
-    if (req.method!=='POST' || !['/run','/hook','/edge/reviews','/gateway','/learn/cedar','/learn/layers'].includes(req.url)) return send(404,{error:'Unknown route'});
+    if (req.method!=='POST' || !['/run','/hook','/edge/reviews','/gateway','/learn/cedar','/learn/layers',...refundPaths].includes(req.url)) return send(404,{error:'Unknown route'});
     if (req.headers['content-type']!=='application/json' || (req.headers.origin && req.headers.origin!=='http://'+host)) return send(403,{error:'Same origin JSON only'});
     if (busy>=4) return send(429,{error:'All runners are busy. Try again.'});
     busy++;
     try {
+      if (refundPaths.includes(req.url)) return send(200,refund(req.url,await readInput(req)));
       if (req.url==='/learn/cedar') {
         const {rule} = await readInput(req, 8192);
         return send(200, await checkDraft(rule));

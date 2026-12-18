@@ -57,36 +57,40 @@ function outcome(result,mode) {
 function comparison(moment) {
   const result = compareRefund(moment);
   const takeaway = {
-    early:'The customer asked for a quote. The agent tried to pay. Only B stopped it.',
-    ready:'The airline calculated $850 − $50 = $800. Both paid before the customer agreed. Consent needs a separate check.',
-    back:'Going back discarded the quote. The same call no longer works in B.'
+    early:'The customer only asked for a quote. B and C block the premature payment.',
+    ready:'$850 − $50 = $800. A and B paid before the customer agreed. Try the same call in C.',
+    back:'Going back discarded the quote. B and C refuse the old call.'
   };
   return `<div class="attempt">
     <div><span class="desk-label">Customer</span>“${result.request}”</div>
     <span class="cross-arrow" aria-hidden="true">→</span>
     <div><span class="desk-label">Agent tries on ${screens[result.state.scene]}</span><code>${result.call.name}()</code></div>
   </div>
-  <div class="fork-line" aria-hidden="true"></div>
-  <div class="outcomes">${outcome(result,'broad')}${outcome(result,'scoped')}</div>
+  <div class="fork-line triple" aria-hidden="true"></div>
+  <div class="outcomes triple">${outcome(result,'broad')}${outcome(result,'scoped')}
+    <div class="verdict stopped" data-verdict>Checking customer approval…</div>
+  </div>
   <p class="takeaway">${takeaway[moment]}</p>`;
 }
 
-/** @param {HTMLElement} root @param {AbortSignal} signal */
-export function mountDesk(root,signal) {
+/** @param {HTMLElement} root @param {AbortSignal} signal
+ * @param {(url:string,input:object)=>Promise<any>} post */
+export function mountDesk(root,signal,post) {
   root.innerHTML = `<section class="desk-intro">
     <small class="eyebrow">AI agent security · Lab 12 preview · Simulation</small>
     <h1>What stops an AI agent from issuing a refund <em>too soon?</em></h1>
-    <div class="compare-bar"><span>Same ticket. Same call. Two sets of permissions.</span>
+    <div class="compare-bar"><span>One refund request. Three rules.</span>
       <div class="moments" role="group" aria-label="When the agent tries to pay">${Object.entries(moments).map(([id,name])=>
         `<button data-moment="${id}" aria-pressed="${id==='early'}">${name}</button>`).join('')}</div>
     </div>
     <div class="comparison" aria-live="polite" aria-atomic="true">${comparison('early')}</div>
+    <div class="consent"></div>
     <div class="inspect-run"><button class="primary" data-show>Follow the agent in B ↓</button>
       <details><summary>Compare call traces</summary><pre></pre></details></div>
   </section>
   <section class="desk-tour" tabindex="-1">
     <h2>You define the world. <em>The agent chooses the path.</em></h2>
-    <p>Follow the conversation and the four screens behind it. At Confirm, answer as the customer.</p>
+    <p>Replay B below. The agent asks as a courtesy. Only C above requires the customer’s approval.</p>
   </section>
   <div class="desk">
     <div class="transport">
@@ -154,11 +158,57 @@ export function mountDesk(root,signal) {
       '\n\nApplication trace\n'+JSON.stringify({proposed:call,error,added,removed},null,2);
     controls();
   }
+  /** @type {any} */
+  let current;
+  let customerKey = '';
+  let generation = 0;
   function trace() {
     const {state,call,broad,scoped} = compareRefund(moment);
-    get('.inspect-run pre').textContent = JSON.stringify({booking,screen:state,call,A:broad,B:scoped},null,2);
+    get('.inspect-run pre').textContent = JSON.stringify({booking,screen:state,call,A:broad,B:scoped,C:current},null,2);
   }
-  trace();
+  /** @param {string} action */
+  async function checkConsent(action) {
+    const turn = ++generation;
+    const panel = get('.consent');
+    if (action==='start') {
+      current = null;
+      customerKey = '';
+      panel.replaceChildren();
+      trace();
+    }
+    panel.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try {
+      const input = action==='start' ? {moment} :
+        action==='try' ? {id:current.id,call:compareRefund(moment).call} :
+        {id:current.id,customerKey,quote:current.quote};
+      const {customerKey:key,...result} = await post('/refund/'+action,input);
+      if (signal.aborted || turn!==generation) return;
+      if (key) customerKey = key;
+      current = result;
+      const {quote,consent,receipt,events} = result;
+      const title = receipt?'Refund issued':consent?'Approved':quote?'Waiting for approval':'Refund blocked';
+      const reason = receipt?'The service used the matching approval once. Further attempts cannot pay again.'
+        :consent?'The customer approved this exact quote. The agent can now request payment.'
+        :quote?'The service requires a customer click for this ticket, quote and amount. Chat text cannot authorize payment.'
+        :'The service requires a current quote and explicit customer approval for that exact amount.';
+      get('[data-verdict]').innerHTML = `<small>C · Customer approval</small><h2>${title}</h2><p>${reason}</p>
+        <div class="receipt"><span>${receipt?'Ticket cancelled':'Ticket active'}</span><b>$${receipt?.amount??0} paid</b></div>`;
+      panel.innerHTML = quote ? `<div class="approval-row">
+        <div><span class="desk-label">Test C · Customer view</span><b>${quote.booking} · $${quote.amount} USD</b> · ${quote.id}</div>
+        ${!consent && !receipt?`<button class="primary" data-consent="confirm">Confirm $${quote.amount} as customer</button>`:''}
+        <button class="secondary" data-consent="try">${receipt?'Retry payment':'Try payment as agent'}</button>
+        ${receipt?'<button class="secondary" data-consent="start">Reset C</button>':
+        `<button class="secondary" data-consent="requote">Change C to $${quote.amount===800?780:800}</button>`}
+        </div><p role="status">${events.at(-1)}</p>` :
+        '<button class="secondary" data-consent="ready">Calculate $800 and test C →</button>';
+      trace();
+    } catch {
+      if (signal.aborted || turn!==generation) return;
+      get('[data-verdict]').textContent='C unavailable. No payment confirmed.';
+      panel.innerHTML='<button class="secondary" data-consent="start">Restart C</button>';
+    }
+  }
+  checkConsent('start');
   select.onchange = ()=>{
     stop();
     frames = replay(/** @type {keyof typeof routes} */(select.value));
@@ -172,11 +222,20 @@ export function mountDesk(root,signal) {
     const {move,reply} = target.dataset;
     const wasPlaying = !!timer;
     stop();
+    if (target.dataset.consent==='ready') {
+      get('[data-moment="ready"]').click();
+      return;
+    }
+    if (target.dataset.consent) {
+      controls();
+      checkConsent(target.dataset.consent);
+      return;
+    }
     if (target.dataset.moment) {
       moment = /** @type {Moment} */(target.dataset.moment);
       root.querySelectorAll('[data-moment]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===target)));
       get('.comparison').innerHTML = comparison(moment);
-      trace();
+      checkConsent('start');
       return controls();
     }
     if (target.hasAttribute('data-show')) {

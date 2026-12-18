@@ -25,6 +25,63 @@ async function post(path, data, expected=200) {
   return res.json();
 }
 
+const requestPayment = id=>post('/refund/try',{id,call:{name:'confirm_refund',args:{}}});
+const confirmQuote = ({id,quote,customerKey})=>post('/refund/confirm',{id,quote,customerKey});
+
+test('C requires the customer channel and a matching open quote',async()=>{
+  for (const moment of ['early','back']) {
+    const run=await post('/refund/start',{moment});
+    assert.equal(run.quote,null);
+    assert.equal((await confirmQuote(run)).consent,null);
+    assert.equal((await requestPayment(run.id)).receipt,null);
+  }
+  const run=await post('/refund/start',{moment:'ready'});
+  const other=await post('/refund/start',{moment:'ready'});
+  const {id,quote}=run;
+  assert.equal(quote.amount,800);
+  await post('/refund/confirm',{id,quote},400);
+  await post('/refund/confirm',{id,quote,customerKey:other.customerKey},400);
+  await post('/refund/try',{id,call:{name:'confirm_refund',args:{approved:true}}},400);
+  await post('/refund/try',{id,call:{name:'confirm_refund',args:{}},approved:true},400);
+  await post('/refund/try',{id,call:{name:'approve',args:{}}},400);
+  for (const fields of [{booking:'other'},{amount:799},{amount:'800'},{currency:'EUR'},{id:other.quote.id}]) {
+    assert.equal((await confirmQuote({...run,quote:{...quote,...fields}})).consent,null);
+  }
+  const blocked=await requestPayment(id);
+  assert.equal(blocked.receipt,null);
+  assert.equal(blocked.customerKey,undefined);
+  assert.match(blocked.events.at(-1),/No customer approval/);
+});
+
+test('C invalidates consent on repricing even if the amount later returns to $800',async()=>{
+  const run=await post('/refund/start',{moment:'ready'});
+  const {id,customerKey}=run;
+  assert.deepEqual((await confirmQuote(run)).consent,run.quote);
+  for (const amount of [780,800]) {
+    const changed=await post('/refund/requote',{id,customerKey});
+    assert.notEqual(changed.quote.id,run.quote.id);
+    assert.equal(changed.quote.amount,amount);
+    assert.equal(changed.consent,null);
+    assert.equal((await confirmQuote(run)).consent,null);
+    assert.equal((await requestPayment(id)).receipt,null);
+    await confirmQuote({...changed,customerKey});
+  }
+});
+
+test('C consumes one approval once even when two payment attempts arrive together',async()=>{
+  const run=await post('/refund/start',{moment:'ready'});
+  const confirmed=await confirmQuote(run);
+  assert.equal(confirmed.receipt,null);
+  assert.deepEqual(confirmed.consent,run.quote);
+  const attempts=await Promise.all([requestPayment(run.id),requestPayment(run.id)]);
+  assert.equal(attempts.filter(r=>r.events.at(-1).startsWith('Paid')).length,1);
+  const final=await confirmQuote(run);
+  assert.equal(final.consent,null);
+  assert.deepEqual(final.receipt,run.quote);
+  assert.equal(final.events.filter(e=>e.startsWith('Paid')).length,1);
+  assert.match((await requestPayment(run.id)).events.at(-1),/No second payment/);
+});
+
 test('the same refund request reaches two independent versions of one booking',()=>{
   const story = replay('shortcut','review');
   for (const moment of ['early','ready','back']) {

@@ -155,7 +155,7 @@ function render() {
     app.innerHTML=home(flow);
     const root=app.querySelector('#desk');
     if (flow) mountFlow(root,experiment,active.signal);
-    else mountDesk(root,active.signal);
+    else mountDesk(root,active.signal,post);
   }
   if(page==='demos') document.querySelector('#demos').scrollIntoView();
   else window.scrollTo(0,0);

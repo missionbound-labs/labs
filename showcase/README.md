@@ -1,8 +1,7 @@
 # Missionbound Labs gallery
 
-The gallery opens with two outcomes for the same attempted airline refund. The split view below follows the conversation and the agent's workspace.
-The desk runs entirely in the browser. The runnable labs use a local Node server with fresh sample data.
-The agent steps are scripted so the same input can be compared under two policies.
+The gallery compares three controls on the same attempted airline refund. A and B run in the browser. C keeps approval and payment state in a local Node service. The split view below replays B.
+The agent steps are scripted so the same input can be compared under different policies.
 There are no model calls, cloud credentials or writes to a real repository.
 
 From the repository root, use Node.js 22 or newer.
@@ -20,11 +19,15 @@ Use `PORT` to change the port. Stop the process with Ctrl+C. Restart after chang
 
 ## One conversation, four screens
 
-The customer asks for a quote. Both services receive `confirm_refund()` on fresh copies of the same booking. A has standing refund authority and computes the payout from the fare. B checks the current screen and requires a valid quote. Switch between the initial booking, a ready quote and the state after going back. Only B blocks the first and last attempts. Both allow the middle one before the customer says yes. The comparison probes each snapshot independently. Following B opens the actual story at that point, without carrying a simulated payment into it.
+The customer asks for a quote. Each service receives `confirm_refund()` on a fresh copy of the same booking. A has standing refund authority. B requires the Confirm screen and a valid quote. C also requires the customer to approve this exact quote. Changing the selected moment starts a fresh trial. The story below the comparison replays B independently.
+
+Choose **Amount calculated**. In C, try to pay, confirm $800 as the customer, then change the quote to $780. Try paying again. Confirm the new amount, pay, then retry. Inspect the trace for a single receipt. A and B keep their original $800 snapshots during this C-only experiment.
+
+The local host gives the customer simulator a separate per-run key. The agent receives only the run ID and an argument-free payment operation. The service checks the booking, quote revision, USD currency and amount. A new quote clears consent. The payment handler consumes consent and records the receipt synchronously. Runs are isolated, held in memory and limited to the last 128. Both controls share a browser for teaching. Production requires authenticated customer identity, a separate trusted channel and durable duplicate-payment protection.
 
 Open [the agent desk](http://127.0.0.1:8943/#demo/12) on this repository's local server. Play a story or step through it. At Confirm, switch routes by replying as the customer. Inspect the route, proposed call, state and current actions under the player. [The guide](http://127.0.0.1:8943/#learn/scenes) on the same server explains how to build the interface.
 
-This is a small browser adaptation of the airline example in this repository's Lab 12 development branch. It uses one fictional Flex booking, one reason and a fixed support message. The scripted agent proposes calls. The local dispatcher checks the current screen and arguments and calculates the refund. Replaying computes fresh snapshots. No payment or support request leaves the browser. The agent asks before paying by convention. Customer consent is not enforced by this dispatcher.
+This adapts the airline example in this repository's Lab 12 development branch. It uses one fictional Flex booking, one reason and a fixed support message. The scripted agent proposes calls. No payment or support request leaves the local machine.
 
 ## Can the agent keep private data out of a gift order?
 
