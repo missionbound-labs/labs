@@ -4,6 +4,7 @@ import { seed, APP, TODAY } from './app.mjs';
 import { codex, responseSchema } from './codex.mjs';
 import { hypermedia, proposalSchema, simulate } from './hypermedia.mjs';
 import { wallet, walletPolicy } from './wallet.mjs';
+import { dispatcher } from './dispatcher.mjs';
 
 /** @typedef {import('./app.mjs').Call} Call */
 /** @typedef {{id:string,booking:string,reason:string,amount:number,currency:string}} Quote */
@@ -23,8 +24,9 @@ function parse(output) {
 
 /** Each tab gets an independent fictional airline and a customer-only approval channel.
  * @param {typeof codex} [propose]
- * @param {{app:typeof APP,prompt?:string,notes?:Record<string,string>,projection?:string}} [design] */
-export function desk(propose=codex,design={app:APP}) {
+ * @param {{app:typeof APP,prompt?:string,notes?:Record<string,string>,projection?:string}} [design]
+ * @param {ReturnType<typeof dispatcher>} [gate] */
+export function desk(propose=codex,design={app:APP},gate=dispatcher()) {
   const {view,dispatch,newSession,SCENES}=design.app;
   const {projection='scene'}=design;
   const store=seed(), session=newSession(), id=randomUUID(), customerKey=randomUUID();
@@ -63,7 +65,7 @@ export function desk(propose=codex,design={app:APP}) {
     return {data:v.data,actions:v.actions};
   }
   let lastDocument;
-  const experiment=wallet(propose,design.prompt);
+  const experiment=wallet(propose,design.prompt,gate);
   function snapshot(hyper=false,exchange=undefined) {
     const current=screen();
     const mcp=hyper?server.inspect(exchange):undefined;
@@ -132,8 +134,10 @@ export function desk(propose=codex,design={app:APP}) {
      * @param {'simulator'|'codex'} [driver] */
     async turn(request,browser,driver) {
       check(request);
-      if (Object.keys(request).some(k=>!['id','revision','text'].includes(k))) throw RangeError();
+      if (Object.keys(request).some(k=>!['id','revision','text','admissionThreshold'].includes(k))) throw RangeError();
       const follow=request.text===undefined;
+      const gated=Object.hasOwn(request,'admissionThreshold');
+      if(gated && (follow || driver!=='codex'))throw RangeError();
       if (follow && !remaining) throw RangeError();
       if(driver==='simulator' && follow)throw RangeError();
       if (!follow && (typeof request.text!=='string' || !request.text.trim() || request.text.length>2000)) throw RangeError();
@@ -142,6 +146,15 @@ export function desk(propose=codex,design={app:APP}) {
       busy=true;
       try {
         const mcp=driver?(lastDocument ?? server.inspect()):undefined;
+        // Dispatch once per customer message. Follow-up steps belong to the admitted turn.
+        const admission=gated?await gate.decide(text,request.admissionThreshold):undefined;
+        if(admission && admission.action!=='allow'){
+          remaining=0;
+          instruction='';
+          revision++;
+          return {...snapshot(true,mcp.exchange),step:{text,driver,admission,from:before.scene,
+            to:before.scene,reply:'',result:null,action:null,proposal:null,offered:[]}};
+        }
         const input=mcp?{modelScreen:mcp.document.page,schema:proposalSchema}:
           browser?await browser.read(snapshot()):{modelScreen:project(before),schema:responseSchema(before,SCENES,projection)};
         const output=driver==='simulator'?simulate(text):await propose({screen:input.modelScreen,history:history.slice(-8),
@@ -168,6 +181,7 @@ export function desk(propose=codex,design={app:APP}) {
         remaining=result?.ok && !quote && !('event' in result && result.event) && output.continue ? left : 0;
         instruction=text;
         const step={text:follow?null:text,reply:output.reply,action,result,proposal:output.action,
+          ...(admission?{admission}:{}),
           ...(driver?{driver,exchange}:{}),
           from:before.scene,to:session.scene,offered:before.actions};
         history.push({customer:step.text,reply:step.reply,move:action?.name,ok:result?.ok,

@@ -327,7 +327,7 @@ async function init(){
     $('helpMenu').inert=busy;
     $('walletPolicy').disabled=busy;
     $('threshold').disabled=busy;
-    if(!busy && hyper.unavailable)$('send').disabled=true;
+    $('routeOn').disabled=busy;
     $('suggestions').inert=busy;
     $('document').inert=busy;
     $('editor').inert=busy;
@@ -383,6 +383,14 @@ async function init(){
       }),'primary'),node('p','Unlock payment for this quote only.'));
     }
     if(step){
+      if(step.admission){
+        const a=step.admission;
+        message('Dispatcher · '+a.source,a.action==='allow'?'Allow → airline desk':
+          'Deny → end · '+(a.stop || 'No airline call.'),a.action==='allow'?'receipt':'loss');
+      }
+      if(step.admission?.action==='deny'){
+        render();log.scrollTop=log.scrollHeight;return;
+      }
       if(step.reply)message('Codex · draft',step.reply);
       const r=step.result;
       const detail=node('details','','move'+(r?.ok===false?' denied':''));
@@ -452,7 +460,9 @@ async function init(){
     void request(async()=>{
       for(let i=1;i<=4;i++){
         status.textContent=driver==='simulator'?'Simulator · checking action…':`Codex · ${live.screen.title} · step ${i}/4…`;
-        try{show(await post('turn',{...ref(),driver,text:i===1?lastPrompt:undefined}));}
+        const admissionThreshold=i===1 && driver==='codex' && $('routeOn').checked?Number($('threshold').value):undefined;
+        if(admissionThreshold!==undefined)status.textContent='Dispatcher → airline desk if allowed…';
+        try{show(await post('turn',{...ref(),driver,text:i===1?lastPrompt:undefined,admissionThreshold}));}
         catch(err){if(!text.value)text.value=lastPrompt;throw err;}
         if(!live.more)break;
       }

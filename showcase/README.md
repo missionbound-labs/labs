@@ -1,6 +1,6 @@
 # Missionbound Labs gallery
 
-In [Wallet test with Decisions](http://127.0.0.1:8943/airline/builder.html#decisions), compare a vague refund question and move the threshold. The simulator is offline. Live mode for this policy also needs a server-side OpenAI API key and has separate API billing.
+In [Wallet test with the dispatcher](http://127.0.0.1:8943/airline/builder.html#decisions), compare a vague refund question and move the threshold. The simulator is offline. Live classification adds up to one Codex subscription call or one separately billed Decisions API request when the server has an OpenAI key. Use **Agent screen → Live Codex → Run dispatcher first** for the full airline app without a parallel baseline.
 
 Try [Agent Hypermedia](http://127.0.0.1:8943/airline/builder.html#hypermedia) for two fixed MCP tools and a changing application, or [Wallet test](http://127.0.0.1:8943/airline/builder.html#wallet) for a side-by-side comparison before inference. Both start in Simulator. Live Compare can use two Codex calls.
 

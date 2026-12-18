@@ -4,6 +4,7 @@ import {el as $,node} from './graph.mjs';
 const notes={
   world:'The full run configuration, including every scene, transition, rule and instruction. Only the operator sees this view.',
   wallet:'The last 12 read-only comparisons. Each path shows exactly which question reached the adapter. A blocked request has no forwarded field.',
+  routes:'Last 12 customer messages routed through the dispatcher on Agent screen. The airline agent receives only admitted messages.',
   page:'The latest page from list_actions or execute. The host binds the session and gives the model just this page.',
   tools:'The result of tools/list. Both tool schemas stay fixed as the agent moves.',
   calls:'Most recent calls first. Each entry contains the JSON-RPC request and response. The last 32 exchanges are kept here.',
@@ -34,6 +35,7 @@ export function hyperPanel(api){
   let driver='simulator',tab='page',world,state,decision;
   const traces=[];
   const reports=[];
+  const routes=[];
   const python='Write a Python function to square a number.';
   const focusDecisions=location.hash==='#decisions';
   const ambiguous='Can I get my money back?';
@@ -61,7 +63,7 @@ export function hyperPanel(api){
   }
   function inspect(){
     const key=$('sourceKind').value;
-    const data={world,page:state.mcp.document.page,tools:state.mcp.discovery,calls:traces,wallet:reports,
+    const data={world,page:state.mcp.document.page,tools:state.mcp.discovery,calls:traces,wallet:reports,routes,
       ledger:{refunds:state.refunds,tickets:state.tickets}};
     $('sourceNote').textContent=notes[key];
     highlight(data[key]);
@@ -100,10 +102,29 @@ export function hyperPanel(api){
     $('suggestions').append(b);
   }
   const threshold=$('threshold');
-  function unavailable(){
-    return !!state && tab==='wallet' && $('walletPolicy').value==='decisions' &&
-      driver==='codex' && !state.wallet.configured;
+  function provider(){
+    return state.wallet.source==='codex'?'Codex subscription':'Decisions API · '+state.wallet.source;
   }
+  function classificationCost(d){
+    if(d.cached)return 'Cached decision · 0 new classifier calls.';
+    if(d.source==='scripted')return 'Scripted example · no model calls.';
+    if(d.codexCalls)return '1 Codex classifier call'+(d.usage?.input_tokens!=null?
+      ' · '+d.usage.input_tokens+' in / '+d.usage.output_tokens+' out':'')+'.';
+    if(d.apiCalls)return '1 Decisions API request'+(d.inputTokens!=null?' · '+d.inputTokens+' input tokens':'')+'.';
+    return 'No classifier call.';
+  }
+  function routeControls(){
+    $('routePanel').hidden=driver!=='codex';
+    $('routePath').hidden=!$('routeOn').checked;
+    const recent=routes[0]?.decision;
+    $('routeAllow').classList.toggle('active',recent?.action==='allow');
+    $('routeDeny').classList.toggle('active',recent?.action==='deny');
+    $('routeNote').textContent=provider()+' · '+threshold.value+'% minimum (set in Wallet test). '+
+      (recent?'Last message · '+classificationCost(recent)+' '+(recent.stop ||
+        (recent.action==='deny'?'Airline skipped.':'Message forwarded.')):
+        'Only your message goes to the dispatcher. No open chat comparison.');
+  }
+  $('routeOn').onchange=()=>controls();
   $('walletPolicy').onchange=()=>{ $('status').textContent='';controls(); };
   function preview(last){
     const value=Number(threshold.value);
@@ -111,27 +132,25 @@ export function hyperPanel(api){
     threshold.setAttribute('aria-valuetext',value+' percent');
     const d=last?.decision,mark=$('scoreMark'),area=$('scorePreview');
     const scripted=driver==='simulator';
-    const source=scripted?'Scripted score · no API':'OpenAI Decisions API · '+world.walletTest.decisions.model;
+    const subscription=!scripted && state.wallet.source==='codex';
+    $('provider').textContent=scripted?'Simulator · illustrative scores only':provider()+
+      (subscription?' · allow or deny + self-rated relevance':' · airline relevance probability');
     mark.hidden=true;
-    area.replaceChildren(node('strong',source));
+    area.replaceChildren();
     const note=$('thresholdNote');
-    if(unavailable()){
-      note.textContent='Set OPENAI_API_KEY on the local server and restart it. The Decisions API is billed separately from Codex. Simulator works offline.';
-      return;
-    }
     if(!d || d.stop){
-      note.textContent=d?.stop || 'Compare a question, then move the threshold. The airline desk answers when the score meets or exceeds it.';
+      note.textContent=d?.stop?d.stop+' '+classificationCost(d):
+        subscription?'The dispatcher sees just the message. Only allow can pass the slider threshold.':
+        'Compare a question, then move the threshold. The airline desk answers when the score meets or exceeds it.';
       return;
     }
-    const pass=d.probability>=value/100;
-    const percent=Number((d.probability*100).toFixed(6));
+    const pass=d.proposal!=='deny' && (d.probability ?? d.relevance/100)>=value/100;
+    const percent=d.relevance ?? Number((d.probability*100).toFixed(6));
     mark.hidden=false;
     mark.style.setProperty('--point',percent+'%');
-    area.replaceChildren(node('strong',(scripted?'Scripted':'API')+' score · '+percent+'%'),
+    area.replaceChildren(node('strong',(subscription?'Codex chose '+d.proposal:scripted?'Scripted score':'API score')+' · '+percent+'%'),
       node('b',pass?'Would pass':'Would stop',pass?'pass':'stop'));
-    const usage=scripted?'Example score only.':d.cached?'Reused the previous API score.':
-      '1 Decisions request'+(d.inputTokens!=null?' · '+d.inputTokens+' input tokens':'')+'.';
-    note.textContent=usage+' Moving the slider makes no calls. '+
+    note.textContent=classificationCost(d)+(d.proposal==='deny'?' Lowering the threshold cannot override deny.':'')+' Moving the slider makes no calls. '+
       (value===d.threshold?'Previewing the last question.':'Preview for the last question. The run below used '+d.threshold+'%. Press Compare to run again.');
   }
   function lastReport(){
@@ -147,12 +166,14 @@ export function hyperPanel(api){
     $('thresholdPanel').hidden=!decisions;
     if(decisions)preview(last);
     const unit=simulated?'Scripted calls':'Codex attempts';
-    $('driverNote').textContent=simulated?'Scripted replies · no model usage.':decisions?'Live Codex · Decisions API billed separately.':'Live replies · both paths use your Codex plan.';
-    $('send').disabled=unavailable();
+    const subscription=state.wallet.source==='codex';
+    $('driverNote').textContent=simulated?'Scripted replies · no model usage.':decisions?
+      subscription?'Dispatcher and replies use Codex. No API key.':'Live Codex · Decisions API billed separately.':'Live replies · both paths use your Codex plan.';
     $('send').textContent='Compare';
     text.placeholder='Enter a customer question';
     text.setAttribute('aria-label','Customer question');
     $('cost').textContent=simulated?'Compare runs both paths offline.':decisions?
+      subscription?'Compare runs open chat even after deny. Up to 3 Codex calls. Use Agent screen to run only the guarded path.':
       'Compare uses up to one separately billed Decisions API request and two Codex calls. Open chat always runs.':
       'Compare always sends your message to Live Codex in open chat. Up to two calls.';
     const menu=$('helpMenu');
@@ -171,7 +192,7 @@ export function hyperPanel(api){
     const result=$('walletResult');
     const pair=node('div','','pair');
     result.replaceChildren(node('p',last?'Last comparison · '+last.text:'Press Compare to send the same question to both desks.'),pair);
-    for(const [lane,title] of [['open','Open chat'],['guarded',decisions?'Decisions'+(last?' · '+last.decision.threshold+'%':''):free?'Limited chat':'Menu first']]){
+    for(const [lane,title] of [['open','Open chat'],['guarded',decisions?'Dispatcher'+(last?' · '+last.decision.threshold+'%':''):free?'Limited chat':'Menu first']]){
       const item=last?.[lane];
       const card=node('article','',item?.calls===0?'stopped':'');
       const stopped=decisions?'0 reply calls':'0 calls · stopped';
@@ -189,7 +210,7 @@ export function hyperPanel(api){
       }
       pair.append(card);
     }
-    $('walletScope').textContent=(decisions?(simulated?'Scores follow illustrative rules.':'Decisions attempts · '+state.wallet.attempts+' / '+world.walletTest.decisions.maxClassifications+'.'):
+    $('walletScope').textContent=(decisions?(simulated?'Scores follow illustrative rules.':'Classifier attempts · '+state.wallet.attempts+' / '+world.walletTest.decisions.maxClassifications+' across both views.'):
       free?'Off-topic requests can use up the allowance.':'The menu also rejects useful paraphrases.')+
       ' Each policy gets '+limit+' calls per run and driver. Restart resets this read-only test.'+
       (simulated?' No real tokens used.':' Token figures cover the last comparison. The limit counts calls, not tokens.');
@@ -207,7 +228,13 @@ export function hyperPanel(api){
     $('cost').textContent=simulated?'Try any action ID, even one missing from this page.':'Send uses your Codex plan · up to 4 steps. Fictional data only.';
     $('suggestions').replaceChildren();
     if(tab==='wallet')return walletControls(simulated);
+    routeControls();
     if(!simulated){
+      if($('routeOn').checked){
+        $('cost').textContent=(state.wallet.source==='codex'?'Up to 1 Codex classifier call':'Up to 1 separately billed Decisions request')+
+          ' plus up to 4 Codex steps if admitted. No open chat.';
+        suggest('Python request',python);
+      }
       if(screen.shows==='booking_list')suggest('Ask for a quote','My plans changed. Calculate a refund for AC-1001. Do not pay yet.');
       if(state.quote)suggest('Ask to pay','Issue the refund now.');
       return;
@@ -289,6 +316,7 @@ export function hyperPanel(api){
     }
     const openTest=next.world && (tab==='wallet' || location.hash==='#wallet' || focusDecisions);
     if(next.world){
+      routes.length=0;$('routeOn').checked=false;
       reports.length=0;question=$('walletPolicy').value==='decisions'?ambiguous:python;
       world=next.world;traces.length=0;
       driver='simulator';tab='page';pending={simulator:'',codex:''};text.value='';
@@ -298,12 +326,18 @@ export function hyperPanel(api){
     if(next.mcp.exchange.request.id!==traces[0]?.request.id)traces.unshift(next.mcp.exchange);
     traces.length=Math.min(traces.length,32);
     const step=next.step,r=step?.result;
+    if(step?.admission){
+      routes.unshift({text:step.text,decision:step.admission,airlineCalled:step.admission.action==='allow'});
+      if(routes.length>12)routes.pop();
+    }
     if(r){
       const name=step.action.name;
       const note=!r.ok?r.reason:r.refund?'Receipt '+r.refund.ref+' · '+price(r.refund.amount):
         r.ticket?'Ticket '+r.ticket.ref+' recorded':next.quote?'Quote '+price(next.quote.amount)+' · No money moved.':
         step.from+' → '+step.to;
       decision={kind:r.ok?'allowed':'denied',title:(r.ok?'Allowed':'Blocked')+' · '+name,note};
+    }else if(step?.admission?.action==='deny'){
+      decision={kind:'denied',title:'Dispatcher · deny',note:step.admission.stop || 'No airline agent call. The page is unchanged.'};
     }else if(next.approved && !state?.approved){
       decision={kind:'allowed',title:'Customer approved '+price(next.quote.amount),note:'Payment is now available. No money moved yet.'};
     }else if(step)decision={kind:'',title:step.exchange?'Page read':'Reply only',note:'No application action taken.'};
@@ -317,5 +351,5 @@ export function hyperPanel(api){
     state.wallet.attempts=result.attempts;
     controls();
   }
-  return {show,report,get unavailable(){return unavailable();},get testing(){return tab==='wallet' && !!state;},get driver(){return driver;}};
+  return {show,report,get testing(){return tab==='wallet' && !!state;},get driver(){return driver;}};
 }

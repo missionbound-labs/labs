@@ -22,6 +22,15 @@
 #threshold{display:block;cursor:pointer;height:26px;padding:0;width:100%;margin:0;accent-color:var(--accent)}
 #scoreMark{position:absolute;pointer-events:none;width:3px;top:2px;bottom:2px;border-radius:3px;background:var(--sky);box-shadow:0 0 0 1px #13171c;left:clamp(2px,var(--point),100% - 3px)}
 #thresholdPanel .ends{font-size:12px;color:#bac5d5}
+#wallet #provider{color:var(--sky);font-size:14px}
+#routePanel{margin-bottom:14px;padding:12px 15px;border:1px solid #384459;border-radius:12px;background:#171d28;font-size:15px}
+#routePanel label,#routePanel .flow{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#routePanel input{accent-color:var(--accent);width:17px;height:17px;margin:0}
+#routePanel .flow{margin-top:10px}
+#routePanel code{color:#bdc8da;border:1px solid #4b5362;padding:3px 6px;border-radius:6px;font-size:14px}
+#routePanel #routeAllow.active{color:var(--good);border-color:var(--good)}
+#routePanel #routeDeny.active{color:var(--bad);border-color:var(--bad)}
+#routeNote{font-size:14px;margin:8px 0;color:#c3cad8}
 #scorePreview{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;margin-top:12px}
 #scorePreview strong{color:var(--sky)}
 #scorePreview .pass{color:var(--good)}

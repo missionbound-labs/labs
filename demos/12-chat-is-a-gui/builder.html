@@ -43,6 +43,14 @@
     </div>
     <section id="hyper" hidden>
       <div id="surface">
+        <section id="routePanel" hidden>
+          <label><input type="checkbox" id="routeOn"> Run dispatcher first</label>
+          <div id="routePath" hidden>
+            <div class="flow"><strong>1 · Dispatcher</strong><code id="routeAllow">allow → airline</code><code id="routeDeny">deny → end</code></div>
+            <p id="routeNote"></p>
+            <strong>2 · Airline desk</strong>
+          </div>
+        </section>
         <div class="fixed-tools"><strong>Fixed MCP tools</strong><code>list_actions</code><code>execute</code></div>
         <article id="document"></article>
         <div id="decision" role="status"></div>
@@ -52,7 +60,7 @@
         <h2>Who pays for a Python lesson?</h2>
         <p>Open chat asks the model about every message. Choose what the second desk checks before spending a call.</p>
         <div class="row"><label for="walletPolicy">Compare with</label>
-          <select id="walletPolicy"><option value="menu">Menu + call limit</option><option value="free">Free text + call limit</option><option value="decisions">Decisions API + call limit</option></select>
+          <select id="walletPolicy"><option value="menu">Menu + call limit</option><option value="free">Free text + call limit</option><option value="decisions">Dispatcher + call limit</option></select>
         </div>
         <section id="thresholdPanel" hidden>
           <div class="row"><label for="threshold">Minimum airline relevance</label><output id="thresholdValue" for="threshold">75%</output></div>
@@ -60,7 +68,8 @@
             <input type="range" id="threshold" min="0" max="100" step="1" value="75" aria-describedby="thresholdNote">
             <span id="scoreMark" hidden></span>
           </div>
-          <div class="row ends"><span>0% · Accept all</span><span>100% · Strictest</span></div>
+          <div class="row ends"><span>0% · Lowest</span><span>100% · Strictest</span></div>
+          <p id="provider"></p>
           <div id="scorePreview" role="status"></div>
           <p id="thresholdNote"></p>
         </section>
@@ -75,6 +84,7 @@
             <option value="tools">MCP tools/list</option>
             <option value="calls">MCP calls and results</option>
             <option value="wallet">Wallet comparisons</option>
+            <option value="routes">Dispatcher decisions</option>
             <option value="ledger">Airline records</option>
           </select>
           <button id="copySource">Copy JSON</button>

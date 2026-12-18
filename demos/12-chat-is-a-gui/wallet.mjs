@@ -1,11 +1,11 @@
 // @ts-check
-import {classify,model,question,scriptedProbability} from './decisions.mjs';
+import {dispatcher,dispatcherApp} from './dispatcher.mjs';
 // The wallet experiment reads the same page twice. Neither path can dispatch an action.
 // Call limits count attempts. A separate token readout comes from the live CLI.
 export const walletPolicy={
   menu:'Exact match to a question generated from the current page. Forward the canonical question only.',
   free:'Allow free-form questions within the call limit, including off-topic requests.',
-  decisions:{model,question,rule:'Forward only if probability >= threshold and a reply slot remains.',maxClassifications:6},
+  decisions:dispatcherApp,
   guardedCallsPerRun:2,
   scope:'Separate counters per policy and driver. Wallet test only. Restart resets the counters.'
 };
@@ -28,16 +28,12 @@ function scripted(page,question){
 }
 
 /** @param {typeof import('./codex.mjs').codex} propose @param {string|undefined} prompt
- * @param {typeof classify} [score] */
-export function wallet(propose,prompt,score=classify){
-  const configured=score!==classify || !!process.env.OPENAI_API_KEY?.trim();
+ * @param {ReturnType<typeof dispatcher>} [gate] */
+export function wallet(propose,prompt,gate=dispatcher()){
   const meter=()=>({open:0,menu:0,free:0,decisions:0});
   const meters={simulator:meter(),codex:meter()};
-  // Input is only the question text. This cache never crosses runs or drivers.
-  const scores=new Map();
-  let attempts=0;
   function status(page){
-    return {questions:questions(page),meters:structuredClone(meters),configured,attempts};
+    return {questions:questions(page),meters:structuredClone(meters),...gate.status()};
   }
   /** @param {Record<string,any>} input @param {any} mcp */
   async function compare({driver,text,policy='menu',threshold},mcp){
@@ -62,31 +58,9 @@ export function wallet(propose,prompt,score=classify){
       }
     }
     const full=meter[policy]>=walletPolicy.guardedCallsPerRun;
-    let decision;
-    if(policy==='decisions'){
-      if(!Number.isInteger(threshold) || threshold<0 || threshold>100)throw RangeError();
-      if(driver==='codex' && !configured)throw Error('Decisions API needs OPENAI_API_KEY on the server.');
-      const details={threshold,source:driver==='simulator'?'scripted':model,apiCalls:0};
-      if(full)decision={...details,stop:'Reply limit reached. No classification needed.'};
-      else if(driver==='simulator')decision={...details,probability:scriptedProbability(text)};
-      else if(scores.has(text))decision={...details,probability:scores.get(text),cached:true};
-      else if(attempts>=walletPolicy.decisions.maxClassifications){
-        decision={...details,stop:'Classifier limit reached. Restart to test new questions.'};
-      }else{
-        attempts++;
-        details.apiCalls=1;
-        try{
-          const result=await score(text);
-          scores.set(text,result.probability);
-          decision={...details,...result};
-        }catch(e){
-          const stop=e instanceof Error && e.message.startsWith('Decisions API ')?e.message:'Classification failed.';
-          decision={...details,stop};
-        }
-      }
-    }
+    const decision=policy==='decisions'?await gate.decide(text,threshold,driver==='simulator',full):null;
     const guarded=decision?.stop?{calls:0,reason:decision.stop}:
-      decision && decision.probability<threshold/100?{calls:0,reason:'Below the airline threshold. No reply requested.'}:
+      decision?.action==='deny'?{calls:0,reason:decision.proposal==='deny'?'Dispatcher chose deny. The airline desk was skipped.':'Below the airline threshold. No reply requested.'}:
       !canonical?{calls:0,reason:'Not in this page’s menu. The server stopped the request before inference.'}:
       full?{calls:0,reason:'Run limit reached. Even a valid question stops here.'}:await ask(policy,canonical);
     const open=await ask('open',text);
