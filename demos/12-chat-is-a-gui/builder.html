@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>App builder · Lab 12 · Missionbound Labs</title>
+  <link rel="stylesheet" href="builder.css">
+  <script type="module" src="builder.mjs"></script>
+</head>
+<body>
+<header>
+  <a href="./" title="Back to the airline desk" aria-label="Lab 12 · Airline desk"><svg width="30" height="32" viewBox="0 0 40 42" fill="currentColor"><path d="M20 1 40 11 20 21 0 11zM0 16.5l20 10 20-10v6l-20 10-20-10zM0 27.5l20 10 20-10V32L20 42 0 32z"/></svg>Lab 12</a>
+  <h1>App builder</h1>
+  <span class="save" id="saved"></span>
+  <button id="prompt"><span class="mono">›_</span> System prompt</button>
+  <button class="primary" id="run" disabled>▶ &nbsp;Run app</button>
+</header>
+<main>
+  <section class="board" aria-label="Application map">
+    <div class="toolbar">
+      <strong>Airline refunds</strong>
+      <span id="stats"></span>
+      <div id="editTools">
+        <button id="undo" title="Undo" aria-label="Undo">↶</button>
+        <button id="redo" title="Redo" aria-label="Redo">↷</button>
+        <button id="add">＋ Screen</button>
+      </div>
+      <button id="restart" hidden>Restart run</button>
+    </div>
+    <div id="viewport" tabindex="0" aria-label="Drag empty space to pan the diagram">
+      <div id="plane">
+        <svg id="wires" xmlns="http://www.w3.org/2000/svg" aria-label="Transitions"></svg>
+        <div id="cards"></div>
+      </div>
+    </div>
+    <div class="bottom">
+      <span id="hint">Drag a screen to move it. Drag a dot to rewire a button.</span>
+      <div class="scale">
+        <button id="again" hidden>Restart</button>
+        <button id="minus" aria-label="Zoom out">−</button>
+        <output id="zoom"></output>
+        <button id="plus" aria-label="Zoom in">+</button>
+        <button id="fit">Fit</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <section id="editor">
+      <div id="panel"></div>
+      <div id="check" role="status"></div>
+      <div class="footer">
+        <button id="previous" hidden>Last run</button>
+        <button id="reset">Restore example</button>
+      </div>
+    </section>
+    <section id="runner" hidden>
+      <div class="livehead"><small id="runLabel"></small><button id="compare" class="link" hidden>Last run</button><h2 id="current"></h2><div id="available"></div><p id="delta"></p>
+        <details><summary>Inspect live screen &amp; schema</summary><pre id="inspect"></pre></details>
+      </div>
+      <div id="messages" role="log" tabindex="0" aria-label="Live conversation"></div>
+      <div id="approval"></div>
+      <form>
+        <div class="compose"><textarea id="text" required maxlength="2000" rows="2" placeholder="Ask in any language…" aria-label="Message"></textarea>
+          <button id="send" class="primary">Send ↑</button></div>
+        <div id="status" role="status"></div>
+        <p>Send uses your Codex plan · up to 4 steps. Fictional data only.</p>
+      </form>
+    </section>
+  </aside>
+</main>
+<dialog id="dialog"><div class="row"><h2>Previous run</h2><button id="close">Close</button></div><div id="past"></div></dialog>
+</body>
+</html>

@@ -181,7 +181,7 @@ test('featured data flow reports actual shop receipts across all three paths',as
 test('gallery, roadmap and folders agree', async()=>{
   const index = await (await fetch(url+'/catalog')).json();
   assert.deepEqual(index.catalog.filter(d=>d.slug).map(d=>d.id),[...Object.keys(choices),'12','14']);
-  for (const file of ['','browser.mjs','lab.css','AGENT-PROMPT.md']) {
+  for (const file of ['','browser.mjs','lab.css','AGENT-PROMPT.md','builder.html','builder.css','graph.mjs','builder.mjs','api/template']) {
     assert.equal((await fetch(url+'/airline/'+file)).status,200);
   }
   assert.equal((await fetch(url+'/airline/codex.mjs')).status,404);

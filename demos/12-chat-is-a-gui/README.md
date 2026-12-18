@@ -7,6 +7,29 @@ A customer types a request. The model moves through a small airline application,
 [Copy the setup prompt](AGENT-PROMPT.md) into your coding agent or open **Setup** in the lab.
 Use Node.js 20+ and a recent Codex CLI signed in with ChatGPT for live chat. No npm install is needed inside this folder. Opening the page runs locally. **Send** uses your subscription allowance for up to four Codex steps, each with the current screen, recent conversation and request. Use invented data. Keep the server on loopback, especially on a machine with an active sign-in.
 
+## Build and run your own version
+
+With the server running, choose **App builder** or visit [the standalone builder](http://127.0.0.1:8012/builder.html). From the gallery use [the same editor](http://127.0.0.1:8943/airline/builder.html). The editable example lives in this browser’s local storage per origin. Keep private data out of prompts and notes.
+
+1. Select **Request a refund**, add a button called **Dispute fee**, name it `dispute_fee`, keep **Navigate** and select **Write to support**. Drag a button’s dot to change its destination. Each button owns one transition. Deleting the button removes that transition.
+2. Select **Run app**. Ask “Open the refund for AC-1001, then open support to dispute the fee. Send nothing.” Expand each move to see the model’s input, schema, proposal and the service result. Look for a direct move from Refund to Support and zero tickets.
+3. Choose **Edit app**, remove the shortcut and run again. Choose **Reuse last message** and send it. Check **Last run** to compare. The agent may still get there through Bookings. Removing one route does not remove every route.
+4. Try **＋ Screen**. It normally adds an incoming button from the selected screen and a return to Start. Give it a title and put a fictional fact in its notes. Drag the header to reposition it. Undo restores a removed screen and its links. **Restore example** resets the draft. A run takes an independent snapshot with fresh records. Run history lasts only in this tab.
+
+**System prompt** edits the application instructions supplied through Codex CLI’s developer instructions. The host still supplies the response protocol and checks all actions. The builder supports up to 24 screens and 12 buttons per screen. Navigation, opening a booking, quoting, payment and support tickets use fixed local handlers. The host rejects disconnected screens, dead ends and transitions missing required context.
+
+### Compare the same graph through three interfaces
+
+In **System prompt → Agent view**, change only the representation. Keep the same prompt, application and customer request.
+
+| View | What Codex receives |
+|---|---|
+| Screen + named actions | The current screen, data, notes, button destinations and a typed proposal for each available action |
+| Data + named actions | The same business data and action schemas, without the screen title, notes or destination list |
+| Screen + one press action | The full screen with a single `press` proposal whose arguments select an available button and its typed fields |
+
+These are JSON proposals, not an MCP transport. In the last mode the list of permitted button arguments still changes. Compare completed tasks, unnecessary steps and recorded effects across repeated trials. Keep relevant facts available in all variants when testing navigation. A fact found only in a screen’s notes is intentionally absent from the data-only view.
+
 ## Run
 
 From this directory, run `node server.mjs` and open [the local desk](http://127.0.0.1:8012/). You can also run `npm run lab:12` from the repository root. The gallery links to the same lab under `/airline/`. It has a separate scripted comparison at `/#demo/12`.

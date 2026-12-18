@@ -3,8 +3,10 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { desk } from './desk.mjs';
+import { compile, template } from './design.mjs';
 
 const types = /** @type {Record<string,string>} */({
+  'builder.html':'text/html','builder.css':'text/css','builder.mjs':'text/javascript','graph.mjs':'text/javascript',
   'index.html':'text/html','lab.css':'text/css','browser.mjs':'text/javascript',
   'AGENT-PROMPT.md':'text/plain','README.md':'text/plain'
 });
@@ -15,7 +17,7 @@ async function read(req) {
   const chunks=[];
   for await (const chunk of req) {
     size+=chunk.length;
-    if (size>12000) throw RangeError();
+    if (size>262144) throw RangeError();
     chunks.push(chunk);
   }
   const input=JSON.parse(Buffer.concat(chunks).toString());
@@ -39,17 +41,21 @@ export function airline(model) {
     const send=(code,data)=>res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(data));
     if (!['127.0.0.1','localhost'].some(h=>host===h+':'+req.socket.localPort)) return send(403,{error:'Loopback only'});
     const path=req.url?.slice(prefix.length) || 'index.html';
+    if (req.method==='GET' && path==='api/template') return send(200,template());
     if (req.method==='GET' && Object.hasOwn(types,path)) {
       return res.writeHead(200,{'Content-Type':types[path]+'; charset=utf-8'}).end(readFileSync(new URL(path,import.meta.url)));
     }
-    if (req.method!=='POST' || !['api/start','api/turn','api/approve'].includes(path)) return send(404,{error:'Unknown route'});
+    if (req.method!=='POST' || !['api/start','api/check','api/turn','api/approve'].includes(path)) return send(404,{error:'Unknown route'});
     if (req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json') {
       return send(403,{error:'Local browser only'});
     }
     try {
       const input=await read(req);
-      if (path==='api/start') {
-        const agent=desk(model);
+      if (path==='api/start' || path==='api/check') {
+        const built=path==='api/check' || Object.hasOwn(input,'draft') ? compile(input.draft) : undefined;
+        if (built?.errors.length) return send(422,{error:built.errors[0],errors:built.errors});
+        if (path==='api/check') return send(200,{errors:[]});
+        const agent=desk(model,built && 'design' in built ? built.design : undefined);
         const state=agent.start();
         if (desks.size>=64) desks.delete(desks.keys().next().value);
         desks.set(state.id,agent);

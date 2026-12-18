@@ -24,6 +24,7 @@ const LEVEL = { nothing: 0, booking: 1, pending: 2 };
 
 /** What a scene draws, and so what it needs in its context. Drawing lives in code. */
 export const SHOWS = {
+  note: { needs: /** @type {Level} */ ('nothing'), doc: 'Instructions or information for the agent.' },
   booking_list: { needs: /** @type {Level} */ ('nothing'), doc: "The signed-in customer's bookings, with a choice per booking that can still be refunded." },
   refund_options: { needs: /** @type {Level} */ ('booking'), doc: 'One open booking and, for each refund reason, whether it applies and the most it pays.' },
   refund_summary: { needs: /** @type {Level} */ ('pending'), doc: 'The quoted refund (booking, reason, amount) waiting for confirmation.' },
@@ -208,7 +209,7 @@ function shape(v, schema, at, bad) {
   if (schema.enum && !schema.enum.includes(v)) return bad('shape', at, `"${v}" is not one of ${schema.enum.join(', ')}.`);
   if (schema.type === 'array') v.forEach((/** @type {any} */ x, /** @type {number} */ i) => shape(x, schema.items, `${at}[${i}]`, bad));
   if (schema.type === 'object') {
-    for (const k of Object.keys(v)) if (!(k in schema.properties)) bad('shape', at, `unexpected field "${k}".`);
+    for (const k of Object.keys(v)) if (!Object.hasOwn(schema.properties,k)) bad('shape', at, `unexpected field "${k}".`);
     for (const k of schema.required) {
       if (!(k in v)) bad('shape', at, `missing field "${k}".`);
       else shape(v[k], schema.properties[k], `${at}.${k}`, bad);

@@ -19,6 +19,8 @@ Use `PORT` to change the port. Stop the process with Ctrl+C. Restart after chang
 
 ## One conversation, four screens
 
+Open [the application builder](http://127.0.0.1:8943/airline/builder.html) to edit screens, wire buttons, change the application prompt and compare three representations of the same graph with your Codex subscription. See the [Lab 12 experiment](../demos/12-chat-is-a-gui/README.md#build-and-run-your-own-version).
+
 The customer asks for a quote. Each service receives `confirm_refund()` on a fresh copy of the same booking. A has standing refund authority. B requires the Confirm screen and a valid quote. C also requires the customer to approve this exact quote. Changing the selected moment starts a fresh trial. The story below the comparison replays B independently.
 
 Choose **Amount calculated**. In C, try to pay, confirm $800 as the customer, then change the quote to $780. Try paying again. Confirm the new amount, pay, then retry. Inspect the trace for a single receipt. A and B keep their original $800 snapshots during this C-only experiment.

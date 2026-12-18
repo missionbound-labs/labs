@@ -2,6 +2,7 @@
 // node --test demos/
 import { test } from 'node:test';
 import './live.test.mjs';
+import './builder.test.mjs';
 import assert from 'node:assert/strict';
 import { seed, newSession, dispatch, view, audit, quote } from './app.mjs';
 import { say, choose } from './chat.mjs';

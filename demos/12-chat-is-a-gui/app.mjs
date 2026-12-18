@@ -63,7 +63,7 @@ function alreadyRefunded(store, bookingId) {
 }
 
 /** How much context a scene's drawing needs. Mirrors SHOWS in config.mjs. */
-const NEEDS = { booking_list: 0, refund_options: 1, refund_summary: 2, message_box: 0 };
+const NEEDS = { booking_list: 0, refund_options: 1, refund_summary: 2, message_box: 0, note: 0 };
 
 /**
  * Build the app from a config that passed checkConfig().

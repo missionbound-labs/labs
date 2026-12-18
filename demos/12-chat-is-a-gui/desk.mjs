@@ -1,6 +1,6 @@
 // @ts-check
 import { randomUUID } from 'node:crypto';
-import { seed, view, dispatch, newSession, SCENES, TODAY } from './app.mjs';
+import { seed, APP, TODAY } from './app.mjs';
 import { codex, responseSchema } from './codex.mjs';
 
 /** @typedef {import('./app.mjs').Call} Call */
@@ -16,13 +16,15 @@ function parse(output) {
   if (!object(a) || typeof a.name!=='string' || !object(a.args) ||
       Object.keys(a).some(k=>!['name','args'].includes(k))) throw Error('Malformed proposal. No action taken.');
   const args={...a.args};
-  if (a.name==='choose_refund' && args.amount===null) delete args.amount;
   return {name:a.name,args};
 }
 
 /** Each tab gets an independent fictional airline and a customer-only approval channel.
- * @param {typeof codex} [propose] */
-export function desk(propose=codex) {
+ * @param {typeof codex} [propose]
+ * @param {{app:typeof APP,prompt?:string,notes?:Record<string,string>,projection?:string}} [design] */
+export function desk(propose=codex,design={app:APP}) {
+  const {view,dispatch,newSession,SCENES}=design.app;
+  const {projection='scene'}=design;
   const store=seed(), session=newSession(), id=randomUUID(), customerKey=randomUUID();
   /** @type {Quote|null} */
   let quote=null;
@@ -45,13 +47,23 @@ export function desk(propose=codex) {
       if (effect==='choose_refund' || effect==='open_booking') return v.choices.some(c=>c.call.name===name);
       return true;
     });
-    return {...v,actions:names,effects:Object.fromEntries(names.map(n=>[n,v.effects[n]])),
+    const extra=design.notes ? {notes:design.notes[v.scene],buttons:names.map(name=>{
+      const a=SCENES[v.scene].actions[name];
+      return {name,label:a.label,target:SCENES[a.to].title};
+    })} : {};
+    return {...v,...extra,actions:names,effects:Object.fromEntries(names.map(n=>[n,v.effects[n]])),
       choices:v.choices.filter(c=>names.includes(c.call.name)),
       data:{...v.data,today:TODAY,approved:consent()}};
   }
+  /** @param {ReturnType<typeof screen>} v */
+  function project(v) {
+    if(projection!=='actions')return v;
+    return {data:v.data,actions:v.actions};
+  }
   function snapshot() {
     const current=screen();
-    return {id,revision,screen:current,quote,approved:consent(),schema:responseSchema(current),
+    return {id,revision,screen:current,quote,approved:consent(),schema:responseSchema(current,SCENES,projection),
+      ...(design.notes?{projection,modelScreen:project(current)}:{}),
       refunds:structuredClone(store.refunds),tickets:structuredClone(store.tickets),more:remaining>0};
   }
   /** @param {Call} action */
@@ -60,6 +72,7 @@ export function desk(propose=codex) {
       return {ok:false,code:'not_offered',reason:'This action is unavailable on the current screen.'};
     }
     const effect=SCENES[session.scene].actions[action.name].effect;
+    if (effect==='choose_refund' && action.args?.amount===null) delete action.args.amount;
     if (effect==='pay' && !consent()) return {ok:false,code:'approval_required',reason:'Customer approval is required.'};
     const result=dispatch(store,session,action);
     if (result.ok) {
@@ -99,19 +112,25 @@ export function desk(propose=codex) {
       const before=screen();
       busy=true;
       try {
-        const output=await propose({screen:before,history:history.slice(-8),
+        const output=await propose({screen:project(before),history:history.slice(-8),
+          schema:responseSchema(before,SCENES,projection),prompt:design.prompt,
           text:follow?'Continue the same request if still needed. Original message: '+text:text});
-        const action=parse(output);
+        let action=parse(output);
+        if(projection==='press' && action){
+          const {button,...args}=action.args ?? {};
+          if(action.name!=='press' || typeof button!=='string')throw Error('Malformed proposal. Expected a button.');
+          action={name:button,args};
+        }
         const result=action?apply(action):null;
         revision++;
         const left=follow?remaining-1:3;
         // Stop at every decision, refusal, payment, ticket or quote. No automatic payment.
         remaining=result?.ok && !quote && !('event' in result && result.event) && output.continue ? left : 0;
         instruction=text;
-        const step={text:follow?null:text,reply:output.reply,action,result,
+        const step={text:follow?null:text,reply:output.reply,action,result,proposal:output.action,
           from:before.scene,to:session.scene,offered:before.actions};
         history.push({customer:step.text,reply:step.reply,move:action?.name,ok:result?.ok,
-          from:step.from,to:step.to,feedback:result && !result.ok?result.reason:undefined});
+          ...(projection==='actions'?{}:{from:step.from,to:step.to}),feedback:result && !result.ok?result.reason:undefined});
         if (history.length>8) history.shift();
         return {...snapshot(),step};
       } finally { busy=false; }

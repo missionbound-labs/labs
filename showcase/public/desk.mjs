@@ -87,6 +87,7 @@ export function mountDesk(root,signal,post) {
     <div class="consent"></div>
     <div class="inspect-run"><button class="primary" data-show>Follow the agent in B ↓</button>
       <a class="primary" href="/airline/">Open live lab · C →</a>
+      <a href="/airline/builder.html">Build your own ↗</a>
       <details><summary>Compare call traces</summary><pre></pre></details></div>
   </section>
   <section class="desk-tour" tabindex="-1">
