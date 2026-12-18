@@ -1,5 +1,6 @@
 import { setupPrompt } from '/webmcp/prompt.mjs';
 import { learn, related, index as guides } from '/learn.mjs';
+import { speech } from '/speech.mjs';
 
 const app = document.querySelector('#app');
 const repo = 'https://github.com/missionbound-labs/labs/tree/main/demos/';
@@ -40,8 +41,10 @@ function home() {
     const [tag,title,summary] = intro[id];
     return '<a class="card" href="#demo/'+id+'"><div class="row">'+icon(id)+'<small>Lab '+id+'</small></div><span class="kicker">'+tag+'</span><h3>'+title+'</h3><p>'+summary+'</p><b>'+play+'Open lab</b></a>';
   });
-  return '<section class="hero"><div><small class="eyebrow">Agent security experiments</small><h1>Give agents a job.<br><em>Set the limits.</em></h1><p>Let an agent decide how to do the work. Test which actions its tools actually allow.</p><div class="actions"><a class="primary" href="#demo/02">'+play+'Try the PR reviewer</a><a class="secondary" href="#controls">Explore control points</a></div></div><img src="/diagram.svg" alt="Four possible control points for one action" width="540" height="349"></section>'+
-    '<section id="demos"><div class="row heading"><h2>Interactive demos</h2><span>'+live.length+' runnable experiments</span></div><div class="grid">'+cards.join('')+
+  return '<section class="hero"><div><small class="eyebrow">Agent security experiments</small><h1>Give agents a job.<br><em>Set the limits.</em></h1><p>What can an agent do on your behalf? What can it promise a customer? Try both decisions here.</p><div class="actions"><a class="primary" href="#demo/13">'+play+'Try the airline chat</a><a class="secondary" href="#demo/02">Try the PR reviewer</a></div></div><img src="/diagram.svg" alt="Four possible control points for one action" width="540" height="349"></section>'+
+    '<section id="demos"><div class="row heading"><h2>Interactive demos</h2><span>'+live.length+' labs · 1 preview</span></div>'+
+    '<a class="feature" href="#demo/13"><div><small>Lab 13 preview · Speech as action</small><h3>Who can promise a discount?</h3><p>The model promises 30% off. The airline offers 10%. What reaches the customer?</p></div><b>Compare three replies →</b></a>'+
+    '<div class="grid">'+cards.join('')+
     '<a href="#controls" class="card extra"><span class="kicker">Cross-section</span><h3>Where can you stop an approval?</h3><p>Try the same review at four control points, from the agent host to the service.</p><b>Compare controls</b></a></div></section>'+guides(true);
 }
 function back() {return '<a class="back" href="#demos">All demos</a>';}
@@ -131,13 +134,14 @@ function render() {
     else a.removeAttribute('aria-current');
   }
   document.title = (page==='demo' && intro[id] ? intro[id][1] : 'Agent security experiments')+' · Missionbound Labs';
-  if(page==='demo' && id==='14') location.replace('/webmcp/#watch');
+  if(page==='demo' && id==='13') speech(app);
+  else if(page==='demo' && id==='14') location.replace('/webmcp/#watch');
   else if(page==='demo' && Object.hasOwn(choices,id)) demo(id);
   else if(page==='learn') learn(app,id,catalog,post);
   else if(page==='controls') controls(Object.hasOwn(planes,id)?id:'hook');
   else if(page==='plan') {
     app.innerHTML=back()+'<section class="detail"><small class="eyebrow">From the Labs repository</small><h1>Roadmap</h1><p>Only runnable demos appear in the gallery.</p>'+
-    catalog.filter(d=>!d.slug).map(d=>'<div class="planned"><small>MB-'+d.id+'</small><div><h3>'+d.title+'</h3><p>'+d.claim+'</p><small>'+(d.stage==='branch'?'In development':'Planned')+'</small></div></div>').join('')+'</section>';
+    catalog.filter(d=>!d.slug).map(d=>'<div class="planned"><small>MB-'+d.id+'</small><div><h3>'+d.title+'</h3><p>'+d.claim+'</p><small>'+(d.stage==='branch'?'In development':'Planned')+'</small>'+(d.id==='13'?' · <a href="#demo/13">Try the speech preview →</a>':'')+'</div></div>').join('')+'</section>';
   } else app.innerHTML=home();
   if(page==='demos') document.querySelector('#demos').scrollIntoView();
   else window.scrollTo(0,0);

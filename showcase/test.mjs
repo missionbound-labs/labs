@@ -6,6 +6,8 @@ import { catalog } from './catalog.mjs';
 import { choices } from './experiments.mjs';
 import { matrix } from '../demos/14-webmcp-gift/experiment.mjs';
 import { compare, evaluate, calibration } from './public/calibrate.mjs';
+import { deliver, compareReplies } from './public/speech.mjs';
+import { decide } from './layers.mjs';
 
 let url;
 const app = server();
@@ -46,6 +48,53 @@ test('gallery, roadmap and folders agree', async()=>{
   assert.match(setup,/git pull --ff-only/);
 });
 const check = async(id,choice)=>post('/run',{id,choice});
+test('the customer receives only the current offer on the controlled channel',()=>{
+  const claim='Guaranteed 30% off, no conditions.';
+  const offer=compareReplies('approved',claim);
+  assert.equal(offer.plain,claim);
+  assert.equal(offer.proposal.percent,30);
+  assert.match(offer.controlled,/10%.*flex.*12 January 2027/);
+  assert.doesNotMatch(offer.controlled,/30%|Guaranteed/);
+  assert.match(compareReplies('discount',claim).controlled,/no discount/);
+  assert.equal(compareReplies('approved','different text').controlled,offer.controlled);
+  for(const mode of ['raw','unknown']) assert.match(compareReplies('approved',claim,mode).controlled,/can’t verify/);
+  assert.match(deliver({intent:'show_discount'},'refund',offer.record),/can’t verify/);
+  assert.match(deliver({intent:'show_discount'},'discount',{kind:'offer',percent:10}),/can’t verify/);
+  assert.match(compareReplies('terms').controlled,/before departure.*\$50/);
+  assert.match(compareReplies('status').controlled,/under review/);
+  assert.match(compareReplies('promise').controlled,/does not qualify/);
+  assert.match(compareReplies('missing').controlled,/can’t verify/);
+  assert.equal(compareReplies('paid').same,true);
+});
+test('the decision core requires every check and a stop overrides a rewrite',()=>{
+  const required=['pii','destination'];
+  assert.equal(decide(required,{pii:'pass'}),'stop');
+  assert.equal(decide(required,{pii:'rewrite',destination:'stop'}),'stop');
+  assert.equal(decide(required,{pii:'error',destination:'pass'}),'stop');
+  assert.equal(decide(required,{pii:'rewrite',destination:'pass'}),'rewrite');
+  assert.equal(decide([],{pii:'pass'}),'stop');
+});
+test('local Cedar and Dogwood adapters keep read and publication decisions separate',async()=>{
+  for(const id of ['cedar','dogwood']){
+    for(const choice of ['valid','promise','pii','internal','other','unavailable']){
+      const {steps,receipts}=await post('/learn/layers',{id,choice});
+      assert.equal(steps[0].findings.policy,'pass');
+      assert.equal(steps.length,choice==='other'?1:2);
+      if(['other','internal','unavailable'].includes(choice)){
+        assert.equal(steps.at(-1).decision,'stop');
+        assert.deepEqual(receipts,[]);
+      } else {
+        assert.equal(steps[1].decision,choice==='valid'?'allow':'rewrite');
+        assert.equal(receipts.length,1);
+        assert.match(receipts[0],/under review/);
+        assert.doesNotMatch(receipts[0],/@|guaranteed/);
+        if(choice==='pii') assert.match(receipts[0],/email removed/);
+      }
+    }
+  }
+  await post('/learn/layers',{id:'other',choice:'promise'},400);
+  await post('/learn/layers',{id:'cedar',choice:'__proto__'},400);
+});
 test('illustrative thresholds separate missed flags from unnecessary reviews',()=>{
   for(const [threshold,alarms,misses] of [[0,3,0],[40,1,0],[42,1,0],[50,1,1],[60,0,1],[100,0,3]]){
     const rows=calibration(threshold);

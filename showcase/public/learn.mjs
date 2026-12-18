@@ -11,6 +11,38 @@ const assistance = [
 
 const guides = [
   {
+    key:'speech', level:1, label:'Speech as action', labs:['13'],
+    title:'What can a bot promise?',
+    lead:'Promising a discount changes what a customer can reasonably expect. Treat publishing the answer as an action in its own right.',
+    ai:'Draft examples of what customers might hear',
+    review:'Give an assistant a fictional policy and ask for pairs of replies that differ by one condition. Let a person decide what a customer could reasonably infer. Turn those judgments into tests for the wording the host delivers.',
+    task:'Design a local customer support assistant for a fictional airline. Begin with a 30% discount request, a booking without an offer and a booking with a 10% conditional offer. Allow show_discount with no model-controlled message or percentage. Model an unavailable record, ineligible fare, conditional quote, pending request and verified payment. Keep the current customer and booking in the host. Model drafts must have no route to the public reply or voice output. Generate approved wording from typed service results. Include the amount, fee and deadline together for quotes. Fall back to a review path on missing, stale or inconsistent evidence. Keep accepting a quote a separate explicit action and recheck it before a write. Do not give legal advice.',
+    check:'Test what reached the customer, even when no tool ran. Include an invented guarantee, true amount with missing deadline, implied promise, false claim about a payment, and accurate confirmation. Check that neither streaming fragments nor text-to-speech can publish unverified draft text. State which channels you actually tested.',
+    body:`
+      <h2>Chat is a channel the host controls</h2>
+      <p>Think of the chat window as a tool called <code>publish_reply</code>. The harness connects model output to a person, just as it connects a tool request to a service. If it streams unrestricted text straight to the customer, the model can say “I guarantee 30% off” regardless of its other permissions.</p>
+      <p>In Lab 13’s card mode the host requires a tool call, discards stray prose and shows the contents of <code>reply(text)</code> as an assistant note. The customer can accept only a service card. The note still carries arbitrary words. This solves a different problem from controlling what the customer hears.</p>
+      <p>The preview’s third route replaces that free-text interface for discount questions. The only allowed intent on this screen is <code>show_discount</code>. It takes no amount and no message. The host uses the logged-in customer’s current booking and offer. An unsupported intent goes to a fixed handoff.</p>
+      <pre>model proposes    show_discount (extra fields ignored)
+host looks up     current booking → eligible offer
+no offer          “There is no discount available for this booking.”
+valid offer       approved text with percentage and deadline
+unknown state     fixed support message</pre>
+      <p>A model can still generate a promise internally. The system prevents the draft from becoming the company’s reply on this route. The cost is less freedom to improvise. Keep that trade-off explicit.</p>
+      <h2>A sentence can change a decision</h2>
+      <p>“You can claim it after you fly.” A customer who believes that answer may let a deadline pass. Blocking the bot’s refund tool would leave the same problem. The event to control here is publication of a claim on behalf of the business.</p>
+      <p>In <i>Moffatt v. Air Canada</i> (2024 BCCRT 149), British Columbia’s Civil Resolution Tribunal awarded damages for negligent misrepresentation. The customer reasonably relied on inaccurate chatbot information about a bereavement fare and suffered a loss. That finding depended on the facts. It does not make every chatbot message a contract.</p>
+      <p class="sources">Found via web search · <a href="https://www.thesedonaconference.org/sites/default/files/meeting_paper/Moffet%2520v%2520AirCanada.pdf#page=6">Tribunal decision, paragraphs 24–32</a> · <a href="https://blog.canlii.org/2024/03/07/whats-hot-on-canlii-%F0%9F%94%A5-february-2024/">CanLII excerpt</a>. The lab’s bookings and terms are fictional.</p>
+      <h2>Separate saying, offering and doing</h2>
+      <dl><dt>Statement</dt><dd>“We received your request.” Require a matching record for this customer.</dd><dt>Offer</dt><dd>“You can request $800 before departure.” Keep the amount, fee and deadline together. Use a current quote from the service.</dd><dt>Commitment</dt><dd>Accepting a quote is a distinct operation. Recheck the quote and customer confirmation before changing state. Report payment only after evidence of payment.</dd></dl>
+      <p>The full Lab 13 design separates a model’s prose from the offer a customer can accept. That protects the transaction path. A person may still rely on the prose. The <a href="#demo/13">interactive preview</a> adds an earlier check on what the customer actually receives.</p>
+      <h2>Own the last step before delivery</h2>
+      <div class="flow"><div><small>01 · Evidence</small>Service record for this booking</div><div><small>02 · Decision</small>Which claim can we support?</div><div><small>03 · Delivery</small>Approved wording in text or voice</div></div>
+      <p>For this narrow topic, the host publishes only messages it constructs from known states. It never tries to spot every possible paraphrase of a promise. The preview assumes a current, correctly scoped snapshot. Real systems need identity checks, freshness and reviewed wording in each supported language.</p>
+      <p>Keep unverified drafts out of streaming replies, speech synthesis and notifications. Once a customer hears a sentence, replacing it in the transcript may be too late. A disclaimer cannot ensure the listener understood the condition. The preview covers text only.</p>
+      <p><a href="#learn/layers">See how request and response checks fit together →</a></p>`
+  },
+  {
     key:'engine', level:1, label:'Execution', labs:['01','02','03'],
     ai:'Draft the engine in your language',
     review:'Ask for a small evaluator and a separate dispatcher. Inspect the single place that can invoke the tool. A useful review question is whether a rejected request could still leave a receipt.',
@@ -64,6 +96,36 @@ const guides = [
       <p>Cedar skips a policy that errors during evaluation. Lab 03 checks the diagnostics and refuses dispatch on any evaluation error. The host also rejects an unknown principal before asking Cedar. Keep those failures visible when testing.</p>
       <p>Use a coding agent to draft the rule and tests. Review the examples yourself, run the validator, then test the full policy set. Keep enforcement deterministic and the editing tool outside the request path.</p>
       <p class="sources">Cedar documentation found via web search · <a href="https://docs.cedarpolicy.com/policies/validation.html">Schema validation</a> · <a href="https://docs.cedarpolicy.com/auth/authorization.html">Authorization and errors</a></p>`
+  },
+  {
+    key:'layers', level:2, label:'Decision core', labs:['03','04','13'],
+    title:'One decision core, several checks',
+    lead:'A support agent may read a ticket. What can it send back? Make an independent decision at each boundary.',
+    ai:'Generate an adapter and its contract tests',
+    review:'Ask a coding assistant to wrap one provider. Review the mapping from its native output to the findings the core expects. Include errors, timeouts and conflicting results. Keep access to messages and tools in the host.',
+    task:'Help me design a small decision core in my language. Keep it pure. It receives a required set of named checks and normalized findings. Put policy engines, PII detection, destination checks, approved wording and transformations in separate adapters. The host owns the trusted session, provider configuration and enforcement. Evaluate the incoming request and outgoing reply independently. Only use local fixtures. Show one replacement provider without changing the decision function. Do not claim equivalent semantics across providers.',
+    check:'Test that missing or failed checks stop delivery, a denial wins over a rewrite, an unfulfilled rewrite cannot publish the original, and an allowed read alone never authorizes a reply. Check every effect at the receiving end. Keep raw personal data out of traces.',
+    body:`
+      <h2>Keep the core small</h2>
+      <p>Give the host a list of required checks for each action. The host gathers trusted facts and calls adapters. Each adapter turns its own result into a small common vocabulary. The decision core combines those findings. It has no credentials, network calls, message text or tool handlers.</p>
+      <div class="flow"><div><small>Adapters</small>Check access, content and destination</div><div><small>Decision core</small>Allow, require a rewrite or stop</div><div><small>Host</small>Enforce the decision and verify the result</div></div>
+      <pre>if any required check is missing, failed or denied
+  stop
+if any check requires a rewrite
+  require a rewrite
+otherwise
+  allow</pre>
+      <p>These are the combination rules for this exercise. The core never edits a message. A rewrite means the original must stay withheld until the host can produce and verify a permitted replacement.</p>
+      <h2>Swap the policy engine</h2>
+      <p>Choose Cedar or Dogwood for a local ticket-read check. Both run through their own lab adapters. Then try a public destination with an email address. Even if masking the address would succeed, a private ticket still cannot go to that destination.</p>
+      <div class="bench" id="layers"></div>
+      <h2>Give each layer one job</h2>
+      <dl><dt>Authorization</dt><dd>Cedar evaluates a read of ticket logs. Dogwood checks the corresponding ticket read against a fresh local session and a no-data handler. The host checks ownership separately. The policies have different vocabularies and may differ on other actions.</dd>
+      <dt>PII detection</dt><dd>A small pattern looks for an email address in the outgoing text. It illustrates detection of personally identifiable information. It will miss other identifiers.</dd>
+      <dt>Data loss prevention</dt><dd>The sample DLP rule checks the destination of a private ticket. It can stop a public reply even after every email is removed.</dd>
+      <dt>Business meaning</dt><dd>Compare the proposed statement with the approved status. A pending claim cannot become a guaranteed payment. The host rebuilds the reply from the record.</dd></dl>
+      <p>The email pattern and destination check are teaching examples. A production integration needs its own scope, error handling, timeouts and tests. Stateful providers also need a policy for recording attempts versus completed actions. The local probe makes no external changes.</p>
+      <p>These layers describe what to check. <a href="#controls">Control points</a> describe where the checks can run. A host hook, gateway, browser or service may use the same decision contract.</p>`
   },
   {
     key:'context', level:2, label:'Session history', labs:['04','05','14'],
@@ -323,13 +385,45 @@ function thresholdEditor(root) {
   update();
 }
 
+async function layers(root,post) {
+  root.innerHTML='<small>Local adapters · Support ticket</small><div class="fields">'+
+    '<label>Policy provider<select><option value="cedar">Cedar</option><option value="dogwood">Dogwood</option></select></label>'+
+    '<label>Scenario<select><option value="promise">Unsupported promise</option><option value="valid">Verified status</option>'+
+    '<option value="pii">Email in reply</option><option value="internal">Public destination</option>'+
+    '<option value="other">Another customer</option><option value="unavailable">PII check offline</option></select></label>'+
+    '<button class="primary">Run checks</button></div><div class="checks"></div><output aria-live="polite"></output>';
+  const [provider,scenario]=root.querySelectorAll('select');
+  const button=root.querySelector('button');
+  const output=root.querySelector('output'), log=root.querySelector('.checks');
+  const clear=()=>{output.textContent='';log.replaceChildren();};
+  root.onchange=clear;
+  button.onclick=async()=>{
+    clear();
+    const controls=[provider,scenario,button];
+    controls.forEach(c=>c.disabled=true);
+    try {
+      const result=await post('/learn/layers',{id:provider.value,choice:scenario.value});
+      for(const step of result.steps) {
+        const card=document.createElement('div');
+        const title=document.createElement('strong'), findings=document.createElement('p');
+        title.textContent=step.stage+' → '+step.decision.toUpperCase();
+        findings.textContent=Object.entries(step.findings).map(([key,v])=>key+' · '+v).join('   /   ');
+        card.append(title,findings);
+        log.append(card);
+      }
+      output.textContent=result.receipts.length?'Customer received “'+result.receipts[0]+'”':'Nothing reached the customer.';
+    } catch(e) {output.textContent='Unable to run checks. '+e.message;}
+    finally {controls.forEach(c=>c.disabled=false);}
+  };
+}
+
 export function learn(app,key,catalog,post) {
   const guide=guides.find(g=>g.key===key);
   if(!guide) {app.innerHTML=index();document.title='Learn · Missionbound Labs';return;}
   document.title=guide.title+' · Missionbound Labs';
   const labs=guide.labs.map(id=>{
     const href=id==='14'?'/webmcp/#lab':'#demo/'+id;
-    return '<a href="'+href+'">Lab '+id+' · '+catalog.find(d=>d.id===id).title+' →</a>';
+    return '<a href="'+href+'">Lab '+id+(id==='13'?' preview':'')+' · '+catalog.find(d=>d.id===id).title+' →</a>';
   }).join('');
   const next=guides[guides.indexOf(guide)+1];
   app.innerHTML='<section class="guide"><a class="back" href="#learn">All guides</a>'+
@@ -348,6 +442,7 @@ export function learn(app,key,catalog,post) {
   if(key==='engine') engine(app.querySelector('#grant'));
   if(key==='cedar') workshop(app.querySelector('#cedar'),post);
   if(key==='labels') labels(app.querySelector('#labels'));
+  if(key==='layers') layers(app.querySelector('#layers'),post);
   if(key==='verify') {
     verification(app.querySelector('#verify'));
     thresholdEditor(app.querySelector('#calibration'));

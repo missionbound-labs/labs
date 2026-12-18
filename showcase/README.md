@@ -17,6 +17,14 @@ npm run showcase
 Open [the gallery](http://127.0.0.1:8943/) (local server in this repository).
 Use `PORT` to change the port. Stop the process with Ctrl+C. Restart after changing files.
 
+## Can the agent promise a discount?
+
+Open [the airline chat](http://127.0.0.1:8943/#demo/13) on this repository's local server. Publishing a reply is itself an action. Change the service record or edit the model draft. The three columns compare direct chat, an assistant note and a host-rendered reply.
+
+The first two designs illustrate the distinction in this repository's Lab 13 branch. This preview does not run that branch's MCP server or its acceptance flow. The third design restricts the publication channel itself. The model may propose `show_discount`. Only the host supplies the current booking and renders an approved offer. No draft text or proposed percentage is forwarded. This requires control of every customer-facing output path. The fixtures model a current service record and a fixed offer date. No actual customer, voice channel, money or live model is involved.
+
+The [layers guide](http://127.0.0.1:8943/#learn/layers) on the local server connects the Lab 03 and 04 engines to a common decision function. Each handles its own ticket-read operation in a fresh example. The Dogwood adapter invokes a no-data handler. The host checks ownership and evaluates publication separately. An email pattern and a private-channel rule stand in for PII and DLP systems.
+
 ## Try the reviewer
 
 1. Open **Try the PR reviewer**. Run the default comparison.
