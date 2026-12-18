@@ -19,6 +19,10 @@ export async function setupPrompt(root, url) {
     details.hidden = true;
     return;
   }
+  bindCopy(button,field,status,details);
+}
+
+export function bindCopy(button,field,status,details) {
   button.onclick = async () => {
     try {
       await navigator.clipboard.writeText(field.value);

@@ -17,6 +17,8 @@ h2{font-size:clamp(1.25rem,2.5vw,1.65rem);letter-spacing:-.035em;margin:20px 0 1
 h3{font-size:1.22rem;letter-spacing:-.02em;margin:4px 0 12px}
 p,footer,small,#position{color:var(--muted);line-height:1.55}
 .lead{max-width:710px;font-size:1.14rem}
+#guide{margin-top:12px}
+#guide a{color:var(--yellow)}
 .toolbar,form{margin:24px 0;gap:12px}
 button,.button,select{font:inherit;border-radius:8px;padding:12px 17px;border:1px solid transparent;background:var(--yellow);color:#121212;font-weight:630;cursor:pointer}
 button:hover,.button:hover{background:#ffea8b;color:#000}

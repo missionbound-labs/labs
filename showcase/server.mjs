@@ -4,8 +4,13 @@ import { pathToFileURL } from 'node:url';
 import { catalog } from './catalog.mjs';
 import { choices, run, review } from './experiments.mjs';
 import { serveLab } from '../demos/14-webmcp-gift/lab.mjs';
+import { checkDraft, starter } from './cedar-workshop.mjs';
 
-const types = {'index.html':'text/html','ui.js':'text/javascript','style.css':'text/css','geist.woff2':'font/woff2','geist-license.txt':'text/plain','diagram.svg':'image/svg+xml'};
+const types = {
+  'index.html':'text/html','ui.js':'text/javascript','learn.mjs':'text/javascript',
+  'calibrate.mjs':'text/javascript','style.css':'text/css','geist.woff2':'font/woff2',
+  'geist-license.txt':'text/plain','diagram.svg':'image/svg+xml'
+};
 const files = new Map(Object.entries(types).map(([file,type])=>[
   file==='index.html'?'/':'/'+file, [type,readFileSync(new URL('./public/'+file,import.meta.url))]
 ]));
@@ -15,12 +20,12 @@ for (const {id,slug} of catalog) {
     readFileSync(new URL('../demos/'+slug+'/AGENT-PROMPT.md',import.meta.url))]);
 }
 
-async function readInput(req) {
+async function readInput(req, limit=2048) {
   const chunks = [];
   let total = 0;
   for await (const buf of req) {
     total += buf.length;
-    if (total > 2048) throw RangeError();
+    if (total > limit) throw RangeError();
     chunks.push(buf);
   }
   const input = JSON.parse(Buffer.concat(chunks).toString());
@@ -52,11 +57,16 @@ export function server() {
     }
     if (req.url.startsWith('/webmcp/')) return serveLab(req,res,'/webmcp/');
     if (req.method==='GET' && req.url==='/catalog') return send(200,{catalog,choices});
-    if (req.method!=='POST' || !['/run','/hook','/edge/reviews','/gateway'].includes(req.url)) return send(404,{error:'Unknown route'});
+    if (req.method==='GET' && req.url==='/learn/cedar') return send(200,starter);
+    if (req.method!=='POST' || !['/run','/hook','/edge/reviews','/gateway','/learn/cedar'].includes(req.url)) return send(404,{error:'Unknown route'});
     if (req.headers['content-type']!=='application/json' || (req.headers.origin && req.headers.origin!=='http://'+host)) return send(403,{error:'Same origin JSON only'});
     if (busy>=4) return send(429,{error:'All runners are busy. Try again.'});
     busy++;
     try {
+      if (req.url==='/learn/cedar') {
+        const {rule} = await readInput(req, 8192);
+        return send(200, await checkDraft(rule));
+      }
       const {id,choice,body} = await readInput(req);
       if (req.url==='/run') return send(200,await run(id,choice,body));
       if (!['APPROVE','REQUEST_CHANGES'].includes(choice)) throw RangeError();

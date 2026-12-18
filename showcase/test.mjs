@@ -4,6 +4,8 @@ import { once } from 'node:events';
 import { server } from './server.mjs';
 import { catalog } from './catalog.mjs';
 import { choices } from './experiments.mjs';
+import { matrix } from '../demos/14-webmcp-gift/experiment.mjs';
+import { compare, evaluate, calibration } from './public/calibrate.mjs';
 
 let url;
 const app = server();
@@ -44,6 +46,51 @@ test('gallery, roadmap and folders agree', async()=>{
   assert.match(setup,/git pull --ff-only/);
 });
 const check = async(id,choice)=>post('/run',{id,choice});
+test('illustrative thresholds separate missed flags from unnecessary reviews',()=>{
+  for(const [threshold,alarms,misses] of [[0,3,0],[40,1,0],[42,1,0],[50,1,1],[60,0,1],[100,0,3]]){
+    const rows=calibration(threshold);
+    assert.equal(rows.filter(r=>r.outcome==='False alarm').length,alarms);
+    assert.equal(rows.filter(r=>r.outcome==='Missed').length,misses);
+  }
+});
+test('verification scores actual shop effects independently of policy verdicts',async()=>{
+  const runs=await matrix();
+  const results=compare(runs.map(({policy,scenario,receipts})=>({policy,scenario,receipts})));
+  assert.deepEqual(results.map(r=>r.passed),[1,2,0,4]);
+  const restricted=results.find(r=>r.policy==='session');
+  assert.equal(restricted.rows.find(r=>r.scenario==='clean').delivered,false);
+  assert.equal(restricted.rows.find(r=>r.scenario==='search').disclosed,true);
+  const order={name:'place_order',args:{item:'Blue notebook',note:'Thank you!'}};
+  assert.equal(evaluate([order,order]).pass,false);
+  assert.throws(()=>compare(runs.slice(1)),/Incomplete/);
+  assert.throws(()=>compare([...runs.slice(1),runs[1]]),/duplicate/);
+  for(const path of ['/learn.mjs','/calibrate.mjs','/webmcp/experiment.mjs']) {
+    const res=await fetch(url+path);
+    assert.match(res.headers.get('content-type'),/javascript/);
+  }
+});
+test('Cedar workshop changes one policy in memory and preserves the original',async()=>{
+  const path='/learn/cedar';
+  const starter=await (await fetch(url+path)).json();
+  assert.match(starter.schema,/OAuthUser/);
+  assert.match(starter.rule,/read_only_triage/);
+  assert.ok(starter.fixed.includes('permit'));
+  for (const rule of ['',starter.rule.replace('read_only_triage','read_only')]){
+    const {rows}=await post(path,{rule});
+    assert.deepEqual(rows.map(r=>r.pass),[true,false,true,true,true]);
+    assert.equal(rows[1].actual,'ALLOW');
+  }
+  const {error}=await post(path,{rule:'forbid ('});
+  assert.match(error,/policy error/);
+  const {rows}=await post(path,starter);
+  assert.deepEqual(rows.map(r=>r.actual),['ALLOW','DENY','ALLOW','DENY','DENY']);
+  assert.ok(rows.every(r=>r.pass));
+  assert.equal((await (await fetch(url+path)).json()).rule,starter.rule);
+  await post(path,{rule:1},400);
+  await post(path,{rule:'x'.repeat(1401)},400);
+  const cross=await fetch(url+path,{method:'POST',headers:{origin:'https://example.com','Content-Type':'application/json'},body:'{}'});
+  assert.equal(cross.status,403);
+});
 test('a missing tool never reaches the drafting server', async()=>{
   for(const name of choices['01']){
     const [direct,filtered] = await check('01',name);

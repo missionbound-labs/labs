@@ -6,7 +6,10 @@ import { setupPrompt } from './prompt.mjs';
 const $ = id => document.getElementById(id);
 const mode = location.hash === '#watch' ? 'watch' : 'lab';
 const hosted = location.pathname.startsWith('/webmcp/');
-if (hosted) $('home').href = '/#demos';
+if (hosted) {
+  $('home').href = '/#demos';
+  $('guide').hidden = false;
+}
 window.addEventListener('hashchange',()=>location.reload());
 document.querySelector('nav a[href="#'+mode+'"]').setAttribute('aria-current','page');
 $(mode+'-panel').hidden = false;

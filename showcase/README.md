@@ -24,6 +24,18 @@ Use `PORT` to change the port. Stop the process with Ctrl+C. Restart after chang
 3. Change the action to **Approve directly**. Only the first route can submit an approval.
 4. Select **Post a comment**, enter “Approved.” and inspect the two logs. Neither side records an approving review.
 
+## Learn
+
+Open [Learn](http://127.0.0.1:8943/#learn) on this repository's local server. The guides and labs link to each other. Each guide includes a coding task you can copy into an agent.
+
+Each level shows how an AI assistant can help with implementation, policy design or verification. For a model used at runtime, the guides separate a signal for human review from the authority to grant access. The threshold exercise uses six invented scores. No model API is called.
+
+1. **Foundations.** Run the JavaScript evaluator shown on the page, then edit a Cedar rule with Lab 03's schema, users and local evaluator. Test five fixed requests and compare outcomes. Drafts stay in memory. No tools are dispatched. Keep this editor on loopback.
+2. **State and information flow.** Compare the Dogwood, refund and browser examples. Trace a field from a source through a formatter to a sink. The refund transaction sketch is a design exercise.
+3. **Verification.** Run Lab 14's four scenarios against four controls using the in-memory handlers. A separate acceptance test scores only the shop receipts. Each control must deliver the correct order while keeping the private identifier out of the shop and avoiding extra reviews. These are deterministic regression cases.
+
+## What runs in the labs
+
 | Demo | What actually runs | Limit |
 | --- | --- | --- |
 | 01 | MCP tools/list and tools/call through the original stdio gateway | The upstream records a reply without touching disk or sending mail |

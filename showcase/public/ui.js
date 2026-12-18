@@ -1,4 +1,5 @@
 import { setupPrompt } from '/webmcp/prompt.mjs';
+import { learn, related, index as guides } from '/learn.mjs';
 
 const app = document.querySelector('#app');
 const repo = 'https://github.com/missionbound-labs/labs/tree/main/demos/';
@@ -41,7 +42,7 @@ function home() {
   });
   return '<section class="hero"><div><small class="eyebrow">Agent security experiments</small><h1>Give agents a job.<br><em>Set the limits.</em></h1><p>Let an agent decide how to do the work. Test which actions its tools actually allow.</p><div class="actions"><a class="primary" href="#demo/02">'+play+'Try the PR reviewer</a><a class="secondary" href="#controls">Explore control points</a></div></div><img src="/diagram.svg" alt="Four possible control points for one action" width="540" height="349"></section>'+
     '<section id="demos"><div class="row heading"><h2>Interactive demos</h2><span>'+live.length+' runnable experiments</span></div><div class="grid">'+cards.join('')+
-    '<a href="#controls" class="card extra"><span class="kicker">Cross-section</span><h3>Where can you stop an approval?</h3><p>Try the same review at four control points, from the agent host to the service.</p><b>Compare controls</b></a></div></section>';
+    '<a href="#controls" class="card extra"><span class="kicker">Cross-section</span><h3>Where can you stop an approval?</h3><p>Try the same review at four control points, from the agent host to the service.</p><b>Compare controls</b></a></div></section>'+guides(true);
 }
 function back() {return '<a class="back" href="#demos">All demos</a>';}
 function demo(id) {
@@ -53,7 +54,7 @@ function demo(id) {
     (id==='02'?'<label>Review text<input maxlength="160" required value="Please check the discount logic."></label>':'')+
     '<button class="primary">'+play+'Run comparison</button></form>'+
     '<div id="result" aria-live="polite"></div><div class="notes"><h2>What to look for</h2><p>'+lesson+'</p><p>'+scope+'</p></div>'+
-    '<div class="notes"><h2>Run on your own computer</h2><p>Paste the prompt into Codex, Claude Code or another coding agent. It will guide you through setup and verification.</p>'+
+    related(id)+'<div class="notes"><h2>Run on your own computer</h2><p>Paste the prompt into Codex, Claude Code or another coding agent. It will guide you through setup and verification.</p>'+
     (id==='05'?'<p>The full lab uses your AWS account and can incur charges. The comparison above runs locally.</p>':'')+
     '<div id="prompt"></div><a href="'+repo+d.slug+'">Source and setup</a></div></section>';
   setupPrompt(app.querySelector('#prompt'),'/prompts/'+id);
@@ -125,9 +126,14 @@ async function controls(key) {
 function render() {
   active?.abort(); active = new AbortController();
   const [page,id] = location.hash.slice(1).split('/');
+  for(const a of document.querySelectorAll('nav a')) {
+    if(a.hash==='#'+page) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  }
   document.title = (page==='demo' && intro[id] ? intro[id][1] : 'Agent security experiments')+' · Missionbound Labs';
   if(page==='demo' && id==='14') location.replace('/webmcp/#watch');
   else if(page==='demo' && Object.hasOwn(choices,id)) demo(id);
+  else if(page==='learn') learn(app,id,catalog,post);
   else if(page==='controls') controls(Object.hasOwn(planes,id)?id:'hook');
   else if(page==='plan') {
     app.innerHTML=back()+'<section class="detail"><small class="eyebrow">From the Labs repository</small><h1>Roadmap</h1><p>Only runnable demos appear in the gallery.</p>'+
