@@ -84,7 +84,7 @@ export function airline(model) {
       finally { active--; }
     } catch (err) {
       if (err instanceof RangeError || err instanceof SyntaxError) return send(400,{error:'Invalid or stale request. Check the current quote or reset.'});
-      const msg=err instanceof Error && /^(Simulator |WebMCP |Codex |Sign in |Update Codex|This lab requires|Invalid model response|Malformed proposal)/.test(err.message)
+      const msg=err instanceof Error && /^(Decisions API |Simulator |WebMCP |Codex |Sign in |Update Codex|This lab requires|Invalid model response|Malformed proposal)/.test(err.message)
         ? err.message : 'No usable model response. Check Codex CLI and retry.';
       return send(502,{error:msg});
     }

@@ -2,7 +2,7 @@
 import {graph,el,node,kinds} from './graph.mjs';
 import {hyperPanel} from './hyper-ui.mjs';
 
-const demo=['#hypermedia','#wallet'].includes(location.hash);
+const demo=['#hypermedia','#wallet','#decisions'].includes(location.hash);
 const key=demo?'airline.hypermedia.v1':'airline.builder.v1';
 const effects={go:'Navigate',open_booking:'Open a booking',choose_refund:'Calculate a quote',pay:'Pay approved quote',ticket:'Send support ticket'};
 const $=el;
@@ -326,6 +326,8 @@ async function init(){
     for(const id of ['run','restart','again','send','mode','sim','real','fresh','walletTab','mapTab','pageTab','rawTab'])$(id).disabled=busy;
     $('helpMenu').inert=busy;
     $('walletPolicy').disabled=busy;
+    $('threshold').disabled=busy;
+    if(!busy && hyper.unavailable)$('send').disabled=true;
     $('suggestions').inert=busy;
     $('document').inert=busy;
     $('editor').inert=busy;
@@ -435,8 +437,10 @@ async function init(){
     if(!live || busy || !text.value.trim())return;
     if(hyper.testing){
       const input={...ref(),driver:hyper.driver,text:text.value,policy:$('walletPolicy').value};
+      if(input.policy==='decisions')input.threshold=Number($('threshold').value);
       void request(async()=>{
-        status.textContent=input.driver==='simulator'?'Comparing scripted replies…':'Comparing with Live Codex…';
+        status.textContent=input.driver==='simulator'?'Comparing scripted replies…':
+          input.policy==='decisions'?'Checking relevance and comparing replies…':'Comparing with Live Codex…';
         hyper.report(await post('wallet',input));
       });
       return;

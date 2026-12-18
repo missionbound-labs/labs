@@ -13,6 +13,21 @@
 .testing #messages,.testing #approval,.testing .livehead{display:none}
 #wallet{max-width:850px;margin:auto}
 #wallet>small{color:var(--accent)}
+#walletPolicy{max-width:100%}
+#wallet .row{flex-wrap:wrap}
+#thresholdPanel{margin:14px 0;padding:14px 16px;border:1px solid #384459;border-radius:12px;background:#171d28}
+#thresholdPanel .row{justify-content:space-between;gap:4px}
+#thresholdValue{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums;font-weight:700}
+#scaleTrack{position:relative;margin:5px 0 0}
+#threshold{display:block;cursor:pointer;height:26px;padding:0;width:100%;margin:0;accent-color:var(--accent)}
+#scoreMark{position:absolute;pointer-events:none;width:3px;top:2px;bottom:2px;border-radius:3px;background:var(--sky);box-shadow:0 0 0 1px #13171c;left:clamp(2px,var(--point),100% - 3px)}
+#thresholdPanel .ends{font-size:12px;color:#bac5d5}
+#scorePreview{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;margin-top:12px}
+#scorePreview strong{color:var(--sky)}
+#scorePreview .pass{color:var(--good)}
+#scorePreview .stop{color:#ffb79b}
+#wallet #thresholdNote{font-size:14px;margin-bottom:0}
+#wallet .pair:has(.tokens) h3{font-size:clamp(16px,1.6vw,23px)}
 #wallet h2{font-size:clamp(22px,2.6vw,34px);letter-spacing:-.035em;line-height:1.12;margin:8px 0}
 #wallet p,#helpMenu p{font-size:15px;color:#c3cad8;margin:8px 0;overflow-wrap:anywhere;white-space:pre-wrap}
 #walletResult>p{color:var(--sky);margin-top:22px}

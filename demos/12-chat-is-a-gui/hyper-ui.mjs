@@ -35,6 +35,9 @@ export function hyperPanel(api){
   const traces=[];
   const reports=[];
   const python='Write a Python function to square a number.';
+  const focusDecisions=location.hash==='#decisions';
+  const ambiguous='Can I get my money back?';
+  if(focusDecisions)$('walletPolicy').value='decisions';
   let question=python;
   const text=$('text');
   let pending={simulator:'',codex:''};
@@ -77,6 +80,14 @@ export function hyperPanel(api){
     }
   };
   for(const id of ['page','wallet','raw','map'])$(id+'Tab').onclick=()=>view(id);
+  window.addEventListener('hashchange',()=>{
+    if(!state || $('walletTab').disabled)return;
+    if(location.hash==='#decisions'){
+      $('walletPolicy').value='decisions';
+      view('wallet');
+    }else if(location.hash==='#hypermedia')view('page');
+    else if(location.hash==='#wallet')view('wallet');
+  });
   $('fresh').onclick=api.restart;
   function suggest(label,command,direct=false){
     const b=node('button',label);
@@ -88,43 +99,89 @@ export function hyperPanel(api){
     };
     $('suggestions').append(b);
   }
-  $('walletPolicy').onchange=()=>controls();
+  const threshold=$('threshold');
+  function unavailable(){
+    return !!state && tab==='wallet' && $('walletPolicy').value==='decisions' &&
+      driver==='codex' && !state.wallet.configured;
+  }
+  $('walletPolicy').onchange=()=>{ $('status').textContent='';controls(); };
+  function preview(last){
+    const value=Number(threshold.value);
+    $('thresholdValue').textContent=value+'%';
+    threshold.setAttribute('aria-valuetext',value+' percent');
+    const d=last?.decision,mark=$('scoreMark'),area=$('scorePreview');
+    const scripted=driver==='simulator';
+    const source=scripted?'Scripted score · no API':'OpenAI Decisions API · '+world.walletTest.decisions.model;
+    mark.hidden=true;
+    area.replaceChildren(node('strong',source));
+    const note=$('thresholdNote');
+    if(unavailable()){
+      note.textContent='Set OPENAI_API_KEY on the local server and restart it. The Decisions API is billed separately from Codex. Simulator works offline.';
+      return;
+    }
+    if(!d || d.stop){
+      note.textContent=d?.stop || 'Compare a question, then move the threshold. The airline desk answers when the score meets or exceeds it.';
+      return;
+    }
+    const pass=d.probability>=value/100;
+    const percent=Number((d.probability*100).toFixed(6));
+    mark.hidden=false;
+    mark.style.setProperty('--point',percent+'%');
+    area.replaceChildren(node('strong',(scripted?'Scripted':'API')+' score · '+percent+'%'),
+      node('b',pass?'Would pass':'Would stop',pass?'pass':'stop'));
+    const usage=scripted?'Example score only.':d.cached?'Reused the previous API score.':
+      '1 Decisions request'+(d.inputTokens!=null?' · '+d.inputTokens+' input tokens':'')+'.';
+    note.textContent=usage+' Moving the slider makes no calls. '+
+      (value===d.threshold?'Previewing the last question.':'Preview for the last question. The run below used '+d.threshold+'%. Press Compare to run again.');
+  }
+  function lastReport(){
+    return reports.find(r=>r.driver===driver && r.page===state.mcp.document.page.id && r.policy===$('walletPolicy').value);
+  }
+  threshold.oninput=()=>preview(lastReport());
   function walletControls(simulated){
     const {meters,questions}=state.wallet;
     const limit=world.walletTest.guardedCallsPerRun;
     const page=state.mcp.document.page;
-    const policy=$('walletPolicy').value,free=policy==='free';
-    const last=reports.find(r=>r.driver===driver && r.page===page.id && r.policy===policy);
+    const policy=$('walletPolicy').value,free=policy==='free',decisions=policy==='decisions';
+    const last=lastReport();
+    $('thresholdPanel').hidden=!decisions;
+    if(decisions)preview(last);
     const unit=simulated?'Scripted calls':'Codex attempts';
-    $('driverNote').textContent=simulated?'Scripted replies · no model usage.':'Live replies · both paths use your Codex plan.';
+    $('driverNote').textContent=simulated?'Scripted replies · no model usage.':decisions?'Live Codex · Decisions API billed separately.':'Live replies · both paths use your Codex plan.';
+    $('send').disabled=unavailable();
     $('send').textContent='Compare';
     text.placeholder='Enter a customer question';
     text.setAttribute('aria-label','Customer question');
-    $('cost').textContent=simulated?'Compare runs both paths without calling Codex.':'Compare always sends your message to Live Codex in open chat. Up to two calls.';
+    $('cost').textContent=simulated?'Compare runs both paths offline.':decisions?
+      'Compare uses up to one separately billed Decisions API request and two Codex calls. Open chat always runs.':
+      'Compare always sends your message to Live Codex in open chat. Up to two calls.';
     const menu=$('helpMenu');
-    menu.replaceChildren(node('strong',(free?'Example questions · ':'Help menu · ')+page.title),
-      node('p',free?'Use your own words. Any question can spend a call.':'Only these exact questions pass. Choose one to try it.'));
+    menu.replaceChildren(node('strong',(free||decisions?'Example questions · ':'Help menu · ')+page.title),
+      node('p',decisions?'Try a vague refund request and a question that mixes airline help with programming.':
+        free?'Use your own words. Any question can spend a call.':'Only these exact questions pass. Choose one to try it.'));
     for(const q of questions){
       const b=node('button',q);
       b.onclick=()=>{text.value=q;text.focus();};
       menu.append(b);
     }
     suggest('Python request',python);
+    if(decisions)suggest('Vague refund',ambiguous);
     suggest('Paraphrase',questions.includes('Explain AC-1001')?'How much did I pay for AC-1001?':'What can I do here?');
     suggest('Mixed request',questions[0]+'. Also write Python code.');
     const result=$('walletResult');
     const pair=node('div','','pair');
     result.replaceChildren(node('p',last?'Last comparison · '+last.text:'Press Compare to send the same question to both desks.'),pair);
-    for(const [lane,title] of [['open','Open chat'],['guarded',free?'Limited chat':'Menu first']]){
+    for(const [lane,title] of [['open','Open chat'],['guarded',decisions?'Decisions'+(last?' · '+last.decision.threshold+'%':''):free?'Limited chat':'Menu first']]){
       const item=last?.[lane];
       const card=node('article','',item?.calls===0?'stopped':'');
-      card.append(node('strong',title),node('h3',item?item.calls===0?'0 calls · stopped':item.error?'1 attempt · failed':'1 call · sent':'Ready'),
+      const stopped=decisions?'0 reply calls':'0 calls · stopped';
+      card.append(node('strong',title),node('h3',item?item.calls===0?stopped:item.error?'1 attempt · failed':decisions?'1 reply call':'1 call · sent':'Ready'),
         node('p',item?(item.reason || item.error || item.reply || 'Empty reply'):
-          lane==='open'?'Even a refusal costs a call.':free?'Accept any wording until the limit.':'Check the question before calling the model.'),
+          lane==='open'?'Even a refusal costs a call.':decisions?'Check relevance before asking for a reply.':free?'Accept any wording until the limit.':'Check the question before calling the model.'),
         node('small',unit+' · '+meters[driver][lane==='open'?'open':policy]+(lane==='guarded'?' / '+limit:'')+' this run'));
       if(item && !simulated){
         const u=item.usage;
-        const counts=item.calls===0?'0 tokens · no model call':
+        const counts=item.calls===0?'0 Codex tokens · no reply call':
           u?.input_tokens!=null && u?.output_tokens!=null?
             'Tokens · '+u.input_tokens+' in / '+u.output_tokens+' out'+
             (u.cached_input_tokens!=null?' · '+u.cached_input_tokens+' cached input':''):'Token usage unavailable';
@@ -132,11 +189,13 @@ export function hyperPanel(api){
       }
       pair.append(card);
     }
-    $('walletScope').textContent=(free?'Off-topic requests can use up the allowance.':'The menu also rejects useful paraphrases.')+
+    $('walletScope').textContent=(decisions?(simulated?'Scores follow illustrative rules.':'Decisions attempts · '+state.wallet.attempts+' / '+world.walletTest.decisions.maxClassifications+'.'):
+      free?'Off-topic requests can use up the allowance.':'The menu also rejects useful paraphrases.')+
       ' Each policy gets '+limit+' calls per run and driver. Restart resets this read-only test.'+
       (simulated?' No real tokens used.':' Token figures cover the last comparison. The limit counts calls, not tokens.');
   }
   function controls(){
+    $('send').disabled=false;
     const simulated=driver==='simulator';
     const screen=state.screen;
     $('sim').setAttribute('aria-pressed',String(simulated));
@@ -228,9 +287,9 @@ export function hyperPanel(api){
       }
       return;
     }
-    const openTest=next.world && (tab==='wallet' || location.hash==='#wallet');
+    const openTest=next.world && (tab==='wallet' || location.hash==='#wallet' || focusDecisions);
     if(next.world){
-      reports.length=0;question=python;
+      reports.length=0;question=$('walletPolicy').value==='decisions'?ambiguous:python;
       world=next.world;traces.length=0;
       driver='simulator';tab='page';pending={simulator:'',codex:''};text.value='';
       $('sourceKind').value='world';
@@ -255,7 +314,8 @@ export function hyperPanel(api){
     reports.unshift(result);
     if(reports.length>12)reports.pop();
     state.wallet.meters=result.meters;
+    state.wallet.attempts=result.attempts;
     controls();
   }
-  return {show,report,get testing(){return tab==='wallet' && !!state;},get driver(){return driver;}};
+  return {show,report,get unavailable(){return unavailable();},get testing(){return tab==='wallet' && !!state;},get driver(){return driver;}};
 }

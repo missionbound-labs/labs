@@ -52,8 +52,18 @@
         <h2>Who pays for a Python lesson?</h2>
         <p>Open chat asks the model about every message. Choose what the second desk checks before spending a call.</p>
         <div class="row"><label for="walletPolicy">Compare with</label>
-          <select id="walletPolicy"><option value="menu">Menu + call limit</option><option value="free">Free text + call limit</option></select>
+          <select id="walletPolicy"><option value="menu">Menu + call limit</option><option value="free">Free text + call limit</option><option value="decisions">Decisions API + call limit</option></select>
         </div>
+        <section id="thresholdPanel" hidden>
+          <div class="row"><label for="threshold">Minimum airline relevance</label><output id="thresholdValue" for="threshold">75%</output></div>
+          <div id="scaleTrack">
+            <input type="range" id="threshold" min="0" max="100" step="1" value="75" aria-describedby="thresholdNote">
+            <span id="scoreMark" hidden></span>
+          </div>
+          <div class="row ends"><span>0% · Accept all</span><span>100% · Strictest</span></div>
+          <div id="scorePreview" role="status"></div>
+          <p id="thresholdNote"></p>
+        </section>
         <div id="walletResult" role="status"></div>
         <p id="walletScope"></p>
       </div>

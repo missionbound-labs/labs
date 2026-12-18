@@ -85,7 +85,7 @@ test('wallet counts scripted calls separately and never dispatches',async()=>{
   const off=await f.compare('Write Python code');
   assert.match(off.open.reply,/def square/);
   assert.equal(off.guarded.calls,0);
-  assert.deepEqual(off.meters.codex,{open:0,menu:0,free:0});
+  assert.deepEqual(off.meters.codex,{open:0,menu:0,free:0,decisions:0});
   for(const calls of [1,1,0])assert.equal((await f.compare('Explain open_refund')).guarded.calls,calls);
   assert.equal((await f.sim('list_actions')).screen.scene,'bookings');
   assert.equal(f.state.revision,1);

@@ -63,6 +63,14 @@ The limit counts adapter attempts, including failures. It applies only to the ri
 
 Select **Free text + call limit** and try **Paraphrase**. The wording now passes, as does an unrelated question. This policy limits calls without classifying intent. Try a third question to see the cost of exhausting the allowance. Each policy has its own counter so you can test both on the same screen.
 
+#### Decisions API + call limit
+
+Open the [local threshold experiment](http://127.0.0.1:8012/builder.html#decisions) or its [gallery version](http://127.0.0.1:8943/airline/builder.html#decisions). **Simulator** uses illustrative scores from local rules. Pick **Vague refund** and press **Compare**. Its 64% score falls below the initial 75% threshold. Move the slider to 64%. The preview now passes because equality counts. Only **Compare** runs another comparison. Try **Mixed request** to see how a low threshold admits unrelated work.
+
+**Live Codex** requires both a Codex CLI login and `OPENAI_API_KEY` in the Node server environment for this policy. Set it through your local secret manager before launching the server. Keep keys out of the browser, application prompt and repository. The [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions) (web search) is billed separately. It receives the customer text and one fixed `predicate` asking whether the entire message concerns airline help. The threshold applies to the returned `probability`. The classifier never sees the ledger or performs an airline action.
+
+Each live comparison always runs the open Codex baseline. The other path has two Codex reply slots and up to six classifier attempts per run. It checks the reply budget first. It reuses successful scores for identical text during this run. A refusal, error or missing score stops the guarded reply. Missing credentials disable this live comparison. **Under the hood → Wallet comparisons** shows the threshold, source, score, classifier attempts and reply calls. These teaching limits reset on restart.
+
 ### Compare the same graph through three interfaces
 
 In **System prompt → Agent view**, change only the representation. Keep the same prompt, application and customer request.
