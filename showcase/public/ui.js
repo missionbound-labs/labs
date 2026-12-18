@@ -1,6 +1,7 @@
 import { setupPrompt } from '/webmcp/prompt.mjs';
 import { learn, related, index as guides } from '/learn.mjs';
 import { speech } from '/speech.mjs';
+import { mountDesk } from '/desk.mjs';
 
 const app = document.querySelector('#app');
 const repo = 'https://github.com/missionbound-labs/labs/tree/main/demos/';
@@ -41,11 +42,15 @@ function home() {
     const [tag,title,summary] = intro[id];
     return '<a class="card" href="#demo/'+id+'"><div class="row">'+icon(id)+'<small>Lab '+id+'</small></div><span class="kicker">'+tag+'</span><h3>'+title+'</h3><p>'+summary+'</p><b>'+play+'Open lab</b></a>';
   });
-  return '<section class="hero"><div><small class="eyebrow">Agent security experiments</small><h1>Give agents a job.<br><em>Set the limits.</em></h1><p>What can an agent do on your behalf? What can it promise a customer? Try both decisions here.</p><div class="actions"><a class="primary" href="#demo/13">'+play+'Try the airline chat</a><a class="secondary" href="#demo/02">Try the PR reviewer</a></div></div><img src="/diagram.svg" alt="Four possible control points for one action" width="540" height="349"></section>'+
-    '<section id="demos"><div class="row heading"><h2>Interactive demos</h2><span>'+live.length+' labs · 1 preview</span></div>'+
+  return '<section class="desk-intro"><small class="eyebrow">Lab 12 preview · Scripted airline demo</small>'+
+    '<h1>You define the world. <em>The agent chooses the path.</em></h1>'+
+    '<p>The customer sees a chat. The agent moves between four screens. Each screen changes what it can do.</p></section>'+
+    '<div id="desk"></div>'+
+    '<section id="demos"><div class="row heading"><h2>What can the agent do next?</h2><span>'+live.length+' labs · 2 previews</span></div>'+
+    '<a class="desk-return" href="#demo/12">Lab 12 · Follow the agent through the airline desk ↑</a>'+
     '<a class="feature" href="#demo/13"><div><small>Lab 13 preview · Speech as action</small><h3>Who can promise a discount?</h3><p>The model promises 30% off. The airline offers 10%. What reaches the customer?</p></div><b>Compare three replies →</b></a>'+
     '<div class="grid">'+cards.join('')+
-    '<a href="#controls" class="card extra"><span class="kicker">Cross-section</span><h3>Where can you stop an approval?</h3><p>Try the same review at four control points, from the agent host to the service.</p><b>Compare controls</b></a></div></section>'+guides(true);
+    '<a href="#controls" class="card extra"><div><span class="kicker">Four control points</span><h3>Where can you stop an approval?</h3><p>Try the same review at four control points, from the agent host to the service.</p><b>Compare controls →</b></div><img src="/diagram.svg" alt="Four possible control points for one action" width="540" height="349"></a></div></section>'+guides(true);
 }
 function back() {return '<a class="back" href="#demos">All demos</a>';}
 function demo(id) {
@@ -130,7 +135,7 @@ function render() {
   active?.abort(); active = new AbortController();
   const [page,id] = location.hash.slice(1).split('/');
   for(const a of document.querySelectorAll('nav a')) {
-    if(a.hash==='#'+page) a.setAttribute('aria-current','page');
+    if(a.hash==='#'+page || (a.hash==='#demo/12' && (!page || page==='home' || location.hash===a.hash))) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   }
   document.title = (page==='demo' && intro[id] ? intro[id][1] : 'Agent security experiments')+' · Missionbound Labs';
@@ -140,9 +145,13 @@ function render() {
   else if(page==='learn') learn(app,id,catalog,post);
   else if(page==='controls') controls(Object.hasOwn(planes,id)?id:'hook');
   else if(page==='plan') {
-    app.innerHTML=back()+'<section class="detail"><small class="eyebrow">From the Labs repository</small><h1>Roadmap</h1><p>Only runnable demos appear in the gallery.</p>'+
-    catalog.filter(d=>!d.slug).map(d=>'<div class="planned"><small>MB-'+d.id+'</small><div><h3>'+d.title+'</h3><p>'+d.claim+'</p><small>'+(d.stage==='branch'?'In development':'Planned')+'</small>'+(d.id==='13'?' · <a href="#demo/13">Try the speech preview →</a>':'')+'</div></div>').join('')+'</section>';
-  } else app.innerHTML=home();
+    app.innerHTML=back()+'<section class="detail"><small class="eyebrow">From the Labs repository</small><h1>Roadmap</h1><p>Try the previews while the full labs are in development.</p>'+
+    catalog.filter(d=>!d.slug).map(d=>'<div class="planned"><small>MB-'+d.id+'</small><div><h3>'+d.title+'</h3><p>'+d.claim+'</p><small>'+(d.stage==='branch'?'In development':'Planned')+'</small>'+(['12','13'].includes(d.id)?' · <a href="#demo/'+d.id+'">Try preview →</a>':'')+'</div></div>').join('')+'</section>';
+  } else {
+    document.title='The agent’s workspace · Missionbound Labs';
+    app.innerHTML=home();
+    mountDesk(app.querySelector('#desk'),active.signal);
+  }
   if(page==='demos') document.querySelector('#demos').scrollIntoView();
   else window.scrollTo(0,0);
 }

@@ -8,6 +8,7 @@ import { matrix } from '../demos/14-webmcp-gift/experiment.mjs';
 import { compare, evaluate, calibration } from './public/calibrate.mjs';
 import { deliver, compareReplies } from './public/speech.mjs';
 import { decide } from './layers.mjs';
+import { dispatch, replay } from './public/scenes.mjs';
 
 let url;
 const app = server();
@@ -23,6 +24,50 @@ async function post(path, data, expected=200) {
   return res.json();
 }
 
+test('the desk changes the available actions and the reply follows the receipt',()=>{
+  const frames = replay('refund');
+  assert.deepEqual(frames.map(f=>f.state.scene), ['bookings','refund','confirm','bookings']);
+  assert.deepEqual(frames.map(f=>f.choices.map(c=>c.name)),[
+    ['open_refund','open_support'],['choose_refund','back'],['confirm_refund','back'],['open_support']
+  ]);
+  assert.equal(frames[2].state.quote,800);
+  assert.equal(frames[2].state.paid,undefined);
+  assert.equal(frames[3].state.paid,800);
+  assert.match(frames[3].chat.at(-1).text,/issued your \$800/);
+  assert.equal(frames[0].chat.length,2);
+  assert.deepEqual(replay('refund'),frames);
+});
+
+test('a change of plans discards the quote and sends just the customer request',()=>{
+  const frames = replay('review');
+  assert.deepEqual(frames.slice(0,3),replay('refund').slice(0,3));
+  assert.deepEqual(frames.at(-1).path,['bookings','refund','confirm','refund','bookings','support','bookings']);
+  assert.equal(frames.at(-1).state.ticket,frames[3].chat.at(-2).text);
+  assert.ok(frames.every(f=>!f.error && !f.state.paid));
+  assert.equal(frames[3].state.quote,undefined);
+  assert.ok(dispatch(frames[3].state,frames[2].choices[0]).error);
+});
+
+test('calls are checked even when an agent ignores the view',()=>{
+  const frames = replay('shortcut');
+  assert.match(frames[1].error,/unavailable on Bookings/);
+  assert.deepEqual(frames[1].state,frames[0].state);
+  assert.equal(frames.at(-1).state.scene,'confirm');
+  for (const answer of ['review','refund']) {
+    const branch = replay('shortcut',answer);
+    assert.deepEqual(branch.slice(0,frames.length),frames);
+    assert.deepEqual(branch.at(-1).state,replay(answer).at(-1).state);
+  }
+  for(const f of replay('refund')) {
+    const call = f.choices[0];
+    for (const args of [null,[],{...call.args,amount:900},{bookingId:'another'}]) {
+      const result=dispatch(f.state,{name:call.name,args});
+      assert.ok(result.error);
+      assert.equal(result.state,f.state);
+    }
+  }
+});
+
 test('gallery, roadmap and folders agree', async()=>{
   const index = await (await fetch(url+'/catalog')).json();
   assert.deepEqual(index.catalog.filter(d=>d.slug).map(d=>d.id),[...Object.keys(choices),'14']);
@@ -32,7 +77,7 @@ test('gallery, roadmap and folders agree', async()=>{
   assert.equal((await fetch(url+'/webmcp.zip')).status,404);
   assert.deepEqual(catalog.filter(d=>d.stage==='branch').map(d=>d.id),['12','13']);
   assert.deepEqual(catalog.filter(d=>d.stage==='planned').map(d=>d.id),['06','07','08','09','10','11']);
-  for(const path of ['/','/style.css','/ui.js','/diagram.svg','/geist.woff2']) assert.equal((await fetch(url+path)).status,200);
+  for(const path of ['/','/style.css','/ui.js','/diagram.svg','/geist.woff2','/desk.css','/desk.mjs','/scenes.mjs']) assert.equal((await fetch(url+path)).status,200);
   assert.equal((await fetch(url+'/server.mjs')).status,404);
   for(const id of Object.keys(choices)){
     const prompt = await fetch(url+'/prompts/'+id);

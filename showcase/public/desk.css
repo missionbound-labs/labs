@@ -1,0 +1,86 @@
+.desk-intro{padding:clamp(24px,3.3vw,46px) 0 24px}
+.desk-intro h1{font-size:clamp(2rem,4.07vw,3.3rem);margin:13px 0;line-height:1.08;text-wrap:balance}
+.desk-intro p{font-size:clamp(1rem,1.48vw,1.16rem);letter-spacing:-.012em}
+.desk{border:1px solid #414249;border-radius:16px;background:#111216;overflow:hidden}
+.transport,.playback,.desk-caption,.split-view h2,.desk-links,.fork,.desk-calls,.ticket-id,.flight,.flight span{display:flex;align-items:center}
+.transport,.desk-links,.ticket-id{justify-content:space-between}
+.transport{background:#1b1c21;padding:13px 21px;gap:12px;border-bottom:1px solid var(--rule)}
+.transport select{height:38px;font-size:.95rem;font-weight:550;padding:0 30px 0 11px}
+.playback{gap:6px}
+.playback button:not(.primary),.fork button{background:transparent;border:1px solid #45474f;border-radius:8px}
+.playback button:not(.primary){font:24px/1 Arial;width:37px;height:37px}
+.playback button[data-move=reset]{font-size:19px;margin-right:6px}
+.playback button:disabled{opacity:.4;cursor:default}
+.playback button:not(.primary):hover:enabled,.fork button:hover{border-color:var(--gold);color:var(--gold)}
+.playback .primary{width:126px;height:38px;margin-left:8px;padding:0}
+.counter{font:14px Consolas,monospace;color:#dcdee5;min-width:56px;text-align:center}
+.split-view{display:grid;grid-template-columns:46% 54%}
+.split-view section{min-width:0;padding:20px clamp(18px,2.2vw,30px)}
+.split-view section+section{border-left:1px solid var(--rule);background:radial-gradient(#26272a .7px,transparent .9px) 0 0/13px 13px,#15161a}
+.split-view h2{font-size:1.1rem;letter-spacing:-.02em;gap:10px;margin-bottom:16px}
+.split-view h2 svg{width:21px;height:21px;stroke:var(--gold);fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.bubbles{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#46484f transparent;height:248px;padding:0 9px 2px 0}
+.msg{width:fit-content;max-width:91%;margin-bottom:12px}
+.msg span,.fork span,.desk-label{font:12px/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);display:block;margin-bottom:4px}
+.msg p{background:#2a2c33;color:#f2f2f3;border-radius:3px 13px 13px 13px;padding:10px 14px;line-height:1.4;font-size:.95rem;overflow-wrap:anywhere}
+.Agent{margin-left:auto}
+.Agent span{text-align:right;color:var(--gold)}
+.Agent p{background:#302b18;color:#fff0b1;border-radius:13px 3px 13px 13px}
+.fork{flex-wrap:wrap;gap:7px;padding:0 4px 4px}
+.fork span{width:100%;margin:0}
+.fork button{padding:6px 10px;font-size:.85rem}
+.scene-map{display:grid;grid-template-columns:repeat(4,1fr);background:#111216;border-radius:8px;border:1px solid #3c3d44;padding:3px}
+.scene-map span{text-align:center;font-size:.88rem;font-weight:530;letter-spacing:-.01em;color:var(--soft);border-radius:5px;padding:7px 0}
+.scene-map [aria-current]{color:#141308;background:var(--gold)}
+.ticket{margin:13px 0 15px;background:linear-gradient(115deg,#272931,#1e2026);padding:14px 18px;border:1px solid #42444d;border-radius:10px;min-height:119px}
+.ticket-id{font:14px Consolas,monospace;color:#dddfe6}
+.ticket-id b{font:550 .84rem Geist,Arial,sans-serif;color:#9be0bb}
+.flight,.ticket-title{letter-spacing:-.04em;font-size:1.55rem;font-weight:600;margin:10px 0 4px}
+.flight span{color:var(--gold);gap:6px;width:29%;margin:0 14px}
+.flight span:before,.flight span:after{content:"";flex:1;border-top:1px dashed #85858a}
+.flight svg{width:21px;fill:currentColor}
+.flight strong{font-size:1.22rem;margin-left:auto;font-weight:560}
+.ticket-sub{color:#c1c4ce;font-size:.89rem}
+.ticket-message,.ticket-id+.ticket-sub{margin-top:7px}
+.ticket-message{font-size:.91rem}
+.desk-calls{gap:8px;flex-wrap:wrap;margin-top:6px}
+.desk-calls code,.desk-caption b,.desk-return{font:500 .88rem/1.4 Consolas,monospace}
+.desk-calls code{color:#ffe16a;background:#292617;border:1px solid #605530;border-radius:6px;padding:6px 10px}
+.desk-caption{gap:20px;padding:14px 22px;border-top:1px solid var(--rule);background:#1b1c21;min-height:66px;font-size:.94rem;color:#dedfe4}
+.desk-caption b{color:var(--gold);min-width:200px}
+.desk-caption b.blocked{color:#ffad94}
+.desk-links{align-items:baseline;gap:12px;padding:15px 2px;font-size:.93rem}
+.desk-links details{border:0;padding:0;margin:0;color:var(--soft);min-width:0;flex:1}
+.desk-links pre{background:var(--panel);padding:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.desk-links a,.desk-links summary:hover,.desk-return,nav a[aria-current]{color:var(--gold)}
+.desk-links a:hover,.desk-return:hover{text-decoration:underline}
+.desk-return{display:inline-block;margin-bottom:16px}
+#demos{border-top:1px solid var(--rule);margin-top:18px}
+.extra{flex-direction:row;align-items:center;gap:24px;justify-content:space-around}
+.extra h3{margin-top:10px}
+.extra img{max-width:44%;height:auto}
+@media(max-width:960px){
+ .wrap{width:93%}.bar{gap:16px}nav{gap:14px}.repo{padding:7px 10px}
+ .desk-caption{gap:12px}.desk-calls code{font-size:.8rem}.ticket{padding:12px}.flight span{margin:0 8px}
+}
+@media(max-width:790px){
+ .desk-intro h1 em{display:block}
+ .split-view section{padding:14px}.scene-map span{font-size:.77rem}
+ .desk-calls code{padding:5px}.desk-calls{gap:5px}.desk-caption{font-size:.88rem;padding:12px 14px}
+ .transport{padding:10px 14px}.desk-intro p{max-width:58ch}
+}
+@media(max-width:680px){
+ .transport{flex-wrap:wrap;gap:8px}.transport select{width:100%}
+ .playback{width:100%;justify-content:space-between;gap:3px}.playback .primary{width:110px;margin:0}.playback button[data-move=reset]{margin:0}
+ .split-view{grid-template-columns:100%}.split-view section+section{border:0;border-top:1px solid var(--rule)}
+ .bubbles{height:172px}.msg p{font-size:.88rem;padding:7px 10px}.msg{margin-bottom:6px;max-width:96%}
+ .split-view h2{margin-bottom:9px;font-size:1rem}.desk-caption,.desk-links,.extra{align-items:start;flex-direction:column;gap:7px}
+ .ticket{min-height:99px;margin:8px 0;padding:9px 12px}.flight,.ticket-title{margin:5px 0 1px}
+ .desk-intro{padding:18px 0}.desk-intro h1{font-size:clamp(1.5rem,6.9vw,2.5rem)}.desk-intro p{font-size:.92rem}
+ .desk-intro small,nav a{font-size:clamp(.69rem,3.2vw,.84rem)}nav{gap:4px}
+ .desk-links{gap:14px}.desk-links details{width:100%}.extra img{max-width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .msg:last-child,.ticket{animation:arrive .22s ease-out}
+ @keyframes arrive{from{opacity:.4;transform:translateY(4px)}}
+}

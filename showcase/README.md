@@ -1,6 +1,7 @@
 # Missionbound Labs gallery
 
-The browser sends a choice to a local Node server. Each request starts with fresh sample data.
+The gallery opens on a split view of an airline conversation and the agent's workspace.
+The desk runs entirely in the browser. The runnable labs use a local Node server with fresh sample data.
 The agent steps are scripted so the same input can be compared under two policies.
 There are no model calls, cloud credentials or writes to a real repository.
 
@@ -16,6 +17,12 @@ npm run showcase
 
 Open [the gallery](http://127.0.0.1:8943/) (local server in this repository).
 Use `PORT` to change the port. Stop the process with Ctrl+C. Restart after changing files.
+
+## One conversation, four screens
+
+Open [the agent desk](http://127.0.0.1:8943/#demo/12) on this repository's local server. Play a story or step through it. At Confirm, switch routes by replying as the customer. Inspect the route, proposed call, state and current actions under the player. [The guide](http://127.0.0.1:8943/#learn/scenes) on the same server explains how to build the interface.
+
+This is a small browser adaptation of the airline example in this repository's Lab 12 development branch. It uses one fictional Flex booking, one reason and a fixed support message. The scripted agent proposes calls. The local dispatcher checks the current screen and arguments and calculates the refund. Replaying computes fresh snapshots. No payment or support request leaves the browser. The agent asks before paying by convention. Customer consent is not enforced by this dispatcher.
 
 ## Can the agent promise a discount?
 

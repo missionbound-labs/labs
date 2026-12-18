@@ -129,6 +129,7 @@ export function speech(app) {
         <p>The only public channel here is the host’s renderer. It never streams draft text or reads a model-supplied price. A missing decision or unrecognized intent gets a fixed fallback. If any other channel publishes free text, this guarantee ends there.</p>
         <p>A and B illustrate the two publication designs in Lab 13. C is a stricter extension. These are fictional snapshots. The preview changes no booking and calls no model or payment service.</p>
         <a href="#learn/speech">How to control a reply before anyone sees or hears it →</a>
+        <a href="#demo/12">See how the agent moves between screens →</a>
       </div>
     </section>`;
   const select=app.querySelector('select'), field=app.querySelector('textarea');

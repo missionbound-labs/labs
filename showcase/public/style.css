@@ -15,14 +15,12 @@ header{border-bottom:1px solid var(--rule)}
 nav{gap:32px;color:#ced0d6;font-size:.96rem}
 .repo,.secondary{border:1px solid #43464d;border-radius:8px;padding:9px 17px;font-weight:540}
 .repo{font-size:.92rem}
-.hero{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;padding:48px 0 54px;border-bottom:1px solid var(--rule)}
-.hero img{width:100%;height:auto}
 small,.kicker{font:500 .83rem/1.5 Consolas,monospace;letter-spacing:.065em;text-transform:uppercase}
 .eyebrow{display:flex;gap:12px;align-items:center}
 .eyebrow:before{content:"";width:26px;height:2px;background:currentColor}
 h1{font-size:clamp(2.8rem,5.1vw,4.55rem);line-height:1.04;letter-spacing:-.061em;font-weight:620;margin:21px 0 19px}
 p{color:var(--soft);line-height:1.55}
-.hero p,.detail>p{font-size:1.19rem;max-width:480px;letter-spacing:-.014em}
+.detail>p{font-size:1.19rem;max-width:480px;letter-spacing:-.014em}
 .actions{gap:12px;flex-wrap:wrap;margin-top:28px}
 button,select,input{font:inherit;color:inherit}
 .primary,.secondary{font-weight:600;font-size:.96rem;border-radius:8px;height:47px;padding:0 19px;gap:9px;justify-content:center;background:none}
@@ -144,17 +142,16 @@ nav [aria-current],.reading a,.guide a:not(.back),.chapter small,.flow small{col
  nav{flex-wrap:wrap}
 }
 @media(max-width:1000px){
- .grid{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1.25fr 1fr}.bar{gap:24px}nav{gap:20px}.primary,.secondary{padding:0 14px}
+ .grid{grid-template-columns:repeat(2,1fr)}.bar{gap:24px}nav{gap:20px}.primary,.secondary{padding:0 14px}
 }
 @media(max-width:790px){
  .bar{flex-wrap:wrap;gap:16px;padding:15px 0}nav{order:3;width:100%;justify-content:space-between}
- .hero{grid-template-columns:1fr;padding:36px 0 12px}.hero img{margin:22px auto 0;max-width:425px}
- h1{font-size:clamp(2.15rem,9.2vw,3.9rem)}.hero p,.detail>p{font-size:1.08rem}
+ h1{font-size:clamp(2.15rem,9.2vw,3.9rem)}.detail>p{font-size:1.08rem}
  .heading{align-items:start;flex-direction:column;gap:6px;margin:26px 0 18px}
  .card,article,.plane{padding:22px}.tabs{gap:18px}.planned{gap:14px}
 }
 @media(max-width:600px){
  .grid{grid-template-columns:1fr}.brand{font-size:1.1rem;gap:7px}.repo{padding:7px 11px}
  form{display:grid;grid-template-columns:100%}.actions>*{width:100%}.kicker{margin-top:19px}
- .hero img{width:96%}.bar{gap:12px}nav{font-size:.89rem;gap:8px}.row svg{height:28px}
+ .bar{gap:12px}nav{font-size:.89rem;gap:8px}.row svg{height:28px}
 }

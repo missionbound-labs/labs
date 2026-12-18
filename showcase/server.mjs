@@ -8,6 +8,7 @@ import { checkDraft, starter } from './cedar-workshop.mjs';
 import { runLayers } from './layers.mjs';
 
 const types = {
+  'desk.css':'text/css','scenes.mjs':'text/javascript','desk.mjs':'text/javascript',
   'index.html':'text/html','ui.js':'text/javascript','learn.mjs':'text/javascript',
   'calibrate.mjs':'text/javascript','speech.mjs':'text/javascript','style.css':'text/css','geist.woff2':'font/woff2',
   'geist-license.txt':'text/plain','diagram.svg':'image/svg+xml'

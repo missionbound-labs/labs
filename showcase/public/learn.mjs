@@ -11,6 +11,35 @@ const assistance = [
 
 const guides = [
   {
+    key:'scenes', level:1, label:'Agent workspace', labs:['12','13','02'],
+    title:'What does the agent see?',
+    lead:'Give an agent a small application. Define its screens and let the agent find a route through them.',
+    ai:'Draft the screens from a real job',
+    review:'Ask an assistant to sketch two ways to finish the job and one way to stop safely. Review every action that moves money or sends a message.',
+    task:'Build a local fictional airline desk with Bookings, Refund, Confirm and Support. Expose a view of the current screen and its typed actions as JSON. A scripted agent chooses a call. The dispatcher checks the session, action and arguments against current application state, then returns the new view. Keep customer messages separate. Use a Flex ticket of $850 with a $50 change fee. Let the customer back out of a quote and ask support. Only the service calculates amounts. Render payment claims from successful receipts.',
+    check:'Test a completed refund, a return to support, a guessed confirmation from Bookings, an altered amount and a stale confirmation after Back. Verify both the ledger and what reached the customer.',
+    body:`
+      <h2>One job, several routes</h2>
+      <p>Imagine a travel agent at a desk. You ask about a refund. The agent looks up your booking, checks your fare and reads back the quote. If you object to the fee, the agent can go back and contact support. The airline designed four screens. You and the agent determined the sequence.</p>
+      <p>Try <a href="#demo/12">the airline desk</a>. Pause at Confirm and choose “Ask support”. Watch <code>confirm_refund</code> disappear before the agent opens Support.</p>
+      <h2>A screen can be data</h2>
+      <p>This is the idea behind HATEOAS for agents. Each response describes what the application makes available next. The model can read the equivalent of buttons and forms without seeing a single pixel. Here is one possible response.</p>
+      <pre>{
+  "screen": "confirm",
+  "booking": "AC-1001",
+  "quote": 800,
+  "actions": [
+    { "name": "confirm_refund", "args": {} },
+    { "name": "back", "args": {} }
+  ]
+}</pre>
+      <h2>Check the move where it happens</h2>
+      <p>The agent can reason about a request and propose a move. The application looks up the current session, validates the call, performs the action and returns the next screen. An old button can remain in the conversation long after the quote expires. Test what happens if the agent tries it again.</p>
+      <p>In the preview the agent asks before confirming. That courtesy is scripted. For mandatory consent, have the service require a separate customer confirmation tied to the exact quote and consume it once. Keep payment credentials in the service.</p>
+      <h2>The customer hears a different output</h2>
+      <p>A message can still say “I’ve refunded you” before any payment. The preview uses fixed replies and a simulated receipt. <a href="#learn/speech">Control what gets published</a> if the model can write freely. The same distinction appears in <a href="#demo/02">code review</a>, where writing “approved” and recording an approval have different effects.</p>`
+  },
+  {
     key:'speech', level:1, label:'Speech as action', labs:['13'],
     title:'What can a bot promise?',
     lead:'Promising a discount changes what a customer can reasonably expect. Treat publishing the answer as an action in its own right.',
@@ -423,7 +452,7 @@ export function learn(app,key,catalog,post) {
   document.title=guide.title+' · Missionbound Labs';
   const labs=guide.labs.map(id=>{
     const href=id==='14'?'/webmcp/#lab':'#demo/'+id;
-    return '<a href="'+href+'">Lab '+id+(id==='13'?' preview':'')+' · '+catalog.find(d=>d.id===id).title+' →</a>';
+    return '<a href="'+href+'">Lab '+id+(['12','13'].includes(id)?' preview':'')+' · '+catalog.find(d=>d.id===id).title+' →</a>';
   }).join('');
   const next=guides[guides.indexOf(guide)+1];
   app.innerHTML='<section class="guide"><a class="back" href="#learn">All guides</a>'+
