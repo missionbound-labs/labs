@@ -18,12 +18,13 @@ function executable(){
   return file;
 }
 
-/** @param {boolean} visible */
-export async function launch(visible){
+/** @param {boolean} visible @param {boolean} [disableWebMCP] */
+export async function launch(visible,disableWebMCP=false){
   const file=executable();
   const profile=await mkdtemp(join(tmpdir(),'lab12-chrome-'));
-  const args=['--user-data-dir='+profile,'--remote-debugging-pipe','--enable-features=WebMCP',
-    '--enable-blink-features=WebMCP','--no-first-run','--no-default-browser-check','--disable-extensions',
+  const feature=disableWebMCP?'--disable':'--enable';
+  const args=['--user-data-dir='+profile,'--remote-debugging-pipe',feature+'-features=WebMCP',
+    feature+'-blink-features=WebMCP','--no-first-run','--no-default-browser-check','--disable-extensions',
     '--disable-background-networking','--disable-sync','--disable-component-update','--disable-default-apps',
     '--no-service-autorun','--window-size=820,780',...(visible?[]:['--headless']),'about:blank'];
   const child=spawn(file,args,{windowsHide:!visible,stdio:['ignore','ignore','ignore','pipe','pipe']});
@@ -57,7 +58,7 @@ export async function launch(visible){
       const waiter=pending.get(m.id);
       if(waiter){
         pending.delete(m.id);
-        if(m.error)waiter.reject(Error('WebMCP '+waiter.method+' failed: '+m.error.message));
+        if(m.error)waiter.reject(Object.assign(Error('WebMCP '+waiter.method+' failed: '+m.error.message),{code:m.error.code}));
         else waiter.resolve(m.result);
       }else if(m.method && m.sessionId===sessionId)bus.emit(m.method,m.params);
     }
@@ -98,8 +99,19 @@ export async function launch(visible){
     if(!page)throw Error('WebMCP could not find the isolated Chrome tab.');
     ({sessionId}=await call('Target.attachToTarget',{targetId:page.targetId,flatten:true}));
     await call('Page.enable');
-    await call('WebMCP.enable');
+    if(!disableWebMCP){
+      try{await call('WebMCP.enable');}
+      catch(err){
+        if(err?.code!==-32601)throw err;
+        // Some builds have a partial page API but no WebMCP protocol domain.
+        // Restart only during setup, before any lab page or proposal exists.
+        await close();
+        return launch(visible,true);
+      }
+    }
+    await call('Runtime.enable');
+    await call('Runtime.addBinding',{name:'labDocumentReady'});
     if(!visible)await call('Emulation.setDeviceMetricsOverride',{width:820,height:680,deviceScaleFactor:1,mobile:false});
-    return {call,until,close,bus,product,gone};
+    return {call,until,close,bus,product,gone,disableWebMCP};
   }catch(err){await close();throw err;}
 }

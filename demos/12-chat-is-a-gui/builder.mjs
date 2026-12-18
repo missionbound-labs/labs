@@ -59,7 +59,7 @@ async function init(){
     $('nextPage').disabled=captureIndex===captures.length-1;
     $('capture').src='data:image/jpeg;base64,'+page.jpeg;
     $('capture').alt=page.title+' · '+page.path;
-    $('caption').textContent=(captureIndex===captures.length-1?'Latest capture':'Earlier capture')+' · '+page.product+' · '+page.mode+' · '+page.title;
+    $('caption').textContent=(captureIndex===captures.length-1?'Latest capture':'Earlier capture')+' · '+page.product+' · '+page.mode+' · '+page.provider+' · '+page.title;
   }
   $('viewMap').onclick=()=>{watch=false;display();map.fit();};
   $('viewPage').onclick=()=>{watch=true;display();};
@@ -348,7 +348,7 @@ async function init(){
     $('current').textContent=screen.title;
     $('available').replaceChildren(...names.map(n=>node('code',n)));
     if(!names.length)$('available').textContent='Reply only';
-    const webmcp=next.browser?{page:next.browser.path,discovered:next.browser.tools,mode:next.browser.mode}:undefined;
+    const webmcp=next.browser?{page:next.browser.path,discovered:next.browser.tools,mode:next.browser.mode,provider:next.browser.provider}:undefined;
     $('inspect').textContent=json({webmcp,projection:next.projection,modelScreen:next.modelScreen,schema:next.schema,refunds,tickets});
     const diff=[...names.filter(n=>!prior.includes(n)).map(n=>'＋ '+n),...prior.filter(n=>!names.includes(n)).map(n=>'− '+n)];
     $('delta').textContent=diff.join('   ') || 'Tools available on this screen';

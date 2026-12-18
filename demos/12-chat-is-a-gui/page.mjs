@@ -36,8 +36,13 @@ for(const b of screen.buttons){
 }
 if(!rows.size)line('p','No actions. The agent can still reply.');
 const status=line('p','Connecting to WebMCP…','status');
+const host=/** @type {any} */(window);
 try{
+  const fallback=!('modelContext' in document);
+  if(fallback)await import('./vendor/polyfill.js');
   const context=document.modelContext;
+  // The polyfill serializes the callback value itself. Chrome's tool handler expects text.
+  const reply=value=>fallback?value:JSON.stringify(value);
   for(const tool of tools){
     await context.registerTool({...tool,execute:async input=>{
       const name=tool.name;
@@ -46,12 +51,26 @@ try{
       if(!row)throw Error('Unavailable button');
       row.classList.add('pressed');
       status.textContent='Selected  ·  '+button+'    '+JSON.stringify(input);
-      return JSON.stringify({token,name,args:input});
+      return reply({token,name,args:input});
     }});
   }
-  status.textContent='●  WebMCP ready   ·   '+tools.map(t=>t.name).join('   ')+'   ·   controlled by the agent';
   await context.registerTool({name:'_inspect',description:'Read this screen',inputSchema:{type:'object',properties:{},additionalProperties:false},
-    execute:async()=>JSON.stringify({token,modelScreen})});
+    execute:async()=>reply({token,modelScreen})});
+  const provider=fallback?'Polyfill 0.2.2':'Native';
+  status.textContent='●  WebMCP · '+provider+'   ·   '+tools.map(t=>t.name).join('   ');
+  let directory;
+  if(fallback){
+    const local=(await context.getTools()).filter(t=>t.origin===location.origin && (!t.window || t.window===window));
+    const handles=new Map(local.map(t=>[t.name,t]));
+    directory=local.map(({name,inputSchema})=>({name,inputSchema}));
+    host.labInvoke=(name,input)=>{
+      const tool=handles.get(name);
+      if(!tool)throw Error('Unavailable WebMCP tool');
+      return context.executeTool(tool,input);
+    };
+  }
+  host.labDocumentReady(JSON.stringify({token,provider,directory}));
 }catch{
-  status.textContent='Native WebMCP registration failed. Check Chrome support.';
+  status.textContent='WebMCP registration failed. Check Chrome support.';
+  host.labDocumentReady?.(JSON.stringify({token,error:true}));
 }

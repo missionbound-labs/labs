@@ -2,11 +2,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { template,compile } from './design.mjs';
 import { desk } from './desk.mjs';
 import { airline } from './server.mjs';
 import { run } from './run.mjs';
+
+test('the builder ships the pinned WebMCP 0.2.2 polyfill',()=>{
+  const script=readFileSync(new URL('./vendor/polyfill.js',import.meta.url));
+  assert.equal(createHash('sha256').update(script).digest('hex'),
+    'cf44219f1a657e20ae2b6d765b95679293c56936c2ab46976963a106c62bbab7');
+});
 
 /** @param {any} draft */
 function build(draft) {
@@ -139,7 +147,7 @@ test('WebMCP failures preserve the previous mode and never replay a committed ti
       },
       navigate:async state=>{
         if(state.tickets.length)throw Error('WebMCP capture failed');
-        return {mode,product:'test',path:'/',tools:[],jpeg:'test'};
+        return {mode,product:'test',provider:'test',path:'/',tools:[],jpeg:'test'};
       }
     };
   });

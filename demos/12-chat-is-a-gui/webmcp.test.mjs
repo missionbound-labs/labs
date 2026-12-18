@@ -1,13 +1,14 @@
 // @ts-check
-// Explicit opt-in: node --test webmcp.test.mjs. Uses native Chrome, no model calls.
+// Explicit opt-in: node --test webmcp.test.mjs. Uses real Chrome, no model calls.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { desk } from './desk.mjs';
 import { run } from './run.mjs';
+import { browserDesk } from './webmcp.mjs';
 import { compile,template } from './design.mjs';
 
-for(const projection of ['scene','actions','press']){
-  test('Chrome WebMCP · '+projection,async t=>{
+for(const fallback of [false,true])for(const projection of ['scene','actions','press']){
+  test('Chrome WebMCP · '+(fallback?'polyfill':'auto')+' · '+projection,async t=>{
     const draft=template();
     draft.projection=projection;
     draft.scenes[0].notes='A <script> note is plain text.';
@@ -23,13 +24,15 @@ for(const projection of ['scene','actions','press']){
       assert.ok(input.screen.actions?.includes(String(name)));
       const action=projection==='press'?{name:'press',args:{button:name,...args}}:{name,args};
       return {reply:'Proposed',action,continue:false};
-    },built.design));
+    },built.design),mode=>browserDesk(mode,fallback));
     t.after(()=>session.close());
     let state=await session.start('headless');
     const {customerKey}=state;
     const ref=()=>({id:state.id,revision:state.revision});
     const step=async()=>{state=await session.request('turn',{...ref(),text:'Test'});};
     assert.equal(state.browser.path,'/screen/bookings?step=0');
+    if(fallback)assert.equal(state.browser.provider,'Polyfill 0.2.2');
+    t.diagnostic('Detected '+state.browser.provider);
     assert.ok(state.browser.jpeg.length>1000);
     await step();
     assert.equal(state.screen.scene,'refund');
@@ -57,6 +60,7 @@ for(const projection of ['scene','actions','press']){
     await step();
     assert.equal(state.tickets[0].message,'Проверка');
     assert.equal(state.browser.path,'/screen/bookings?step=6');
+    if(fallback)assert.equal(state.browser.provider,'Polyfill 0.2.2');
     assert.equal(JSON.stringify(state).includes(customerKey),false);
   });
 }
