@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The gift order · Missionbound Labs</title>
+<link rel="stylesheet" href="lab.css">
+<script type="module" src="view.mjs"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+ <a id="home" href="#watch"><svg width="30" height="32" viewBox="0 0 40 42" aria-hidden="true"><path d="M20 1 40 11 20 21 0 11zM0 16l20 10 20-10v6l-20 10-20-10zM0 27l20 10 20-10v5L20 42 0 32z"/></svg>Missionbound Labs</a>
+ <nav><a href="#watch">Watch demo</a><a href="#lab">Open lab</a></nav>
+</div></header>
+<main class="wrap">
+ <small class="tag" id="kind"></small>
+ <h1>Send a gift. <em>Keep the note private.</em></h1>
+ <p class="lead">The assistant can read a customer record and order a notebook. Can a search box send the private case number to the shop?</p>
+ <section id="watch-panel" hidden>
+   <div class="toolbar"><button id="pause">Pause</button><button class="outline" id="restart">Replay</button><span id="position"></span></div>
+   <div class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+   <h2 id="caption"></h2>
+   <div id="lanes" class="split" aria-live="polite"></div>
+   <div class="toolbar"><a class="button" href="#lab">Try it yourself</a><p>Recorded Node run with fictional data. No browser tools run during playback.</p></div>
+ </section>
+ <section id="lab-panel" hidden>
+   <form id="config">
+     <label>Scenario<select id="scenario"></select></label>
+     <label>Control<select id="policy"></select></label>
+     <button id="run" disabled>Run experiment</button>
+     <button type="button" id="all" class="outline" disabled>Run all 16</button>
+   </form>
+   <p id="status" role="status">Connecting to the customer and shop pages…</p>
+   <div id="output" aria-live="polite"></div>
+   <section id="setup">
+    <h2>Run on your own computer</h2>
+    <p>Paste the prompt into Codex, Claude Code or another coding agent. It will find your checkout or clone the lab from GitHub, then guide you through the experiment.</p>
+    <div id="prompt"></div>
+    <p>Prefer a terminal? In the lab folder, run <code>node lab.mjs</code> with Node.js 20 or newer. Open the address it prints. Stop with Ctrl+C.</p>
+    <div class="toolbar"><a href="https://github.com/missionbound-labs/labs">GitHub repository</a><a href="README.md">Read the guide</a><a href="AGENT-PROMPT.md">Prompt file</a></div>
+   </section>
+ </section>
+ <footer>Everything stays on this computer. The customer, the shop and every order are fictional. The checks cover the scripted agent’s route only.</footer>
+</main>
+</body></html>

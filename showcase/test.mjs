@@ -21,11 +21,27 @@ async function post(path, data, expected=200) {
 
 test('gallery, roadmap and folders agree', async()=>{
   const index = await (await fetch(url+'/catalog')).json();
-  assert.deepEqual(index.catalog.filter(d=>d.slug).map(d=>d.id),Object.keys(choices));
+  assert.deepEqual(index.catalog.filter(d=>d.slug).map(d=>d.id),[...Object.keys(choices),'14']);
+  const lab = await fetch(url+'/webmcp/');
+  assert.match(await lab.text(),/Send a gift/);
+  assert.match(lab.headers.get('content-security-policy'),/frame-ancestors 'self'/);
+  assert.equal((await fetch(url+'/webmcp.zip')).status,404);
   assert.deepEqual(catalog.filter(d=>d.stage==='branch').map(d=>d.id),['12','13']);
   assert.deepEqual(catalog.filter(d=>d.stage==='planned').map(d=>d.id),['06','07','08','09','10','11']);
   for(const path of ['/','/style.css','/ui.js','/diagram.svg','/geist.woff2']) assert.equal((await fetch(url+path)).status,200);
   assert.equal((await fetch(url+'/server.mjs')).status,404);
+  for(const id of Object.keys(choices)){
+    const prompt = await fetch(url+'/prompts/'+id);
+    const body = await prompt.text();
+    assert.match(body,new RegExp('Demo '+id));
+    assert.match(body,/git clone https:\/\/github.com\/missionbound-labs\/labs.git/);
+    assert.match(body,/git pull --ff-only/);
+  }
+  assert.equal((await fetch(url+'/prompts/06')).status,404);
+  const setup = await (await fetch(url+'/webmcp/AGENT-PROMPT.md')).text();
+  assert.match(setup,/node lab.mjs/);
+  assert.match(setup,/git clone https:\/\/github.com\/missionbound-labs\/labs.git/);
+  assert.match(setup,/git pull --ff-only/);
 });
 const check = async(id,choice)=>post('/run',{id,choice});
 test('a missing tool never reaches the drafting server', async()=>{

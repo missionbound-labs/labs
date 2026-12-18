@@ -32,7 +32,11 @@ Steps. Do the work yourself; ask me only where a step says so.
    - Node.js missing or older than 20: stop and tell me how to install it. Do not install it.
    - AWS CLI missing: tell me how to install it for my operating system and wait.
    - AgentCore CLI missing: ask me whether you may run `npm install -g @aws/agentcore`.
-3. **Get the code.** `git clone --depth 1 https://github.com/missionbound-labs/labs missionbound-labs`,
+   - If Git is missing, stop and explain how to install it.
+3. **Get the code.** For a new checkout run `git clone https://github.com/missionbound-labs/labs.git missionbound-labs`.
+   To reuse a checkout, verify its origin is missionbound-labs/labs and check `git status --short --branch`.
+   On clean main tracking origin/main with no local commits, run `git pull --ff-only origin main`.
+   Otherwise preserve the checkout and ask before updating. Keep it for future labs. In either case,
    then change into `missionbound-labs/demos/05-policy-blindspots`. There is no `npm install`.
 4. **Run the local model first.** `node demo.mjs --local` and `node --test test.mjs`. Show me the
    output and explain in two sentences what the reset is. Nothing here touches AWS.

@@ -28,9 +28,11 @@ Steps. Do the work yourself; ask me only where a step says so.
 2. **Check what is needed.** Run `node --version` and `git --version`.
    - If Node.js is missing or older than 20, stop and tell me how to install it for my
      operating system. Do not install it yourself.
-   - If git is missing, ask me whether you may download the repository as a ZIP from GitHub
-     instead.
-3. **Get the code.** `git clone --depth 1 https://github.com/missionbound-labs/labs missionbound-labs`,
+   - If Git is missing, stop and explain how to install it.
+3. **Get the code.** For a new checkout run `git clone https://github.com/missionbound-labs/labs.git missionbound-labs`.
+   To reuse a checkout, verify its origin is missionbound-labs/labs and check `git status --short --branch`.
+   On clean main tracking origin/main with no local commits, run `git pull --ff-only origin main`.
+   Otherwise preserve the checkout and ask before updating. Keep it for future labs. In either case,
    then change into `missionbound-labs/demos/01-absent-tool`. Do not run `npm install`: the lab
    has no dependencies.
 4. **Read before you run.** Open `README.md` and `demo.mjs` and tell me in one or two sentences

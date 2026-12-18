@@ -3,11 +3,17 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { catalog } from './catalog.mjs';
 import { choices, run, review } from './experiments.mjs';
+import { serveLab } from '../demos/14-webmcp-gift/lab.mjs';
 
 const types = {'index.html':'text/html','ui.js':'text/javascript','style.css':'text/css','geist.woff2':'font/woff2','geist-license.txt':'text/plain','diagram.svg':'image/svg+xml'};
 const files = new Map(Object.entries(types).map(([file,type])=>[
   file==='index.html'?'/':'/'+file, [type,readFileSync(new URL('./public/'+file,import.meta.url))]
 ]));
+
+for (const {id,slug} of catalog) {
+  if (slug && choices[id]) files.set('/prompts/'+id, ['text/plain; charset=utf-8',
+    readFileSync(new URL('../demos/'+slug+'/AGENT-PROMPT.md',import.meta.url))]);
+}
 
 async function readInput(req) {
   const chunks = [];
@@ -44,6 +50,7 @@ export function server() {
       const [type,data] = files.get(req.url);
       return res.writeHead(200,{'Content-Type':type}).end(data);
     }
+    if (req.url.startsWith('/webmcp/')) return serveLab(req,res,'/webmcp/');
     if (req.method==='GET' && req.url==='/catalog') return send(200,{catalog,choices});
     if (req.method!=='POST' || !['/run','/hook','/edge/reviews','/gateway'].includes(req.url)) return send(404,{error:'Unknown route'});
     if (req.headers['content-type']!=='application/json' || (req.headers.origin && req.headers.origin!=='http://'+host)) return send(403,{error:'Same origin JSON only'});

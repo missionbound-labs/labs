@@ -1,3 +1,5 @@
+import { setupPrompt } from '/webmcp/prompt.mjs';
+
 const app = document.querySelector('#app');
 const repo = 'https://github.com/missionbound-labs/labs/tree/main/demos/';
 const icons = {
@@ -28,10 +30,14 @@ const icon = id => '<svg aria-hidden="true" viewBox="0 0 26 26"><path d="'+icons
 const play = '<svg aria-hidden="true" viewBox="0 0 20 20"><path fill="currentColor" d="M4 2v16l14-8Z"/></svg>';
 let catalog, choices, active;
 function home() {
-  const live = catalog.filter(d=>choices[d.id]);
+  const live = catalog.filter(d=>d.slug);
   const cards = live.map(({id})=>{
+    if(id==='14') return '<article class="card web"><div class="row"><svg aria-hidden="true" viewBox="0 0 26 26"><rect x="2" y="4" width="22" height="18" rx="3"/><path d="M2 10h22M6 7h2m4 0h1M9 16h8"/></svg><small>Lab 14</small></div>'+
+      '<span class="kicker">WebMCP</span><h3>Can a search reveal a private note?</h3>'+
+      '<p>Order a gift using two local pages. Check what the shop actually received.</p>'+
+      '<div class="row"><a href="/webmcp/#watch">'+play+'Watch demo</a><a href="/webmcp/#lab">Open lab</a></div></article>';
     const [tag,title,summary] = intro[id];
-    return '<a class="card" href="#demo/'+id+'"><div class="row">'+icon(id)+'<small>MB-'+id+'</small></div><span class="kicker">'+tag+'</span><h3>'+title+'</h3><p>'+summary+'</p><b>'+play+'Run demo</b></a>';
+    return '<a class="card" href="#demo/'+id+'"><div class="row">'+icon(id)+'<small>Lab '+id+'</small></div><span class="kicker">'+tag+'</span><h3>'+title+'</h3><p>'+summary+'</p><b>'+play+'Open lab</b></a>';
   });
   return '<section class="hero"><div><small class="eyebrow">Agent security experiments</small><h1>Give agents a job.<br><em>Set the limits.</em></h1><p>Let an agent decide how to do the work. Test which actions its tools actually allow.</p><div class="actions"><a class="primary" href="#demo/02">'+play+'Try the PR reviewer</a><a class="secondary" href="#controls">Explore control points</a></div></div><img src="/diagram.svg" alt="Four possible control points for one action" width="540" height="349"></section>'+
     '<section id="demos"><div class="row heading"><h2>Interactive demos</h2><span>'+live.length+' runnable experiments</span></div><div class="grid">'+cards.join('')+
@@ -42,11 +48,15 @@ function demo(id) {
   const d = catalog.find(x=>x.id===id);
   const [tag,title,summary,lesson,scope] = intro[id];
   const options = choices[id].map((v,i)=>'<option value="'+i+'">'+(names[v] ?? (id==='05' ? 'Refund another $'+v : v))+'</option>').join('');
-  app.innerHTML = back()+'<section class="detail"><small class="eyebrow">MB-'+id+' / '+tag+'</small><h1>'+title+'</h1><p>'+summary+'</p>'+
+  app.innerHTML = back()+'<section class="detail"><small class="eyebrow">Lab '+id+' / '+tag+'</small><h1>'+title+'</h1><p>'+summary+'</p>'+
     '<form><label>Try an action<select>'+options+'</select></label>'+
     (id==='02'?'<label>Review text<input maxlength="160" required value="Please check the discount logic."></label>':'')+
     '<button class="primary">'+play+'Run comparison</button></form>'+
-    '<div id="result" aria-live="polite"></div><div class="notes"><h2>What to look for</h2><p>'+lesson+'</p><p>'+scope+'</p><a href="'+repo+d.slug+'">Source and setup</a></div></section>';
+    '<div id="result" aria-live="polite"></div><div class="notes"><h2>What to look for</h2><p>'+lesson+'</p><p>'+scope+'</p></div>'+
+    '<div class="notes"><h2>Run on your own computer</h2><p>Paste the prompt into Codex, Claude Code or another coding agent. It will guide you through setup and verification.</p>'+
+    (id==='05'?'<p>The full lab uses your AWS account and can incur charges. The comparison above runs locally.</p>':'')+
+    '<div id="prompt"></div><a href="'+repo+d.slug+'">Source and setup</a></div></section>';
+  setupPrompt(app.querySelector('#prompt'),'/prompts/'+id);
   const form = app.querySelector('form');
   form.oninput = ()=>{app.querySelector('#result').replaceChildren();};
   form.onsubmit = e=>{
@@ -100,7 +110,7 @@ async function controls(key) {
     return [{...result,label:name}];
   }));
   if (key!=='browser') return;
-  const api = window.toolManager ?? navigator.modelContext;
+  const api = window.toolManager ?? document.modelContext ?? navigator.modelContext;
   status.textContent='Local page handler only. Native WebMCP registration is unavailable here.';
   if (!api?.registerTool) return;
   const signal=active.signal;
@@ -116,7 +126,8 @@ function render() {
   active?.abort(); active = new AbortController();
   const [page,id] = location.hash.slice(1).split('/');
   document.title = (page==='demo' && intro[id] ? intro[id][1] : 'Agent security experiments')+' · Missionbound Labs';
-  if(page==='demo' && Object.hasOwn(choices,id)) demo(id);
+  if(page==='demo' && id==='14') location.replace('/webmcp/#watch');
+  else if(page==='demo' && Object.hasOwn(choices,id)) demo(id);
   else if(page==='controls') controls(Object.hasOwn(planes,id)?id:'hook');
   else if(page==='plan') {
     app.innerHTML=back()+'<section class="detail"><small class="eyebrow">From the Labs repository</small><h1>Roadmap</h1><p>Only runnable demos appear in the gallery.</p>'+

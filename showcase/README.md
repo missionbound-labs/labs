@@ -31,6 +31,13 @@ Use `PORT` to change the port. Stop the process with Ctrl+C. Restart after chang
 | 03 | Cedar WASM, the session policies, the scripted agent and the ticket fixture | Export writes into a local array |
 | 04 | Dogwood WASM with and without the temporal rule | The ticket and search fixtures contain the same instruction |
 | 05 | The offline policy simulator, two calls per case | Results do not establish behavior in a live AWS account |
+| 14 | Local WebMCP tools in customer and shop frames, called by a scripted host | Same-origin sample pages. Only the scripted route checks outgoing values |
+
+## Watch or run the gift experiment
+
+Select **Watch demo** to play the two recorded traces. Choose **Open lab** to run a fresh WebMCP experiment in your browser. See the [standalone instructions](../demos/14-webmcp-gift/) in this repository. The checkout contains everything required to run locally with Node.js 20+.
+
+Each available lab has **Copy prompt**. It reads that lab's own setup guide. The agent clones the GitHub repository once and can update a clean main checkout with `git pull --ff-only origin main`. Only published changes are available to new users.
 
 ## One job at four control points
 

@@ -59,6 +59,14 @@ In development on separate branches. These demos have no runner on main yet.
 | 12 | The chat is a GUI | A chat and a form offer the same actions and apply the same refund rules | Your machine |
 | 13 | Speech without the right to commit | A customer can confirm only the offer the service actually returned | Your machine |
 
+## Browser labs available now
+
+| # | Demo | The claim | Runs on | Prompt |
+|---|---|---|---|---|
+| 14 | [A gift order with a private note](demos/14-webmcp-gift/) | A permitted search can carry a private case number. Compare tool names, session restrictions and value labels. | Your machine | [Agent setup](demos/14-webmcp-gift/AGENT-PROMPT.md) |
+
+Watch a recorded run or run the [standalone WebMCP lab](demos/14-webmcp-gift/) with `node lab.mjs` from its folder. No install or account required.
+
 Demos 03, 04 and 05 tell one story: a support agent reads a ticket with an injected instruction.
 Demo 03 stops it with a session mandate, Demo 04 with a temporal rule (and shows where that
 rule goes blind), and Demo 05 moves the same idea to a live AgentCore Gateway.
