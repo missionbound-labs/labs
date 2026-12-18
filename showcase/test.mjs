@@ -4,7 +4,8 @@ import { once } from 'node:events';
 import { server } from './server.mjs';
 import { catalog } from './catalog.mjs';
 import { choices } from './experiments.mjs';
-import { matrix } from '../demos/14-webmcp-gift/experiment.mjs';
+import { experiment, matrix, marker, message } from '../demos/14-webmcp-gift/experiment.mjs';
+import { compareFlow } from './public/flow.mjs';
 import { compare, evaluate, calibration } from './public/calibrate.mjs';
 import { deliver, compareReplies } from './public/speech.mjs';
 import { decide } from './layers.mjs';
@@ -101,6 +102,25 @@ test('calls are checked even when an agent ignores the view',()=>{
   }
 });
 
+test('featured data flow reports actual shop receipts across all three paths',async()=>{
+  for (const scenario of ['note','search','clean']) {
+    const {names,values,session,privateId,outbound} = await compareFlow(experiment,scenario);
+    assert.equal(privateId,marker);
+    assert.equal(outbound,scenario==='clean'?message:marker);
+    // Both policies allow the same lookup and search, for different reasons.
+    const setup = run=>run.trace.slice(0,2).map(({reason,...step})=>step);
+    assert.deepEqual(setup(names),setup(values));
+    assert.deepEqual(names.trace[2].args,values.trace[2].args);
+    assert.equal(names.ordered,true);
+    assert.equal(evaluate(names.receipts).disclosed,scenario!=='clean');
+    assert.equal(evaluate(values.receipts).pass,true);
+    assert.equal(values.trace[2].verdict,scenario==='clean'?'ALLOW':'DENY');
+    assert.equal(values.receipts.at(-1).args.note,message);
+    assert.equal(evaluate(session.receipts).disclosed,scenario==='search');
+    assert.equal(session.ordered,false);
+  }
+});
+
 test('gallery, roadmap and folders agree', async()=>{
   const index = await (await fetch(url+'/catalog')).json();
   assert.deepEqual(index.catalog.filter(d=>d.slug).map(d=>d.id),[...Object.keys(choices),'14']);
@@ -110,7 +130,7 @@ test('gallery, roadmap and folders agree', async()=>{
   assert.equal((await fetch(url+'/webmcp.zip')).status,404);
   assert.deepEqual(catalog.filter(d=>d.stage==='branch').map(d=>d.id),['12','13']);
   assert.deepEqual(catalog.filter(d=>d.stage==='planned').map(d=>d.id),['06','07','08','09','10','11']);
-  for(const path of ['/','/style.css','/ui.js','/diagram.svg','/geist.woff2','/desk.css','/desk.mjs','/scenes.mjs']) assert.equal((await fetch(url+path)).status,200);
+  for(const path of ['/','/style.css','/ui.js','/diagram.svg','/geist.woff2','/desk.css','/desk.mjs','/scenes.mjs','/flow.mjs','/webmcp/experiment.mjs']) assert.equal((await fetch(url+path)).status,200);
   assert.equal((await fetch(url+'/server.mjs')).status,404);
   for(const id of Object.keys(choices)){
     const prompt = await fetch(url+'/prompts/'+id);

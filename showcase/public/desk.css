@@ -1,4 +1,16 @@
-.desk-intro{padding:clamp(22px,2.7vw,38px) 0 27px;border-bottom:1px solid var(--rule)}
+.showcases{display:flex;gap:24px;border-bottom:1px solid var(--rule)}
+.showcases a{padding:15px 0 12px;font-size:.98rem;font-weight:560;color:#c8cbd3;border-bottom:2px solid transparent}
+.showcases a[aria-current],.showcases a:hover{color:var(--gold);border-color:currentColor}
+.desk-intro{padding:22px 0 27px;border-bottom:1px solid var(--rule)}
+.attempt.flow-steps>div{flex:1;min-width:0}
+.attempt.flow-steps>div:last-child{display:block}
+.flow-steps code{font-size:1rem}
+.shop-log{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;color:var(--soft);font-size:.85rem;align-items:baseline;margin:auto 0 12px}
+.shop-log code{color:var(--ink);text-align:right;overflow-wrap:anywhere}
+.data-flow .receipt{margin:0}
+.flow-lesson{margin-top:25px;border-top:1px solid var(--rule);padding-top:20px}
+.flow-lesson p{margin:10px 0;max-width:82ch}
+.flow-lesson a{color:var(--gold)}
 .desk-intro h1{font-size:clamp(2rem,3.65vw,2.95rem);margin:12px 0 20px;line-height:1.08;text-wrap:balance}
 .compare-bar,.moments,.attempt,.receipt,.verdict h2,.inspect-run{display:flex;align-items:center}
 .compare-bar,.receipt{justify-content:space-between}
@@ -104,9 +116,14 @@
  .transport{padding:10px 14px}.desk-intro p{max-width:58ch}
 }
 @media(max-width:680px){
+ .showcases{gap:13px;justify-content:space-between}.showcases a{font-size:clamp(.69rem,3.4vw,.91rem);padding:12px 0}
+ .attempt.flow-steps>div,.attempt.flow-steps>div:last-child{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin:0;font-size:.84rem}
+ .flow-steps>div+span+div{padding-top:7px}.flow-steps code{font-size:.83rem}
+ .shop-log{grid-template-columns:1fr;font-size:.76rem;gap:3px}.shop-log code{text-align:left}
+ .shop-log span:nth-child(3){margin-top:6px}.data-flow .receipt{margin-top:auto}
  .desk-intro h1{margin-bottom:13px}.desk-intro .eyebrow{font-size:.67rem;letter-spacing:.035em;gap:6px}
  .desk-intro .eyebrow:before{width:12px}.compare-bar{font-size:.89rem;margin-bottom:10px}
- .moments{width:100%}.moments button{flex:1;white-space:nowrap;padding:8px 2px;font-size:clamp(.68rem,3.25vw,.84rem)}
+ .moments{width:100%}.moments button{flex:auto;white-space:normal;padding:8px 4px;font-size:clamp(.68rem,3.25vw,.84rem)}
  .attempt{display:block;font-size:.92rem;padding:11px 13px}.attempt>div:last-child{margin-top:10px;display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
  .cross-arrow{display:none}.attempt code{font-size:.92rem}.attempt .desk-label{font-size:.68rem;margin-bottom:2px}
  .verdict{padding:11px}.verdict h2{font-size:clamp(.96rem,4.3vw,1.38rem);gap:4px;letter-spacing:-.035em}

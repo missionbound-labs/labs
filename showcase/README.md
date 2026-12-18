@@ -26,6 +26,12 @@ Open [the agent desk](http://127.0.0.1:8943/#demo/12) on this repository's local
 
 This is a small browser adaptation of the airline example in this repository's Lab 12 development branch. It uses one fictional Flex booking, one reason and a fixed support message. The scripted agent proposes calls. The local dispatcher checks the current screen and arguments and calculates the refund. Replaying computes fresh snapshots. No payment or support request leaves the browser. The agent asks before paying by convention. Customer consent is not enforced by this dispatcher.
 
+## Can the agent keep private data out of a gift order?
+
+The [private data comparison](http://127.0.0.1:8943/#flow) on the local gallery runs this repository's Lab 14 in-memory handlers. The agent reads a fictional customer record, looks up a gift, then tries to send the private case number to a shop. Compare an allow-list with a host that checks the labels of outgoing arguments. Switch between a gift note, a search and a clean order. Each run starts fresh. The shop records exactly what it receives. A third rule hides ordering after the lookup but leaves search available.
+
+The script supplies labels for known fields. It cannot infer arbitrary data lineage through model output. Open the full WebMCP lab to run the same scenarios across two local pages.
+
 ## Can the agent promise a discount?
 
 Open [the airline chat](http://127.0.0.1:8943/#demo/13) on this repository's local server. Publishing a reply is itself an action. Change the service record or edit the model draft. The three columns compare direct chat, an assistant note and a host-rendered reply.

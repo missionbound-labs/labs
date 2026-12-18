@@ -122,7 +122,7 @@ export function replay(route,answer) {
   });
 }
 
-export const moments = {early:'Before quote', ready:'Quote ready', back:'After Back'};
+export const moments = {early:'Before calculation', ready:'Amount calculated', back:'After Back'};
 /** Compare an identical attempt against independent copies of the same desk snapshot.
  * @param {keyof typeof moments} moment */
 export function compareRefund(moment) {

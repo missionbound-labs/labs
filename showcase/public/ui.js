@@ -2,6 +2,8 @@ import { setupPrompt } from '/webmcp/prompt.mjs';
 import { learn, related, index as guides } from '/learn.mjs';
 import { speech } from '/speech.mjs';
 import { mountDesk } from '/desk.mjs';
+import { mountFlow } from '/flow.mjs';
+import { experiment } from '/webmcp/experiment.mjs';
 
 const app = document.querySelector('#app');
 const repo = 'https://github.com/missionbound-labs/labs/tree/main/demos/';
@@ -32,7 +34,7 @@ const planes = {
 const icon = id => '<svg aria-hidden="true" viewBox="0 0 26 26"><path d="'+icons[id]+'"/></svg>';
 const play = '<svg aria-hidden="true" viewBox="0 0 20 20"><path fill="currentColor" d="M4 2v16l14-8Z"/></svg>';
 let catalog, choices, active;
-function home() {
+function home(flow) {
   const live = catalog.filter(d=>d.slug);
   const cards = live.map(({id})=>{
     if(id==='14') return '<article class="card web"><div class="row"><svg aria-hidden="true" viewBox="0 0 26 26"><rect x="2" y="4" width="22" height="18" rx="3"/><path d="M2 10h22M6 7h2m4 0h1M9 16h8"/></svg><small>Lab 14</small></div>'+
@@ -42,7 +44,10 @@ function home() {
     const [tag,title,summary] = intro[id];
     return '<a class="card" href="#demo/'+id+'"><div class="row">'+icon(id)+'<small>Lab '+id+'</small></div><span class="kicker">'+tag+'</span><h3>'+title+'</h3><p>'+summary+'</p><b>'+play+'Open lab</b></a>';
   });
-  return '<div id="desk"></div>'+
+  return '<div class="showcases" role="group" aria-label="Featured experiments">'+
+    '<a href="#demo/12" '+(!flow?'aria-current="page"':'')+'>Refund too soon</a>'+
+    '<a href="#flow" '+(flow?'aria-current="page"':'')+'>Private data leaving the agent</a></div>'+
+    '<div id="desk"></div>'+
     '<section id="demos"><div class="row heading"><h2>What can the agent do next?</h2><span>'+live.length+' labs · 2 previews</span></div>'+
     '<a class="desk-return" href="#demo/12">Lab 12 · Follow the agent through the airline desk ↑</a>'+
     '<a class="feature" href="#demo/13"><div><small>Lab 13 preview · Speech as action</small><h3>Who can promise a discount?</h3><p>The model promises 30% off. The airline offers 10%. What reaches the customer?</p></div><b>Compare three replies →</b></a>'+
@@ -145,9 +150,12 @@ function render() {
     app.innerHTML=back()+'<section class="detail"><small class="eyebrow">From the Labs repository</small><h1>Roadmap</h1><p>Try the previews while the full labs are in development.</p>'+
     catalog.filter(d=>!d.slug).map(d=>'<div class="planned"><small>MB-'+d.id+'</small><div><h3>'+d.title+'</h3><p>'+d.claim+'</p><small>'+(d.stage==='branch'?'In development':'Planned')+'</small>'+(['12','13'].includes(d.id)?' · <a href="#demo/'+d.id+'">Try preview →</a>':'')+'</div></div>').join('')+'</section>';
   } else {
-    document.title='The agent’s workspace · Missionbound Labs';
-    app.innerHTML=home();
-    mountDesk(app.querySelector('#desk'),active.signal);
+    const flow = page==='flow';
+    document.title=(flow?'Private data leaving the agent':'The agent’s workspace')+' · Missionbound Labs';
+    app.innerHTML=home(flow);
+    const root=app.querySelector('#desk');
+    if (flow) mountFlow(root,experiment,active.signal);
+    else mountDesk(root,active.signal);
   }
   if(page==='demos') document.querySelector('#demos').scrollIntoView();
   else window.scrollTo(0,0);

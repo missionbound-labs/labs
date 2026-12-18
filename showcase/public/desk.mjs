@@ -58,7 +58,7 @@ function comparison(moment) {
   const result = compareRefund(moment);
   const takeaway = {
     early:'The customer asked for a quote. The agent tried to pay. Only B stopped it.',
-    ready:'Both paid before the customer agreed. Requiring consent takes a separate check.',
+    ready:'The airline calculated $850 − $50 = $800. Both paid before the customer agreed. Consent needs a separate check.',
     back:'Going back discarded the quote. The same call no longer works in B.'
   };
   return `<div class="attempt">
