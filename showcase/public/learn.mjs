@@ -459,8 +459,8 @@ export function learn(app,key,catalog,post) {
   if(!guide) {app.innerHTML=index();document.title='Learn · Missionbound Labs';return;}
   document.title=guide.title+' · Missionbound Labs';
   const labs=guide.labs.map(id=>{
-    const href=id==='14'?'/webmcp/#lab':'#demo/'+id;
-    return '<a href="'+href+'">Lab '+id+(['12','13'].includes(id)?' preview':'')+' · '+catalog.find(d=>d.id===id).title+' →</a>';
+    const href=id==='14'?'/webmcp/#lab':id==='12'?'/airline/':'#demo/'+id;
+    return '<a href="'+href+'">Lab '+id+(id==='13'?' preview':'')+' · '+catalog.find(d=>d.id===id).title+' →</a>';
   }).join('');
   const next=guides[guides.indexOf(guide)+1];
   app.innerHTML='<section class="guide"><a class="back" href="#learn">All guides</a>'+

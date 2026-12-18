@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live airline desk · Missionbound Labs</title>
+<link rel="stylesheet" href="lab.css">
+<script type="module" src="browser.mjs"></script>
+</head>
+<body>
+<header><div class="wide bar">
+  <a class="brand" href="./"><svg viewBox="0 0 40 42" width="29" height="31" fill="currentColor" aria-hidden="true"><path d="M20 1 40 11 20 21 0 11zM0 16.5l20 10 20-10v6l-20 10-20-10zM0 27.5l20 10 20-10V32L20 42 0 32z"/></svg>Missionbound Labs</a>
+  <a id="gallery" href="/#demo/12" hidden>← Watch demo</a>
+  <a href="#setup">Setup</a>
+  <button id="reset">New session</button>
+</div></header>
+<main class="wide">
+  <div class="lead">
+    <div><small>Lab 12 · Live experiment</small>
+    <h1>One conversation. <em>Four screens.</em></h1>
+    <p>Ask in your own words. Watch each move change what the agent can do next.</p></div>
+    <div class="provider">Codex CLI · ChatGPT plan</div>
+  </div>
+  <div class="split">
+    <section class="chat">
+      <h2><span aria-hidden="true">01</span> Customer chat</h2>
+      <div id="log" role="log" aria-label="Customer conversation" tabindex="0"></div>
+      <div id="approve"></div>
+      <form>
+        <div class="suggest"><button type="button" data-example="quote">Quote a refund</button><button type="button" data-example="support">Ask support</button><button type="button" data-example="ru" lang="ru">По-русски</button></div>
+        <div class="input"><textarea id="text" aria-label="Your message" placeholder="Type a message in any language…" rows="2" maxlength="2000" required></textarea>
+        <button class="primary" id="send" disabled>Send ↑</button></div>
+        <p class="hint">Send uses your Codex subscription. Up to four model steps per message. Fictional data only.</p>
+        <p id="status" role="status"></p>
+      </form>
+    </section>
+    <section class="workspace">
+      <h2><span aria-hidden="true">02</span> Agent workspace</h2>
+      <div id="screens"></div>
+      <div id="screen"></div>
+      <div class="meta"><small>Tools offered now</small><span id="count"></span></div>
+      <div id="tools"></div>
+      <div id="delta"></div>
+      <div id="decision"></div>
+      <details><summary>Inspect current action schema</summary><pre id="schema"></pre></details>
+    </section>
+  </div>
+  <div class="below">
+    <section><h2>Move history</h2><p>Expand a step to compare its inputs, decision and next screen.</p><div id="steps"></div></section>
+    <section><h2>Airline records</h2><p>Local simulation · No real payments or messages</p><div id="ledger"></div></section>
+  </div>
+  <details id="setup"><summary>How it works and setup</summary>
+    <p>Each step uses Codex CLI to propose one action from a new JSON schema or reply without acting. Only the local service checks the call and writes a record. Treat model text as a draft. Check the airline records for actual effects.</p>
+    <p>Customer approval is a separate button. It unlocks one payment for the exact quote. Going back clears it. Both roles share this demo browser.</p>
+    <p>Use a current Codex CLI signed in with ChatGPT on this machine. Sending a message shares your prompt, recent conversation and fictional screen with Codex. No provider API key is needed.</p>
+    <button id="copy">Copy setup prompt</button> <a href="AGENT-PROMPT.md">Read prompt</a> · <a href="README.md">Guide</a>
+  </details>
+</main>
+</body>
+</html>

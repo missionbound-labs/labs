@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { catalog } from './catalog.mjs';
 import { choices, run, review } from './experiments.mjs';
 import { serveLab } from '../demos/14-webmcp-gift/lab.mjs';
+import { airline } from '../demos/12-chat-is-a-gui/server.mjs';
 import { checkDraft, starter } from './cedar-workshop.mjs';
 import { runLayers } from './layers.mjs';
 import { refundPaths, refundService } from './refund.mjs';
@@ -46,6 +47,7 @@ async function harness(event, before) {
 }
 
 export function server() {
+  const liveDesk = airline();
   const refund = refundService();
   let busy = 0;
   return createServer(async (req,res)=>{
@@ -60,6 +62,7 @@ export function server() {
       return res.writeHead(200,{'Content-Type':type}).end(data);
     }
     if (req.url.startsWith('/webmcp/')) return serveLab(req,res,'/webmcp/');
+    if (req.url.startsWith('/airline/')) return liveDesk(req,res,'/airline/');
     if (req.method==='GET' && req.url==='/catalog') return send(200,{catalog,choices});
     if (req.method==='GET' && req.url==='/learn/cedar') return send(200,starter);
     if (req.method!=='POST' || !['/run','/hook','/edge/reviews','/gateway','/learn/cedar','/learn/layers',...refundPaths].includes(req.url)) return send(404,{error:'Unknown route'});

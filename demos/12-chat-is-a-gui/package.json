@@ -1,0 +1,17 @@
+{
+  "name": "demo-12-chat-is-a-gui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An airline desk with per-screen agent actions and separate customer approval",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "demo": "node demo.mjs",
+    "web": "node server.mjs",
+    "test": "node --test test.mjs",
+    "check": "node generate.mjs"
+  },
+  "license": "MIT"
+}

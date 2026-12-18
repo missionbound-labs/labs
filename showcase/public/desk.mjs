@@ -77,7 +77,7 @@ function comparison(moment) {
  * @param {(url:string,input:object)=>Promise<any>} post */
 export function mountDesk(root,signal,post) {
   root.innerHTML = `<section class="desk-intro">
-    <small class="eyebrow">AI agent security · Lab 12 preview · Simulation</small>
+    <small class="eyebrow">AI agent security · Lab 12 · Simulation</small>
     <h1>What stops an AI agent from issuing a refund <em>too soon?</em></h1>
     <div class="compare-bar"><span>One refund request. Three rules.</span>
       <div class="moments" role="group" aria-label="When the agent tries to pay">${Object.entries(moments).map(([id,name])=>
@@ -86,6 +86,7 @@ export function mountDesk(root,signal,post) {
     <div class="comparison" aria-live="polite" aria-atomic="true">${comparison('early')}</div>
     <div class="consent"></div>
     <div class="inspect-run"><button class="primary" data-show>Follow the agent in B ↓</button>
+      <a class="primary" href="/airline/">Open live lab · C →</a>
       <details><summary>Compare call traces</summary><pre></pre></details></div>
   </section>
   <section class="desk-tour" tabindex="-1">

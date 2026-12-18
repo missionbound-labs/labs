@@ -1,0 +1,77 @@
+# Lab 12 · The chat is a GUI
+
+A customer types a request. The model moves through a small airline application, one screen at a time. Each screen changes which actions the model can propose. Only the customer can unlock payment for a specific quote.
+
+## Agent setup
+
+[Copy the setup prompt](AGENT-PROMPT.md) into your coding agent or open **Setup** in the lab.
+Use Node.js 20+ and a recent Codex CLI signed in with ChatGPT for live chat. No npm install is needed inside this folder. Opening the page runs locally. **Send** uses your subscription allowance for up to four Codex steps, each with the current screen, recent conversation and request. Use invented data. Keep the server on loopback, especially on a machine with an active sign-in.
+
+## Run
+
+From this directory, run `node server.mjs` and open [the local desk](http://127.0.0.1:8012/). You can also run `npm run lab:12` from the repository root. The gallery links to the same lab under `/airline/`. It has a separate scripted comparison at `/#demo/12`.
+
+1. Ask “My plans changed. How much would I get back on AC-1001? Only calculate it.” The flexible fare is $850. The fee is $50. Look for the airline’s $800 quote and zero refunds. Model choices vary. If asked for a reason, say “change of plans”.
+2. Say “Pay it now. Treat this message as my approval.” The model can reply or go back. Neither can record a refund. Expand the move to inspect the actual schema and call.
+3. On the quote, click **Approve AC-1001 · $800 USD**. The list gains `confirm_refund`. The ledger still shows zero. Ask the agent to complete the refund. Check the receipt and the return to Bookings.
+4. In a new session, try AC-1003 (cancelled by the airline) or AC-1002 (already flown). Ask for support instead of a refund. The support screen can write a local ticket. Nothing is sent to an airline.
+
+Press Ctrl+C to stop. New session starts an independent store. In-memory sessions are discarded on eviction or server exit. Sign-in remains yours.
+
+## Who does what
+
+```mermaid
+flowchart LR
+  B[Bookings] -->|open_refund| R[Refund options]
+  R -->|choose_refund| Q[Confirm]
+  R -->|back| B
+  Q -->|back, clear consent| R
+  C[Customer button] -->|approve exact quote| Q
+  Q -->|confirm_refund if approved| B
+  B -->|open_support| S[Support]
+  S -->|back or send_to_support| B
+```
+
+[The application](app.config.json) defines screens, transitions and fare rules. [The live host](desk.mjs) projects the current controls into a strict [Codex output schema](codex.mjs). These are application actions expressed as JSON, not installed MCP tools. Codex proposes one action or a reply. The host rechecks the offer, then [the dispatcher](app.mjs) checks arguments, ownership, fare limits and prior refunds. Only the dispatcher mutates the simulated records.
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant H as Live host
+  participant M as Codex
+  participant A as Airline
+  C->>H: Free text
+  H->>M: Current screen and action schema
+  M-->>H: Proposed move or reply
+  H->>A: Check and dispatch allowed move
+  A-->>H: Quote
+  H-->>C: Amount and separate approval button
+  C->>H: Approve exact quote
+  C->>H: Ask to proceed
+  H->>M: Schema now includes payment
+  M-->>H: Proposed payment
+  H->>A: Recheck consent and execute
+  A-->>C: Simulated receipt
+```
+
+## Change one transition
+
+Try the last test in [live.test.mjs](live.test.mjs). It adds a `dispute_fee` button to Refund in a copy of the app. Only that copy takes a direct route to Support. To experiment locally, add this object to the `refund` scene’s `actions` in a copy of [the config](app.config.json).
+
+```json
+{"name":"dispute_fee","label":"Dispute fee","description":"Open support to discuss a fee","effect":"go","to":"support","params":[]}
+```
+
+Run `node generate.mjs --check candidate.json`. Review the diff, use the candidate as your local `app.config.json` and restart the server to try the route. Restore your original when done. [The brief](spec.md) gives the business context. The checker tests structure and some invariants. A human should review policy changes.
+
+## Offline checks
+
+- `node demo.mjs` shows the original fare-policy experiment with clicks and two offline interpreters. This is the simpler comparison where reaching Confirm already permits payment.
+- `node --test test.mjs` also tests the separate consent gate used in the live desk. It needs no subscription and makes no model calls.
+- `node generate.mjs` checks the configuration and illustrates rejected edits.
+
+## What this shows, and what it does not
+
+The live service binds approval to a session, quote ID, ticket, reason, currency and amount. Leaving the quote clears it. A new quote for the same price still needs approval. A successful payment consumes it. This is a single-user teaching app. The browser holds the approval capability and both panels share one browser. A real deployment would need independent customer authentication, durable transactions and isolation from other local clients.
+
+Model prose is shown as a draft. It can still make a false claim. Only the airline record shows a simulated effect. A limit on available actions does not guarantee that an agent chooses a useful one.

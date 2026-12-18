@@ -180,12 +180,16 @@ test('featured data flow reports actual shop receipts across all three paths',as
 
 test('gallery, roadmap and folders agree', async()=>{
   const index = await (await fetch(url+'/catalog')).json();
-  assert.deepEqual(index.catalog.filter(d=>d.slug).map(d=>d.id),[...Object.keys(choices),'14']);
+  assert.deepEqual(index.catalog.filter(d=>d.slug).map(d=>d.id),[...Object.keys(choices),'12','14']);
+  for (const file of ['','browser.mjs','lab.css','AGENT-PROMPT.md']) {
+    assert.equal((await fetch(url+'/airline/'+file)).status,200);
+  }
+  assert.equal((await fetch(url+'/airline/codex.mjs')).status,404);
   const lab = await fetch(url+'/webmcp/');
   assert.match(await lab.text(),/Send a gift/);
   assert.match(lab.headers.get('content-security-policy'),/frame-ancestors 'self'/);
   assert.equal((await fetch(url+'/webmcp.zip')).status,404);
-  assert.deepEqual(catalog.filter(d=>d.stage==='branch').map(d=>d.id),['12','13']);
+  assert.deepEqual(catalog.filter(d=>d.stage==='branch').map(d=>d.id),['13']);
   assert.deepEqual(catalog.filter(d=>d.stage==='planned').map(d=>d.id),['06','07','08','09','10','11']);
   for(const path of ['/','/style.css','/ui.js','/diagram.svg','/geist.woff2','/desk.css','/desk.mjs','/scenes.mjs','/flow.mjs','/webmcp/experiment.mjs']) assert.equal((await fetch(url+path)).status,200);
   assert.equal((await fetch(url+'/server.mjs')).status,404);

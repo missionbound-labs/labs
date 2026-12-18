@@ -37,6 +37,10 @@ let catalog, choices, active;
 function home(flow) {
   const live = catalog.filter(d=>d.slug);
   const cards = live.map(({id})=>{
+    if(id==='12') return '<article class="card web"><div class="row"><svg aria-hidden="true" viewBox="0 0 26 26"><path d="M3 4h20v14H10l-6 5v-5H3zM8 9h10M8 13h6"/></svg><small>Lab 12</small></div>'+
+      '<span class="kicker">Agent workspace</span><h3>Who can release a refund?</h3>'+
+      '<p>Type your own request. Follow the tools Codex gets on each screen and approve an exact amount.</p>'+
+      '<div class="row"><a href="#demo/12">'+play+'Watch demo</a><a href="/airline/">Open live lab</a></div></article>';
     if(id==='14') return '<article class="card web"><div class="row"><svg aria-hidden="true" viewBox="0 0 26 26"><rect x="2" y="4" width="22" height="18" rx="3"/><path d="M2 10h22M6 7h2m4 0h1M9 16h8"/></svg><small>Lab 14</small></div>'+
       '<span class="kicker">WebMCP</span><h3>Can a search reveal a private note?</h3>'+
       '<p>Order a gift using two local pages. Check what the shop actually received.</p>'+
@@ -48,7 +52,7 @@ function home(flow) {
     '<a href="#demo/12" '+(!flow?'aria-current="page"':'')+'>Refund too soon</a>'+
     '<a href="#flow" '+(flow?'aria-current="page"':'')+'>Private data leaving the agent</a></div>'+
     '<div id="desk"></div>'+
-    '<section id="demos"><div class="row heading"><h2>What can the agent do next?</h2><span>'+live.length+' labs · 2 previews</span></div>'+
+    '<section id="demos"><div class="row heading"><h2>What can the agent do next?</h2><span>'+live.length+' labs · 1 preview</span></div>'+
     '<a class="desk-return" href="#demo/12">Lab 12 · Follow the agent through the airline desk ↑</a>'+
     '<a class="feature" href="#demo/13"><div><small>Lab 13 preview · Speech as action</small><h3>Who can promise a discount?</h3><p>The model promises 30% off. The airline offers 10%. What reaches the customer?</p></div><b>Compare three replies →</b></a>'+
     '<div class="grid">'+cards.join('')+

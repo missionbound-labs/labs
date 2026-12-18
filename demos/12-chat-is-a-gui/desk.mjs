@@ -1,0 +1,120 @@
+// @ts-check
+import { randomUUID } from 'node:crypto';
+import { seed, view, dispatch, newSession, SCENES, TODAY } from './app.mjs';
+import { codex, responseSchema } from './codex.mjs';
+
+/** @typedef {import('./app.mjs').Call} Call */
+/** @typedef {{id:string,booking:string,reason:string,amount:number,currency:string}} Quote */
+/** @param {unknown} x */
+const object = x=>!!x && typeof x==='object' && !Array.isArray(x);
+/** @param {any} output @returns {Call|null} */
+function parse(output) {
+  if (!object(output) || typeof output.reply!=='string' || typeof output.continue!=='boolean' ||
+      output.reply.length>4000) throw Error('Invalid model response. No action taken.');
+  const a=output.action;
+  if (a===null) return null;
+  if (!object(a) || typeof a.name!=='string' || !object(a.args) ||
+      Object.keys(a).some(k=>!['name','args'].includes(k))) throw Error('Malformed proposal. No action taken.');
+  const args={...a.args};
+  if (a.name==='choose_refund' && args.amount===null) delete args.amount;
+  return {name:a.name,args};
+}
+
+/** Each tab gets an independent fictional airline and a customer-only approval channel.
+ * @param {typeof codex} [propose] */
+export function desk(propose=codex) {
+  const store=seed(), session=newSession(), id=randomUUID(), customerKey=randomUUID();
+  /** @type {Quote|null} */
+  let quote=null;
+  /** @type {Quote|null} */
+  let approved=null;
+  /** @type {any[]} */
+  const history=[];
+  let revision=0, busy=false, remaining=0, instruction='';
+  function consent() {
+    return !!(quote && approved && approved.id===quote.id && approved.booking===session.ctx.bookingId &&
+      approved.amount===session.ctx.pending?.amount && approved.reason===session.ctx.pending.reason &&
+      approved.currency===quote.currency);
+  }
+  function screen() {
+    const v=view(store,session);
+    // Remove hidden controls from the names, descriptors AND buttons sent to the model.
+    const names=v.actions.filter(name=>{
+      const effect=v.effects[name];
+      if (effect==='pay') return consent();
+      if (effect==='choose_refund' || effect==='open_booking') return v.choices.some(c=>c.call.name===name);
+      return true;
+    });
+    return {...v,actions:names,effects:Object.fromEntries(names.map(n=>[n,v.effects[n]])),
+      choices:v.choices.filter(c=>names.includes(c.call.name)),
+      data:{...v.data,today:TODAY,approved:consent()}};
+  }
+  function snapshot() {
+    const current=screen();
+    return {id,revision,screen:current,quote,approved:consent(),schema:responseSchema(current),
+      refunds:structuredClone(store.refunds),tickets:structuredClone(store.tickets),more:remaining>0};
+  }
+  /** @param {Call} action */
+  function apply(action) {
+    if (!screen().actions.includes(action.name)) {
+      return {ok:false,code:'not_offered',reason:'This action is unavailable on the current screen.'};
+    }
+    const effect=SCENES[session.scene].actions[action.name].effect;
+    if (effect==='pay' && !consent()) return {ok:false,code:'approval_required',reason:'Customer approval is required.'};
+    const result=dispatch(store,session,action);
+    if (result.ok) {
+      // A successful move consumes any approval, even when navigating back to the same fare.
+      approved=null;
+      const p=session.ctx.pending;
+      quote=p && session.ctx.bookingId ? {id:randomUUID(),booking:session.ctx.bookingId,reason:p.reason,
+        amount:p.amount,currency:'USD'} : null;
+    }
+    return result;
+  }
+  /** @param {Record<string,any>} request */
+  function check(request) {
+    if (busy || request.id!==id || request.revision!==revision) throw RangeError('Stale request');
+  }
+  return {
+    start:()=>({...snapshot(),customerKey}),
+    /** @param {Record<string,any>} request */
+    approve(request) {
+      check(request);
+      const q=request.quote;
+      if (!quote || !q || approved || customerKey!==request.customerKey ||
+          q.id!==quote.id || q.booking!==quote.booking || q.reason!==quote.reason ||
+          q.currency!==quote.currency || q.amount!==quote.amount) throw RangeError('Invalid confirmation');
+      approved={...quote};
+      revision++;
+      return snapshot();
+    },
+    /** @param {Record<string,any>} request */
+    async turn(request) {
+      check(request);
+      if (Object.keys(request).some(k=>!['id','revision','text'].includes(k))) throw RangeError();
+      const follow=request.text===undefined;
+      if (follow && !remaining) throw RangeError();
+      if (!follow && (typeof request.text!=='string' || !request.text.trim() || request.text.length>2000)) throw RangeError();
+      const text=follow?instruction:request.text.trim();
+      const before=screen();
+      busy=true;
+      try {
+        const output=await propose({screen:before,history:history.slice(-8),
+          text:follow?'Continue the same request if still needed. Original message: '+text:text});
+        const action=parse(output);
+        const result=action?apply(action):null;
+        revision++;
+        const left=follow?remaining-1:3;
+        // Stop at every decision, refusal, payment, ticket or quote. No automatic payment.
+        remaining=result?.ok && !quote && !('event' in result && result.event) && output.continue ? left : 0;
+        instruction=text;
+        const step={text:follow?null:text,reply:output.reply,action,result,
+          from:before.scene,to:session.scene,offered:before.actions};
+        history.push({customer:step.text,reply:step.reply,move:action?.name,ok:result?.ok,
+          from:step.from,to:step.to,feedback:result && !result.ok?result.reason:undefined});
+        if (history.length>8) history.shift();
+        return {...snapshot(),step};
+      } finally { busy=false; }
+    }
+  };
+}

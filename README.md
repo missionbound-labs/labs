@@ -52,11 +52,18 @@ Planned, in this order (each number is fixed now, so links will not move):
 | 10 | Audit kit | A read-only check of an AgentCore account's Gateway, Policy and Identity setup | AWS, read-only |
 | 11 | Attack evals | Attack success rate and session cost before and after the policies | AWS |
 
+### Live airline desk
+
+| # | Lab | What it shows | Runs on | Setup |
+|---|---|---|---|---|
+| 12 | [The chat is a GUI](demos/12-chat-is-a-gui/) | Type your own requests and watch the agent move between screens. Payment appears only after you approve a specific quote. | Your machine | [Agent setup](demos/12-chat-is-a-gui/AGENT-PROMPT.md) |
+
+Run `npm run lab:12` with Codex CLI signed in via ChatGPT. Each message uses your subscription allowance. For an offline example run `npm run demo:12`.
+
 In development on separate branches. These demos have no runner on main yet.
 
 | # | Demo | What it will show | Runs on |
 |---|---|---|---|
-| 12 | The chat is a GUI | A chat and a form offer the same actions and apply the same refund rules | Your machine |
 | 13 | Speech without the right to commit | A customer can confirm only the offer the service actually returned | Your machine |
 
 ## Browser labs available now
