@@ -10,6 +10,7 @@
   "scripts": {
     "demo": "node demo.mjs",
     "web": "node server.mjs",
+    "mcp": "node mcp-stdio.mjs",
     "test": "node --test test.mjs",
     "test:webmcp": "node --test webmcp.test.mjs",
     "check": "node generate.mjs"

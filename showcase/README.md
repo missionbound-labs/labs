@@ -1,5 +1,7 @@
 # Missionbound Labs gallery
 
+Try [Agent Hypermedia](http://127.0.0.1:8943/airline/builder.html#hypermedia) for two fixed MCP tools and a changing application, or [Wallet test](http://127.0.0.1:8943/airline/builder.html#wallet) for a side-by-side comparison before inference. Both start in Simulator. Live Compare can use two Codex calls.
+
 The gallery compares three controls on the same attempted airline refund. A and B run in the browser. C keeps approval and payment state in a local Node service. The split view below replays B.
 The agent steps are scripted so the same input can be compared under different policies.
 The comparison runs offline. Open [the live desk](http://127.0.0.1:8943/airline/) for variant C with free-form input. Each Send invokes the local ChatGPT-signed-in Codex CLI up to four times and consumes plan usage. Keep this server on loopback, use fictional messages and never expose it through a tunnel. See [setup](../demos/12-chat-is-a-gui/README.md).

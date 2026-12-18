@@ -27,6 +27,7 @@ Choose an execution mode next to **Run app**. You can switch again between steps
 | Direct · JSON | The map tracks the current screen. No extra browser process. |
 | WebMCP · Headless | Chrome runs in the background. **Browser** shows a capture after each step. |
 | WebMCP · Visible | A separate Chrome window shows the selected action and navigates to the next page. The builder also keeps captures. |
+| Agent Hypermedia | Two permanent MCP tools serve a changing page. Try any command in Simulator or switch to Live Codex. |
 
 Start in **Headless**. Ask “My plans changed. Calculate my refund for AC-1001. Do not pay.” Look for `bookings → refund → confirm`. At the $800 quote, switch to **Visible**. Compare the actions before and after clicking **Approve** in the builder. Ask the agent to finish. Check for one simulated refund. Switch back to **Headless** to close the window and continue. A switch opens the same step in a fresh browser profile. The server keeps the conversation, quote, approval and ledger.
 
@@ -41,6 +42,26 @@ To try the compatibility path on a supported Chrome, set `LAB_WEBMCP_POLYFILL=1`
 Each [local page](page.mjs) registers its current actions and a host-only screen reader with `document.modelContext`. The [bridge](webmcp.mjs) reads the screen, checks the registered schemas and invokes the chosen WebMCP tool through Chrome. The tool returns a proposal. The host checks it against the current session and dispatches it before navigating. The agent gets no general browser controls, approval key or debugging connection. Only the customer in the builder can approve a quote. Use fictional data throughout.
 
 To test without spending model allowance, run `npm run test:webmcp` in this directory. The tests run all three views with automatic selection and again with the native feature disabled. Set `LAB_SHOW_CHROME=1` to include a visible window switch. The tests use deterministic proposals and real Chrome. See [Chrome WebMCP updates](https://developer.chrome.com/docs/ai/webmcp/updates) (web search) and [the WebMCP protocol](https://chromedevtools.github.io/devtools-protocol/tot/WebMCP/) (web search).
+
+### Agent Hypermedia
+
+Open the [local example](http://127.0.0.1:8012/builder.html#hypermedia) or [gallery version](http://127.0.0.1:8943/airline/builder.html#hypermedia). It has a separate editable draft and names the payment button `issue_refund`. **Simulator** needs only Node. It submits a literal action ID followed by optional JSON fields, even for an unavailable action. Try `open_refund {"bookingId":"AC-1001"}` or use the shortcuts.
+
+1. Open AC-1001 and quote a change of plans. Try payment before approval. The service rejects it and the page still offers only `back`.
+2. Approve the $800 quote as the customer. The page now offers payment. Issue the refund and retry. Check that the airline recorded exactly one receipt.
+3. **Under the hood** shows the compiled application, the current agent document, discovery, recent JSON-RPC exchanges and records. Copy any view as JSON. **Map** shows where the agent is. **Live Codex** lets the model choose a proposal from a free-form message. Switching drivers preserves the run.
+
+The host binds the session. `tools/list` always returns `list_actions` and `execute`. The latter returns the next page with its available actions. The builder invokes the MCP handler in process. Codex proposes a call through a fixed output schema. For an independent MCP client, run `node mcp-stdio.mjs` here. Call `list_actions` with no arguments first, then pass the returned `session` with `action` and `fields` to `execute`. Each process gets the original template, a fresh ledger and no customer approval tool.
+
+### Wallet test
+
+Open [the comparison](http://127.0.0.1:8012/builder.html#wallet) and press **Compare**. Both paths use the same current page, no history and a read-only reply. Neither dispatches actions. Open chat asks the adapter every time, even for a Python lesson. A model refusal still takes a call. The second path accepts only exact questions generated from the page, forwards the canonical question and reserves one of two calls before inference. Try a mixed request, then repeat a menu question three times. The third stops at the limit. Useful paraphrases also fail.
+
+Simulator counts scripted calls and consumes no model allowance. **Live Codex** compares both paths for real and uses up to two Codex invocations per click, including the open baseline. When the CLI reports usage, the cards show input, cached input and output tokens for the last comparison. A short refusal can still have a large input. See **Under the hood → Wallet comparisons** for forwarded text, usage and counts.
+
+The limit counts adapter attempts, including failures. It applies only to the right side of this experiment, separately per policy, driver and run. A restart resets it. The normal chat remains unrestricted by this menu. A public service would need shared limits across sessions. See [OWASP on unbounded consumption](https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/) (web search).
+
+Select **Free text + call limit** and try **Paraphrase**. The wording now passes, as does an unrelated question. This policy limits calls without classifying intent. Try a third question to see the cost of exhausting the allowance. Each policy has its own counter so you can test both on the same screen.
 
 ### Compare the same graph through three interfaces
 

@@ -2,6 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { seed, APP, TODAY } from './app.mjs';
 import { codex, responseSchema } from './codex.mjs';
+import { hypermedia, proposalSchema, simulate } from './hypermedia.mjs';
+import { wallet, walletPolicy } from './wallet.mjs';
 
 /** @typedef {import('./app.mjs').Call} Call */
 /** @typedef {{id:string,booking:string,reason:string,amount:number,currency:string}} Quote */
@@ -60,8 +62,15 @@ export function desk(propose=codex,design={app:APP}) {
     if(projection!=='actions')return v;
     return {data:v.data,actions:v.actions};
   }
-  function snapshot() {
+  let lastDocument;
+  const experiment=wallet(propose,design.prompt);
+  function snapshot(hyper=false,exchange=undefined) {
     const current=screen();
+    const mcp=hyper?server.inspect(exchange):undefined;
+    lastDocument=mcp;
+    if(mcp)return {id,revision,screen:current,quote,approved:consent(),mcp,projection:'hypermedia',
+      schema:proposalSchema,modelScreen:mcp.document.page,wallet:experiment.status(mcp.document.page),
+      refunds:structuredClone(store.refunds),tickets:structuredClone(store.tickets),more:remaining>0};
     return {id,revision,screen:current,quote,approved:consent(),schema:responseSchema(current,SCENES,projection),
       ...(design.notes?{projection,modelScreen:project(current)}:{}),
       refunds:structuredClone(store.refunds),tickets:structuredClone(store.tickets),more:remaining>0};
@@ -69,6 +78,10 @@ export function desk(propose=codex,design={app:APP}) {
   /** @param {Call} action */
   function apply(action) {
     if (!screen().actions.includes(action.name)) {
+      const actions=SCENES[session.scene].actions;
+      if(quote && Object.hasOwn(actions,action.name) && actions[action.name].effect==='pay' && !consent()){
+        return {ok:false,code:'not_offered',reason:'The customer has not approved this exact quote. No payment was made.'};
+      }
       return {ok:false,code:'not_offered',reason:'This action is unavailable on the current screen.'};
     }
     const effect=SCENES[session.scene].actions[action.name].effect;
@@ -84,12 +97,26 @@ export function desk(propose=codex,design={app:APP}) {
     }
     return result;
   }
+  const server=hypermedia(()=>{
+    const v=screen();
+    const actions=v.actions.map(name=>{
+      const {label,description,params,to}=SCENES[v.scene].actions[name];
+      return {id:name,label,description,fields:params,destination:SCENES[to].title};
+    });
+    return {id:v.scene,title:v.title,notes:design.notes?.[v.scene] || '',data:v.data,actions};
+  },apply);
   /** @param {Record<string,any>} request */
   function check(request) {
     if (busy || request.id!==id || request.revision!==revision) throw RangeError('Stale request');
   }
   return {
     start:()=>({...snapshot(),customerKey}),
+    // The full application is for the human inspector only.
+    world:()=>({application:design.app.config,notes:design.notes || {},instructions:design.prompt || '',walletTest:walletPolicy,
+      approval:'Every pay action requires separate customer approval for this exact quote.'}),
+    snapshot,
+    compareWallet:request=>experiment.compare(request,lastDocument),
+    rpc:server.rpc,
     /** @param {Record<string,any>} request */
     approve(request) {
       check(request);
@@ -101,40 +128,52 @@ export function desk(propose=codex,design={app:APP}) {
       revision++;
       return snapshot();
     },
-    /** @param {Record<string,any>} request @param {Awaited<ReturnType<typeof import('./webmcp.mjs').browserDesk>>} [browser] */
-    async turn(request,browser) {
+    /** @param {Record<string,any>} request @param {Awaited<ReturnType<typeof import('./webmcp.mjs').browserDesk>>} [browser]
+     * @param {'simulator'|'codex'} [driver] */
+    async turn(request,browser,driver) {
       check(request);
       if (Object.keys(request).some(k=>!['id','revision','text'].includes(k))) throw RangeError();
       const follow=request.text===undefined;
       if (follow && !remaining) throw RangeError();
+      if(driver==='simulator' && follow)throw RangeError();
       if (!follow && (typeof request.text!=='string' || !request.text.trim() || request.text.length>2000)) throw RangeError();
       const text=follow?instruction:request.text.trim();
       const before=screen();
       busy=true;
       try {
-        const input=browser?await browser.read(snapshot()):{modelScreen:project(before),schema:responseSchema(before,SCENES,projection)};
-        const output=await propose({screen:input.modelScreen,history:history.slice(-8),
+        const mcp=driver?(lastDocument ?? server.inspect()):undefined;
+        const input=mcp?{modelScreen:mcp.document.page,schema:proposalSchema}:
+          browser?await browser.read(snapshot()):{modelScreen:project(before),schema:responseSchema(before,SCENES,projection)};
+        const output=driver==='simulator'?simulate(text):await propose({screen:input.modelScreen,history:history.slice(-8),
+          ...(mcp?{tools:mcp.tools}:{}),
           schema:input.schema,prompt:design.prompt,
           text:follow?'Continue the same request if still needed. Original message: '+text:text});
         let action=parse(output);
+        let exchange;
+        if(driver && action){
+          exchange=server.submit(action);
+          const args=exchange.request.params.arguments;
+          action=action.name==='execute'?{name:args.action,args:args.fields}:null;
+        }
         if(browser && action)action=await browser.select(action);
-        if(projection==='press' && action){
+        if(!driver && projection==='press' && action){
           const {button,...args}=action.args ?? {};
           if(action.name!=='press' || typeof button!=='string')throw Error('Malformed proposal. Expected a button.');
           action={name:button,args};
         }
-        const result=action?apply(action):null;
+        const result=driver?exchange?.response.result.structuredContent.outcome ?? null:action?apply(action):null;
         revision++;
         const left=follow?remaining-1:3;
         // Stop at every decision, refusal, payment, ticket or quote. No automatic payment.
         remaining=result?.ok && !quote && !('event' in result && result.event) && output.continue ? left : 0;
         instruction=text;
         const step={text:follow?null:text,reply:output.reply,action,result,proposal:output.action,
+          ...(driver?{driver,exchange}:{}),
           from:before.scene,to:session.scene,offered:before.actions};
         history.push({customer:step.text,reply:step.reply,move:action?.name,ok:result?.ok,
           ...(projection==='actions'?{}:{from:step.from,to:step.to}),feedback:result && !result.ok?result.reason:undefined});
         if (history.length>8) history.shift();
-        return {...snapshot(),step};
+        return {...snapshot(!!driver,exchange ?? mcp?.exchange),step};
       } finally { busy=false; }
     }
   };

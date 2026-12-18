@@ -8,6 +8,7 @@ import { run } from './run.mjs';
 
 const types = /** @type {Record<string,string>} */({
   'builder.html':'text/html','builder.css':'text/css','builder.mjs':'text/javascript','graph.mjs':'text/javascript',
+  'hyper-ui.mjs':'text/javascript','hyper.css':'text/css',
   'index.html':'text/html','lab.css':'text/css','browser.mjs':'text/javascript',
   'AGENT-PROMPT.md':'text/plain','README.md':'text/plain'
 });
@@ -46,7 +47,7 @@ export function airline(model) {
     if (req.method==='GET' && Object.hasOwn(types,path)) {
       return res.writeHead(200,{'Content-Type':types[path]+'; charset=utf-8'}).end(readFileSync(new URL(path,import.meta.url)));
     }
-    if (req.method!=='POST' || !['api/start','api/check','api/turn','api/approve','api/mode','api/close'].includes(path)) return send(404,{error:'Unknown route'});
+    if (req.method!=='POST' || !['api/start','api/check','api/turn','api/approve','api/mode','api/close','api/wallet'].includes(path)) return send(404,{error:'Unknown route'});
     if (req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json') {
       return send(403,{error:'Local browser only'});
     }
@@ -76,14 +77,14 @@ export function airline(model) {
         await agent.close();
         return send(200,{closed:true});
       }
-      if(path!=='api/turn')return send(200,await agent.request(path.slice(4),input));
+      if(path!=='api/turn' && path!=='api/wallet')return send(200,await agent.request(path.slice(4),input));
       if (active>=2) return send(429,{error:'Two requests are already running. Try again shortly.'});
       active++;
-      try { return send(200,await agent.request('turn',input)); }
+      try { return send(200,await agent.request(path.slice(4),input)); }
       finally { active--; }
     } catch (err) {
       if (err instanceof RangeError || err instanceof SyntaxError) return send(400,{error:'Invalid or stale request. Check the current quote or reset.'});
-      const msg=err instanceof Error && /^(WebMCP |Codex |Sign in |Update Codex|This lab requires|Invalid model response|Malformed proposal)/.test(err.message)
+      const msg=err instanceof Error && /^(Simulator |WebMCP |Codex |Sign in |Update Codex|This lab requires|Invalid model response|Malformed proposal)/.test(err.message)
         ? err.message : 'No usable model response. Check Codex CLI and retry.';
       return send(502,{error:msg});
     }

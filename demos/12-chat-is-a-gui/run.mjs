@@ -29,10 +29,12 @@ export function run(agent,launch=browserDesk){
   }
   /** @param {string} next */
   async function changeMode(next){
-    if(!['headless','visible','direct'].includes(next))throw RangeError();
-    if(next==='direct'){
+    if(!['headless','visible','direct','hypermedia'].includes(next))throw RangeError();
+    if(next==='hypermedia' && !('modelScreen' in initial))throw RangeError();
+    if(next==='direct' || next==='hypermedia'){
       await detach();mode=next;
-      return state;
+      state=agent.snapshot(next==='hypermedia');
+      return next==='hypermedia'?{...state,world:agent.world()}:state;
     }
     if(!state.modelScreen)throw RangeError();
     if(!browser && slots.size>=3)throw Error('WebMCP browser limit reached. Close another run first.');
@@ -40,10 +42,12 @@ export function run(agent,launch=browserDesk){
     let candidate;
     try{
       candidate=await launch(next==='visible'?'visible':'headless');
-      const preview=await candidate.navigate(state,last);
+      const target=agent.snapshot();
+      const preview=await candidate.navigate(target,last);
       if(closed)throw Error('WebMCP run ended.');
       const old=browser;
       browser=candidate;
+      state=target;
       mode=next;
       if(old)void old.close();
       return {...state,browser:preview};
@@ -60,8 +64,19 @@ export function run(agent,launch=browserDesk){
     clearTimeout(idle);
     try{
       if(route==='mode')return await changeMode(input.mode);
-      if(mode!=='direct' && !browser)throw Error('WebMCP session paused. Select a browser mode to reconnect.');
-      const next=route==='approve'?agent.approve(input):await agent.turn(input,browser);
+      if((mode==='headless'||mode==='visible') && !browser)throw Error('WebMCP session paused. Select a browser mode to reconnect.');
+      const hyper=mode==='hypermedia';
+      if(route==='wallet'){
+        if(!hyper)throw RangeError();
+        return await agent.compareWallet(input);
+      }
+      const {driver,...command}=input;
+      if(route==='turn' && (hyper?!['simulator','codex'].includes(driver):driver!==undefined))throw RangeError();
+      let next;
+      if(route==='approve'){
+        const approved=agent.approve(input);
+        next=hyper?agent.snapshot(true):approved;
+      }else next=await agent.turn(command,browser,hyper?driver:undefined);
       const step='step' in next?next.step:null;
       const {step:ignored,...snapshot}=/** @type {any} */(next);
       state=snapshot;

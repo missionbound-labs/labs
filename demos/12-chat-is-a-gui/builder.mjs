@@ -1,7 +1,9 @@
 // @ts-check
 import {graph,el,node,kinds} from './graph.mjs';
+import {hyperPanel} from './hyper-ui.mjs';
 
-const key='airline.builder.v1';
+const demo=['#hypermedia','#wallet'].includes(location.hash);
+const key=demo?'airline.hypermedia.v1':'airline.builder.v1';
 const effects={go:'Navigate',open_booking:'Open a booking',choose_refund:'Calculate a quote',pay:'Pay approved quote',ticket:'Send support ticket'};
 const $=el;
 const copy=structuredClone;
@@ -21,6 +23,7 @@ async function post(path,input){
 async function init(){
   const response=await fetch('api/template');
   const base=await response.json();
+  if(demo)base.scenes.flatMap(s=>s.actions).find(a=>a.effect==='pay').name='issue_refund';
   base.scenes.forEach((s,i)=>{
     s.x=[0,390,390,0][i] ?? 390*(i%2);
     s.y=290*Math.floor(i/2);
@@ -40,6 +43,7 @@ async function init(){
   const mode=$('mode'),captures=[];
   let captureIndex=0,watch=true;
   try{mode.value=sessionStorage.getItem('airline.mode') || 'direct';}catch{}
+  if(demo)mode.value='hypermedia';
   function rememberMode(){
     try{sessionStorage.setItem('airline.mode',mode.value);}catch{}
   }
@@ -78,7 +82,7 @@ async function init(){
   }
   window.addEventListener('pagehide',release);
   mode.onchange=()=>{
-    if(!live){rememberMode();return;}
+    if(!live){rememberMode();render();return;}
     void request(async()=>{
       status.textContent='Switching execution mode…';
       try{
@@ -87,7 +91,7 @@ async function init(){
         watch=true;
         message('Runtime',mode.selectedOptions[0].textContent+' · continuing on '+next.screen.title,'receipt');
         show(next);
-      }catch(e){mode.value=live.browser?.mode || 'direct';throw e;}
+      }catch(e){mode.value=live.mcp?'hypermedia':live.browser?.mode || 'direct';throw e;}
     });
   };
   const undo=[],redo=[];
@@ -244,8 +248,11 @@ async function init(){
     if(promptOpen){
       pane.append(button('← Back to screen',()=>{promptOpen=false;render();},'link'),node('h2','System prompt'),
         node('p','Give the agent a role or try to steer it off course. Each run uses this prompt with the current screen. The server still checks every call.'));
-      dropdown('Agent view',draft.projection || 'scene',{scene:'Screen + named actions',actions:'Data + named actions',press:'Screen + one press action'},v=>{draft.projection=v;});
-      pane.append(node('p',draft.projection==='actions'?'Hides screen names, links and notes. The agent still receives current data and allowed calls.':draft.projection==='press'?'One JSON action selects a button and its arguments. The same server checks each selection.':'The agent sees the screen, its notes and a separate action for each available button.'));
+      if(mode.value==='hypermedia')pane.append(node('p','Agent Hypermedia uses two fixed MCP tools. These instructions apply to Live Codex only.'));
+      else{
+        dropdown('Agent view',draft.projection || 'scene',{scene:'Screen + named actions',actions:'Data + named actions',press:'Screen + one press action'},v=>{draft.projection=v;});
+        pane.append(node('p',draft.projection==='actions'?'Hides screen names, links and notes. The agent still receives current data and allowed calls.':draft.projection==='press'?'One JSON action selects a button and its arguments. The same server checks each selection.':'The agent sees the screen, its notes and a separate action for each available button.'));
+      }
       field('Application instructions',draft,'prompt',4000,10);
       pane.append(button('Restore default prompt',()=>change(()=>{draft.prompt=base.prompt;})),
         node('p','Saved locally and shared with Codex on Send. Keep secrets out of this field.'));
@@ -289,6 +296,10 @@ async function init(){
   }
 
   const log=$('messages'),text=$('text'),status=$('status');
+  const hyper=hyperPanel({fit:()=>map.fit(),send:command=>{
+    if(busy || !live?.mcp || hyper.driver!=='simulator')return;
+    text.value=command;text.form.requestSubmit();
+  },restart:()=>start()});
   const json=value=>JSON.stringify(value,null,2);
   function message(who,content,cls=''){
     const item=node('div','','msg '+cls);
@@ -312,7 +323,11 @@ async function init(){
   const ref=()=>({id:live.id,revision:live.revision});
   function lock(value){
     busy=value;
-    for(const id of ['run','restart','again','send','mode'])$(id).disabled=busy;
+    for(const id of ['run','restart','again','send','mode','sim','real','fresh','walletTab','mapTab','pageTab','rawTab'])$(id).disabled=busy;
+    $('helpMenu').inert=busy;
+    $('walletPolicy').disabled=busy;
+    $('suggestions').inert=busy;
+    $('document').inert=busy;
     $('editor').inert=busy;
     $('approval').inert=busy;
     $('editTools').inert=busy;
@@ -343,6 +358,7 @@ async function init(){
       message('Browser',next.browser.error,'loss');
     }
     display();
+    hyper.show(next);
     const names=screen.actions,prior=old?.screen.actions || names;
     $('runLabel').textContent=`Run ${run} · ${refunds.length} refund${refunds.length===1?'':'s'} · ${tickets.length} ticket${tickets.length===1?'':'s'}`;
     $('current').textContent=screen.title;
@@ -368,9 +384,9 @@ async function init(){
       if(step.reply)message('Codex · draft',step.reply);
       const r=step.result;
       const detail=node('details','','move'+(r?.ok===false?' denied':''));
-      const label=(step.action?.name || 'Reply only')+(r?(r.ok?' · Allowed':' · Blocked'):'');
+      const label=(step.action?.name || step.proposal?.name || 'Reply only')+(r?(r.ok?' · Allowed':' · Blocked'):'');
       detail.append(node('summary',label+' · '+step.from+' → '+step.to),node('div',r?.reason || diff.join('   ')),
-        node('pre',json({page:old.browser?.path,registered:old.browser?.tools,modelScreen:old.modelScreen,schema:old.schema,proposal:step.proposal,button:step.action,result:r,after:names})));
+        node('pre',json({page:old.browser?.path,registered:old.browser?.tools,modelScreen:old.modelScreen,schema:old.schema,proposal:step.proposal,button:step.action,result:r,after:names,exchange:step.exchange})));
       log.append(detail);
       if(r?.ok && quote)message('Airline · quote',quote.booking+' · $'+quote.amount+' USD. No payment.','receipt');
       if(r?.refund)message('Airline · simulated refund',r.refund.ref+' · $'+r.refund.amount,'receipt');
@@ -382,7 +398,7 @@ async function init(){
   }
   function start(){
     return request(async()=>{
-      $('run').textContent=mode.value==='direct'?'Starting…':'Opening Chrome…';
+      $('run').textContent=['direct','hypermedia'].includes(mode.value)?'Starting…':'Opening Chrome…';
       let result;
       try{result=await post('start',{draft,mode:mode.value});}
       finally{$('run').textContent=live?'← Edit app':'▶ Run app';}
@@ -393,20 +409,21 @@ async function init(){
       customerKey=key;live=null;run++;
       log.replaceChildren();
       text.value='';
-      message('New session','Try a quote for AC-1001 (change of plans) or ask a question about your own screen.');
-      if(lastPrompt)log.append(button('Reuse last message',()=>{text.value=lastPrompt;text.focus();}));
+      if(next.mcp)message('Fictional airline','Try an early payment, open AC-1001, then calculate a quote. Only the customer can unlock payment.');
+      else message('New session','Try a quote for AC-1001 (change of plans) or ask a question about your own screen.');
+      if(lastPrompt && !next.mcp)log.append(button('Reuse last message',()=>{text.value=lastPrompt;text.focus();}));
       show(next);
       document.querySelector('aside')?.scrollTo(0,0);
       window.scrollTo(0,0);
       map.fit();
-      text.focus({preventScroll:true});
+      if(!next.mcp)text.focus({preventScroll:true});
     });
   }
   $('restart').onclick=start;
   $('again').onclick=start;
   $('run').onclick=()=>{
     if(!live)return start();
-    archive();release();live=null;customerKey='';captures.length=0;display();render();map.fit();
+    archive();release();live=null;customerKey='';captures.length=0;display();hyper.show(null);render();map.fit();
   };
   text.onkeydown=e=>{
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
@@ -416,19 +433,29 @@ async function init(){
   text.form.onsubmit=e=>{
     e.preventDefault();
     if(!live || busy || !text.value.trim())return;
+    if(hyper.testing){
+      const input={...ref(),driver:hyper.driver,text:text.value,policy:$('walletPolicy').value};
+      void request(async()=>{
+        status.textContent=input.driver==='simulator'?'Comparing scripted replies…':'Comparing with Live Codex…';
+        hyper.report(await post('wallet',input));
+      });
+      return;
+    }
     lastPrompt=text.value.trim();
     text.value='';
-    message('You',lastPrompt,'you');
+    const driver=live.mcp?hyper.driver:undefined;
+    message(driver==='simulator'?'Simulator · proposed command':'You',lastPrompt,'you');
     void request(async()=>{
       for(let i=1;i<=4;i++){
-        status.textContent=`Codex · ${live.screen.title} · step ${i}/4…`;
-        try{show(await post('turn',{...ref(),text:i===1?lastPrompt:undefined}));}
+        status.textContent=driver==='simulator'?'Simulator · checking action…':`Codex · ${live.screen.title} · step ${i}/4…`;
+        try{show(await post('turn',{...ref(),driver,text:i===1?lastPrompt:undefined}));}
         catch(err){if(!text.value)text.value=lastPrompt;throw err;}
         if(!live.more)break;
       }
     });
   };
-  render(true);
+  render(!demo);
   map.fit();
+  if(demo)await start();
 }
 init().catch(e=>{$('check').textContent='Could not load builder. '+e.message;});

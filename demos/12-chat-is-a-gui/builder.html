@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>App builder · Lab 12 · Missionbound Labs</title>
   <link rel="stylesheet" href="builder.css">
+  <link rel="stylesheet" href="hyper.css">
   <script type="module" src="builder.mjs"></script>
 </head>
 <body>
@@ -16,6 +17,7 @@
     <option value="direct">Direct · JSON</option>
     <option value="headless">WebMCP · Headless</option>
     <option value="visible">WebMCP · Visible</option>
+    <option value="hypermedia">Agent Hypermedia</option>
   </select>
   <button id="prompt"><span class="mono">›_</span> System prompt</button>
   <button class="primary" id="run" disabled>▶ &nbsp;Run app</button>
@@ -32,6 +34,45 @@
       </div>
       <button id="restart" hidden>Restart run</button>
     </div>
+    <div id="hyperNav" hidden>
+      <button id="pageTab">Agent screen</button>
+      <button id="walletTab">Wallet test</button>
+      <button id="mapTab">Map</button>
+      <button id="rawTab">Under the hood</button>
+      <button id="fresh">Restart</button>
+    </div>
+    <section id="hyper" hidden>
+      <div id="surface">
+        <div class="fixed-tools"><strong>Fixed MCP tools</strong><code>list_actions</code><code>execute</code></div>
+        <article id="document"></article>
+        <div id="decision" role="status"></div>
+      </div>
+      <div id="wallet" hidden>
+        <small>DENIAL OF WALLET</small>
+        <h2>Who pays for a Python lesson?</h2>
+        <p>Open chat asks the model about every message. Choose what the second desk checks before spending a call.</p>
+        <div class="row"><label for="walletPolicy">Compare with</label>
+          <select id="walletPolicy"><option value="menu">Menu + call limit</option><option value="free">Free text + call limit</option></select>
+        </div>
+        <div id="walletResult" role="status"></div>
+        <p id="walletScope"></p>
+      </div>
+      <div id="source" hidden>
+        <div class="row">
+          <select id="sourceKind" aria-label="Inspect JSON">
+            <option value="world">Full application</option>
+            <option value="page">Agent document</option>
+            <option value="tools">MCP tools/list</option>
+            <option value="calls">MCP calls and results</option>
+            <option value="wallet">Wallet comparisons</option>
+            <option value="ledger">Airline records</option>
+          </select>
+          <button id="copySource">Copy JSON</button>
+        </div>
+        <p id="sourceNote"></p>
+        <pre tabindex="0" id="sourceText"></pre>
+      </div>
+    </section>
     <div id="monitor" hidden>
       <button id="viewPage" aria-pressed="true">Browser</button><button id="viewMap" aria-pressed="false">Map</button>
       <code id="address"></code>
@@ -68,16 +109,22 @@
       </div>
     </section>
     <section id="runner" hidden>
+      <div id="agentSwitch" hidden>
+        <div class="row"><button id="sim">Simulator</button><button id="real">Live Codex</button></div>
+        <p id="driverNote"></p>
+      </div>
       <div class="livehead"><small id="runLabel"></small><button id="compare" class="link" hidden>Last run</button><h2 id="current"></h2><div id="available"></div><p id="delta"></p>
         <details><summary>Inspect live screen &amp; schema</summary><pre id="inspect"></pre></details>
       </div>
       <div id="messages" role="log" tabindex="0" aria-label="Live conversation"></div>
+      <div id="helpMenu" hidden></div>
       <div id="approval"></div>
       <form>
+        <div id="suggestions" hidden></div>
         <div class="compose"><textarea id="text" required maxlength="2000" rows="2" placeholder="Ask in any language…" aria-label="Message"></textarea>
           <button id="send" class="primary">Send ↑</button></div>
         <div id="status" role="status"></div>
-        <p>Send uses your Codex plan · up to 4 steps. Fictional data only.</p>
+        <p id="cost">Send uses your Codex plan · up to 4 steps. Fictional data only.</p>
       </form>
     </section>
   </aside>
