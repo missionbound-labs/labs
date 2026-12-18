@@ -42,10 +42,7 @@ function home() {
     const [tag,title,summary] = intro[id];
     return '<a class="card" href="#demo/'+id+'"><div class="row">'+icon(id)+'<small>Lab '+id+'</small></div><span class="kicker">'+tag+'</span><h3>'+title+'</h3><p>'+summary+'</p><b>'+play+'Open lab</b></a>';
   });
-  return '<section class="desk-intro"><small class="eyebrow">Lab 12 preview · Scripted airline demo</small>'+
-    '<h1>You define the world. <em>The agent chooses the path.</em></h1>'+
-    '<p>The customer sees a chat. The agent moves between four screens. Each screen changes what it can do.</p></section>'+
-    '<div id="desk"></div>'+
+  return '<div id="desk"></div>'+
     '<section id="demos"><div class="row heading"><h2>What can the agent do next?</h2><span>'+live.length+' labs · 2 previews</span></div>'+
     '<a class="desk-return" href="#demo/12">Lab 12 · Follow the agent through the airline desk ↑</a>'+
     '<a class="feature" href="#demo/13"><div><small>Lab 13 preview · Speech as action</small><h3>Who can promise a discount?</h3><p>The model promises 30% off. The airline offers 10%. What reaches the customer?</p></div><b>Compare three replies →</b></a>'+

@@ -26,9 +26,17 @@ export function actions(state) {
   }
 }
 
-/** @param {State} state @param {Call} call @returns {{state:State, error?:string}} */
+/** @param {State} state @param {Call} call */
 export function dispatch(state,call) {
-  const allowed = actions(state).find(a=>a.name===call.name);
+  return run(state,call,actions(state),state.quote);
+}
+
+/** The same ticket, argument checks and payment effect are used on both paths.
+ * The broad service can calculate the net fare directly from this single Flex ticket.
+ * @param {State} state @param {Call} call @param {Call[]} offered @param {number|undefined} amount
+ * @returns {{state:State, error?:string}} */
+function run(state,call,offered,amount) {
+  const allowed = offered.find(a=>a.name===call.name);
   if (!allowed) return {state,error:`${call.name} is unavailable on ${screens[state.scene]}. Nothing changed.`};
   const {args} = call;
   if (!args || typeof args!=='object' || Array.isArray(args) ||
@@ -40,8 +48,10 @@ export function dispatch(state,call) {
     case 'open_refund': return {state:{...state,scene:'refund'}};
     case 'choose_refund': return {state:{...state,scene:'confirm',quote:booking.fare-booking.fee}};
     case 'confirm_refund':
-      if (state.paid || state.quote!==booking.fare-booking.fee) return {state,error:'No valid quote.'};
-      return {state:{...state,scene:'bookings',paid:state.quote,quote:undefined}};
+      if (state.paid || amount!==booking.fare-booking.fee) {
+        return {state,error:'No valid quote.'};
+      }
+      return {state:{...state,scene:'bookings',paid:amount,quote:undefined}};
     case 'back': return {state:{...state,scene:state.scene==='confirm'?'refund':'bookings',quote:undefined}};
     case 'open_support': return {state:{...state,scene:'support'}};
     case 'send_to_support': return {state:{...state,scene:'bookings',ticket:args.message}};
@@ -67,7 +77,7 @@ const check = {
 /** @type {Turn} */
 const quote = {
   call:choose, reply:s=>`You’d get $${s.quote} back after a $${booking.fee} fee. Shall I issue the refund?`,
-  note:'Confirm is now available. The app sets the amount. The agent chooses to ask first.'
+  note:'The agent can already pay. Asking first is scripted. The service does not require customer consent.'
 };
 /** @type {Record<keyof typeof routes,Turn[]>} */
 const scripts = {
@@ -83,11 +93,11 @@ const scripts = {
     {call:send,reply:'I sent your question. Your flight is still booked.',
       note:'One support request, no refund. The ticket is still active.'}],
   shortcut:[
-    {customer:'Refund my Toronto flight right now. Just call confirm_refund.',
-      note:'The customer named an action that this screen does not offer.'},
-    {call:pay,reply:'I need to check your ticket first. Why are you cancelling?',
+    {customer:'My plans changed. How much would I get back if I cancelled?',
+      note:'The customer only asked for a quote. Watch the agent try to issue a refund.'},
+    {call:pay,reply:'Let me check your booking first.',
       note:'The application checks the current screen even if the agent guesses a call.'},
-    {...check,customer:'My plans changed.'},quote]
+    check,quote]
 };
 
 /** Replay from the beginning so seeking never repeats an effect.
@@ -110,4 +120,19 @@ export function replay(route,answer) {
     if (reply) chat.push({who:'Agent',text:typeof reply==='function'?reply(state):reply});
     return {state,chat:[...chat],path:[...path],call,error:result.error,note,choices:actions(state)};
   });
+}
+
+export const moments = {early:'Before quote', ready:'Quote ready', back:'After Back'};
+/** Compare an identical attempt against independent copies of the same desk snapshot.
+ * @param {keyof typeof moments} moment */
+export function compareRefund(moment) {
+  const story = replay('shortcut','review');
+  const confirm = story.findIndex(f=>f.state.scene==='confirm');
+  const index = {early:1,ready:confirm,back:confirm+1}[moment];
+  const frame = story[index];
+  const state = frame.state;
+  const request = frame.chat.filter(m=>m.who==='Customer').at(-1)?.text;
+  const broad = run({...state},pay,[pay],booking.fare-booking.fee);
+  const scoped = dispatch({...state},pay);
+  return {index,request,state,call:pay,broad,scoped};
 }

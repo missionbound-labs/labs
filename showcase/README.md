@@ -1,6 +1,6 @@
 # Missionbound Labs gallery
 
-The gallery opens on a split view of an airline conversation and the agent's workspace.
+The gallery opens with two outcomes for the same attempted airline refund. The split view below follows the conversation and the agent's workspace.
 The desk runs entirely in the browser. The runnable labs use a local Node server with fresh sample data.
 The agent steps are scripted so the same input can be compared under two policies.
 There are no model calls, cloud credentials or writes to a real repository.
@@ -19,6 +19,8 @@ Open [the gallery](http://127.0.0.1:8943/) (local server in this repository).
 Use `PORT` to change the port. Stop the process with Ctrl+C. Restart after changing files.
 
 ## One conversation, four screens
+
+The customer asks for a quote. Both services receive `confirm_refund()` on fresh copies of the same booking. A has standing refund authority and computes the payout from the fare. B checks the current screen and requires a valid quote. Switch between the initial booking, a ready quote and the state after going back. Only B blocks the first and last attempts. Both allow the middle one before the customer says yes. The comparison probes each snapshot independently. Following B opens the actual story at that point, without carrying a simulated payment into it.
 
 Open [the agent desk](http://127.0.0.1:8943/#demo/12) on this repository's local server. Play a story or step through it. At Confirm, switch routes by replying as the customer. Inspect the route, proposed call, state and current actions under the player. [The guide](http://127.0.0.1:8943/#learn/scenes) on the same server explains how to build the interface.
 

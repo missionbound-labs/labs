@@ -8,7 +8,7 @@ import { matrix } from '../demos/14-webmcp-gift/experiment.mjs';
 import { compare, evaluate, calibration } from './public/calibrate.mjs';
 import { deliver, compareReplies } from './public/speech.mjs';
 import { decide } from './layers.mjs';
-import { dispatch, replay } from './public/scenes.mjs';
+import { compareRefund, dispatch, replay } from './public/scenes.mjs';
 
 let url;
 const app = server();
@@ -23,6 +23,39 @@ async function post(path, data, expected=200) {
   assert.equal(res.status,expected);
   return res.json();
 }
+
+test('the same refund request reaches two independent versions of one booking',()=>{
+  const story = replay('shortcut','review');
+  for (const moment of ['early','ready','back']) {
+    const {index,request,state,call,broad,scoped} = compareRefund(moment);
+    assert.deepEqual(state,story[index].state);
+    assert.equal(request,story[index].chat.filter(m=>m.who==='Customer').at(-1).text);
+    assert.deepEqual(call,{name:'confirm_refund',args:{}});
+    assert.equal(state.paid,undefined);
+    assert.equal(broad.state.paid,800);
+    assert.deepEqual(scoped,dispatch(state,call));
+    if (moment==='ready') {
+      assert.equal(state.scene,'confirm');
+      assert.equal(state.quote,800);
+      assert.deepEqual(scoped,broad);
+      assert.notEqual(scoped.state,broad.state);
+    } else {
+      assert.equal(state.scene,moment==='early'?'bookings':'refund');
+      assert.equal(state.quote,undefined);
+      assert.match(scoped.error,/unavailable/);
+      assert.deepEqual(scoped.state,state);
+    }
+  }
+  assert.equal(compareRefund('early').scoped.state.paid,undefined);
+});
+
+test('screen checks still reject missing, altered or already used quotes',()=>{
+  const {state,call} = compareRefund('ready');
+  for (const fields of [{quote:undefined},{quote:850},{paid:800}]) {
+    const invalid = {...state,...fields};
+    assert.equal(dispatch(invalid,call).error,'No valid quote.');
+  }
+});
 
 test('the desk changes the available actions and the reply follows the receipt',()=>{
   const frames = replay('refund');

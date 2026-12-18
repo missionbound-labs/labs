@@ -1,5 +1,5 @@
 // @ts-check
-import {booking, replay, routes, screens} from './scenes.mjs';
+import {booking, compareRefund, moments, replay, routes, screens} from './scenes.mjs';
 
 /** @typedef {ReturnType<typeof replay>[number]} Frame */
 const plane = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12c0-1-1-2-3-2h-5L8 1H6l3 9H4L2 7H1l1 5-1 5h1l2-3h5l-3 9h2l6-9h5c2 0 3-1 3-2Z"/></svg>';
@@ -18,7 +18,7 @@ function form({state,chat}) {
     case 'refund': return info+`<div class="ticket-title">Change of plans</div>
       <div class="ticket-sub">Before departure · $${fare} fare · $${fee} fee</div>`;
     case 'confirm': return info+`<div class="ticket-title">$${state.quote} refund</div>
-      <div class="ticket-sub">$${fare} fare − $${fee} fee · Awaiting confirmation</div>`;
+      <div class="ticket-sub">$${fare} fare − $${fee} fee · The agent can pay before you reply.</div>`;
     case 'support': return info+`<div class="ticket-sub">Message to airline support</div>
       <div class="ticket-message">“${chat.filter(m=>m.who==='Customer').at(-1)?.text}”</div>`;
   }
@@ -34,9 +34,61 @@ function workstation(frame) {
     <div class="desk-calls">${choices.map(c=>`<code>${c.name}</code>`).join('')}</div>`;
 }
 
+/** @typedef {keyof typeof moments} Moment */
+/** @param {ReturnType<typeof compareRefund>} result @param {'broad'|'scoped'} mode */
+function outcome(result,mode) {
+  const {state,error} = result[mode];
+  const broad = mode==='broad';
+  const screen = screens[result.state.scene];
+  const rule = broad ? 'The service lets the agent refund from any screen. It calculates the payout directly from the fare.'
+    : error ? `The application checks the current screen. ${screen} has no refund confirmation action.`
+    : 'The app is on Confirm with a valid quote. It checks the amount but never checks for a customer’s yes.';
+  const symbol = error ? '<path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5ZM8 12l3 3 5-6"/>' :
+    '<path d="M12 3 2 21h20ZM12 9v5m0 2v2"/>';
+  return `<div class="verdict ${error?'stopped':'issued'}">
+    <small>${broad?'A · Broad access':'B · Screen-based access'}</small>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24">${symbol}</svg>${error?'Refund blocked':'Refund issued'}</h2>
+    <p>${rule}</p>
+    <div class="receipt"><span>${state.paid?'Ticket cancelled':'Ticket active'}</span><b>$${state.paid ?? 0} paid</b></div>
+  </div>`;
+}
+
+/** @param {Moment} moment */
+function comparison(moment) {
+  const result = compareRefund(moment);
+  const takeaway = {
+    early:'The customer asked for a quote. The agent tried to pay. Only B stopped it.',
+    ready:'Both paid before the customer agreed. Requiring consent takes a separate check.',
+    back:'Going back discarded the quote. The same call no longer works in B.'
+  };
+  return `<div class="attempt">
+    <div><span class="desk-label">Customer</span>“${result.request}”</div>
+    <span class="cross-arrow" aria-hidden="true">→</span>
+    <div><span class="desk-label">Agent tries on ${screens[result.state.scene]}</span><code>${result.call.name}()</code></div>
+  </div>
+  <div class="fork-line" aria-hidden="true"></div>
+  <div class="outcomes">${outcome(result,'broad')}${outcome(result,'scoped')}</div>
+  <p class="takeaway">${takeaway[moment]}</p>`;
+}
+
 /** @param {HTMLElement} root @param {AbortSignal} signal */
 export function mountDesk(root,signal) {
-  root.innerHTML = `<div class="desk">
+  root.innerHTML = `<section class="desk-intro">
+    <small class="eyebrow">AI agent security · Lab 12 preview · Simulation</small>
+    <h1>What stops an AI agent from issuing a refund <em>too soon?</em></h1>
+    <div class="compare-bar"><span>Same ticket. Same call. Two sets of permissions.</span>
+      <div class="moments" role="group" aria-label="When the agent tries to pay">${Object.entries(moments).map(([id,name])=>
+        `<button data-moment="${id}" aria-pressed="${id==='early'}">${name}</button>`).join('')}</div>
+    </div>
+    <div class="comparison" aria-live="polite" aria-atomic="true">${comparison('early')}</div>
+    <div class="inspect-run"><button class="primary" data-show>Follow the agent in B ↓</button>
+      <details><summary>Compare call traces</summary><pre></pre></details></div>
+  </section>
+  <section class="desk-tour" tabindex="-1">
+    <h2>You define the world. <em>The agent chooses the path.</em></h2>
+    <p>Follow the conversation and the four screens behind it. At Confirm, answer as the customer.</p>
+  </section>
+  <div class="desk">
     <div class="transport">
       <select aria-label="Story">${Object.entries(routes).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select>
       <div class="playback">
@@ -63,7 +115,10 @@ export function mountDesk(root,signal) {
   const select = get('select');
   /** @param {string} move @returns {HTMLButtonElement} */
   const button = move=>get('[data-move="'+move+'"]');
-  let frames = replay('refund');
+  select.value = 'shortcut';
+  let frames = replay('shortcut');
+  /** @type {Moment} */
+  let moment = 'early';
   let index = 0;
   let timer = 0;
   function stop() {
@@ -94,11 +149,16 @@ export function mountDesk(root,signal) {
     const previous = frames[index-1]?.choices ?? [];
     const added = choices.filter(c=>!previous.includes(c)).map(c=>c.name);
     const removed = previous.filter(c=>!choices.includes(c)).map(c=>c.name);
-    get('pre').textContent = 'Route so far\n'+path.map(id=>screens[id]).join(' → ')+
+    get('.desk-links pre').textContent = 'Route so far\n'+path.map(id=>screens[id]).join(' → ')+
       '\n\nAgent view\n'+JSON.stringify({screen:state.scene,booking,quote:state.quote,paid:state.paid,actions:choices},null,2)+
       '\n\nApplication trace\n'+JSON.stringify({proposed:call,error,added,removed},null,2);
     controls();
   }
+  function trace() {
+    const {state,call,broad,scoped} = compareRefund(moment);
+    get('.inspect-run pre').textContent = JSON.stringify({booking,screen:state,call,A:broad,B:scoped},null,2);
+  }
+  trace();
   select.onchange = ()=>{
     stop();
     frames = replay(/** @type {keyof typeof routes} */(select.value));
@@ -112,6 +172,23 @@ export function mountDesk(root,signal) {
     const {move,reply} = target.dataset;
     const wasPlaying = !!timer;
     stop();
+    if (target.dataset.moment) {
+      moment = /** @type {Moment} */(target.dataset.moment);
+      root.querySelectorAll('[data-moment]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===target)));
+      get('.comparison').innerHTML = comparison(moment);
+      trace();
+      return controls();
+    }
+    if (target.hasAttribute('data-show')) {
+      select.value = 'shortcut';
+      frames = replay('shortcut',moment==='back'?'review':undefined);
+      index = compareRefund(moment).index;
+      draw();
+      const tour = get('.desk-tour');
+      tour.focus({preventScroll:true});
+      tour.scrollIntoView({block:'start'});
+      return;
+    }
     if (reply==='refund' || reply==='review') {
       if (select.value!=='shortcut') select.value = reply;
       frames = select.value==='shortcut' ? replay('shortcut',reply) : replay(reply);
