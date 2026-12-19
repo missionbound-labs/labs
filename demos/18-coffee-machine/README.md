@@ -1,0 +1,90 @@
+# Demo 18 • Crema, a 3D coffee machine
+
+Can an agent finish a drink you started? Try changing one setting, then hand over the machine.
+Both of you operate the same controls. The machine determines which actions make sense now.
+
+## Agent setup
+
+Give your coding agent [these setup instructions](AGENT-PROMPT.md). The offline driver needs no account.
+
+## Run
+
+Use Node.js 20+, npm and a browser with WebGL 2. From the repository root run
+
+```sh
+npm ci
+npm run lab:18
+```
+
+Open [Crema on your machine](http://127.0.0.1:8018/). Keep the terminal open. Stop with Ctrl+C.
+Switch between English, Russian and Hebrew in the header. The interface, past events and
+3D controls update in place, even during a pour. Share a language with `?lang=en`, `?lang=ru`
+or `?lang=he`. The simulation keeps the same action IDs in all languages. Reloading starts
+a new session. For a fast text-only handoff, run
+`node demo.mjs` from this folder. Run `node --test test.mjs` here to check the rules.
+
+## Try it
+
+1. Press the brass power switch to the left of the gauge. Drag the left dial to change strength and the right dial to set volume. A click cycles a dial. Drag the background to orbit, scroll to zoom, or use the controls below the machine.
+2. Once the water is hot, press the brass cup switch to the right of the gauge. Watch the pressure, water, beans and coffee level. Click the cup to take it. The control below puts an empty one back.
+3. Pick the agent's order in **Заказ агенту**. This sets a goal independently of the machine dials. Choose **Алгоритм** for the offline driver. Press **Передать агенту** to hand over. A matching full cup already satisfies the order. For a different order the driver can serve the previous cup first.
+4. Watch **Ход работы** for each step. **Забрать управление** takes control back. A pour already in progress finishes, and a pending model response is ignored. **Под капотом** shows the goal, current observation, offered actions and latest attempted command, including rejected manual attempts.
+
+For a useful comparison, remove the empty cup, try brewing and inspect the offered actions.
+Hand over and see when `brew` becomes available.
+
+## Milk and sound
+
+The three side tanks hold 180 ml each. From left to right they contain dairy, oat and soy.
+Click a bottle or use the lower selector to change the machine setting. Click the same bottle
+again for black coffee. **Долить** tops up the selected tank. The number on that button
+shows how much remains. The coffee dial sets the base volume. Milk adds 60 ml, so a 40 ml
+espresso with oat milk yields 100 ml. Both pours lock the controls until the cup is ready.
+
+The milk selector in **Заказ агенту** sets the order independently. Try choosing dairy on the
+machine and oat for the order. The agent can switch to oat and refill that tank. The delegated
+action list excludes substitute milk and withholds brewing until the settings match. The
+observation panel shows that order-specific list. These are simulated ingredients and controls.
+
+The speaker button toggles locally synthesized Web Audio effects. Sound starts on interaction.
+The browser remembers the mute setting when local storage is available.
+
+```mermaid
+flowchart LR
+    State[Machine state] --> Page[Observation and available actions]
+    Page --> Actor{Who chooses?}
+    Actor --> Human[Human]
+    Actor --> Local[Local policy]
+    Actor --> LLM[Codex]
+    Human --> Check[Check current actions]
+    Local --> Check
+    LLM --> Check
+    Check -->|allowed| State
+    Check -->|unavailable| Refuse[Reject without changing state]
+    State --> View[3D scene and controls]
+```
+
+## Optional live model
+
+**Codex · LLM** requires a local Codex CLI signed in with ChatGPT. Verify with `codex login status`.
+The local server sends the simulated order, machine state and offered actions through that CLI.
+Each choice uses one subscription turn, up to six per handoff in the UI. Waiting for heat or coffee
+uses none. Taking over cannot undo usage for an outstanding request. A new handoff starts a new limit.
+Errors return control to the human. There is no silent fallback or API key field.
+
+## What this shows, and what it does not
+
+The same action can be available, disappear and return. During a pour the action list is empty.
+A driver can propose one exposed action at a time. The machine checks again at execution.
+The driver never needs mesh editing, arbitrary JavaScript or access to the renderer.
+The observation and command interface is implemented locally in [machine.mjs](machine.mjs).
+There is no MCP transport in this example.
+
+The browser owns simulation state. A visitor who controls that browser can change it.
+The loopback server is for one trusted local operator. It can use that operator's subscription.
+Do not expose it as a public model endpoint. A real appliance would enforce interlocks independently.
+Quantities, timing and pressure are illustrative.
+
+The fixed housing comes from [crema.sculta](crema.sculta). Its exported GLB is included.
+The optional rebuild command is in the source header. [scene.mjs](scene.mjs) adds the moving parts
+and renders the scene with Three.js.

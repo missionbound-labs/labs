@@ -5,13 +5,16 @@
   "description": "Small, runnable demos in governing what an AI agent's world contains",
   "type": "module",
   "engines": { "node": ">=20" },
-  "workspaces": ["demos/04-temporal-gate"],
+  "workspaces": ["demos/04-temporal-gate", "demos/18-coffee-machine"],
   "scripts": {
     "test": "node --test demos/*/test.mjs demos/04-temporal-gate/manifest-spike/spike.test.mjs",
     "demo:01": "node demos/01-absent-tool/demo.mjs",
     "demo:02": "node demos/02-reviewer-cannot-approve/demo.mjs",
     "demo:03": "node demos/03-mandate-gate/demo.mjs",
     "demo:04": "node demos/04-temporal-gate/demo.mjs",
+    "build": "node scripts/build-site.mjs",
+    "lab:18": "node demos/18-coffee-machine/server.mjs",
+    "demo:18": "node demos/18-coffee-machine/demo.mjs",
     "demo:05": "node demos/05-policy-blindspots/demo.mjs"
   },
   "license": "MIT"

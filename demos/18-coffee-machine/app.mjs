@@ -1,0 +1,265 @@
+// @ts-check
+import {initial,available,execute,update,policy,complete,blocker,sizes} from './machine.mjs';
+import {t,language,languages,setLanguage} from './i18n.mjs';
+import {choose} from './driver.mjs';
+import {createScene} from './scene.mjs';
+import {milkTypes,milkDose,volume,orderPage} from './machine.mjs';
+import {createSound} from './sound.mjs';
+/** @param {string} id @returns {any} */
+const $=id=>document.getElementById(id);
+const paths={
+  audio:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
+  silent:'M3 9h4l5-5v16l-5-5H3z M16 9l6 6m0-6-6 6',
+  power:'M12 2v10 M6 5a9 9 0 1 0 12 0',
+  water:'M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2ZM8 15q0 3 3 3',
+  beans:'M20 4C13 -3 -3 13 4 20S27 11 20 4ZM20 4C8 5 16 18 4 20',
+  cup:'M3 6h14v8a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 8h2a3 3 0 0 1 0 6h-2',
+  brew:'M3 9h14v4a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a2.5 2.5 0 0 1 0 5h-2M7 6q2-1 0-4M12 6q2-1 0-4M2 22h17',
+  reset:'M3 4v6h6M3 10a9 9 0 1 1 1 7',
+  view:'M2 7V3h5M17 3h5v4M22 17v4h-5M7 21H2v-4M6 9l6-3 6 3v6l-6 3-6-3zM6 9l6 3 6-3M12 12v6',
+  code:'M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18',
+  agent:'M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2ZM12 7V3m-2 0h4M8 12v2M16 12v2M1 12v4M23 12v4'
+};
+document.querySelectorAll('i[data-icon]').forEach(i=>{
+  i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i.getAttribute('data-icon')||'']+'"/></svg>';
+});
+const goal={ml:80,strength:3,milk:'none'};
+const state=initial();
+for(const key of ['milk','targetMilk']){
+  for(const id of milkTypes)$(key).add(new Option('',id));
+}
+let muted=false;
+try{muted=localStorage.getItem('crema-muted')==='true'}catch{}
+/** @type {AudioContext | undefined} */
+let ctx;
+/** @type {ReturnType<typeof createSound> | undefined} */
+let sound;
+function soundIcon(){
+  $('sound').title=t(muted?'unmute':'mute');
+  $('sound').setAttribute('aria-pressed',String(!muted));
+  $('sound').querySelector('path').setAttribute('d',muted?paths.silent:paths.audio)
+}
+function unlock(){
+  if(muted)return;
+  try{
+    ctx??=new AudioContext();
+    sound??=createSound(ctx);
+    if(ctx.state==='suspended')void ctx.resume().catch(()=>flash('noAudio',true));
+  }catch{muted=true;soundIcon();flash('noAudio',true)}
+}
+for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,unlock,true);
+$('sound').onclick=()=>{
+  muted=!muted;
+  unlock();soundIcon();sound?.mute(muted);
+  if(!muted)sound?.play('size_40');
+  try{localStorage.setItem('crema-muted',String(muted))}catch{}
+};
+soundIcon();
+let agent=false,live=false,epoch=0,history=0,calls=0,last='',timer=0,notice=0;
+/** @type {ReturnType<typeof createScene> extends Promise<infer R>?R:any} */
+let scene;
+const driver=()=>live?'codex':'local';
+const actor=()=>agent?driver():'human';
+const cupAction=()=>state.cup==='full'?'serve':state.cup==='empty'?'remove_cup':'place_cup';
+// Store semantic messages, so even past events change language without replaying the order.
+const unit=n=>({key:'ml',n});
+const label=()=>['recipe'+goal.ml,unit(volume(goal)),'strength_'+goal.strength,'milk_'+goal.milk];
+function render(parts){
+  return (Array.isArray(parts)?parts:[parts]).map(p=>typeof p==='string'?t(p):t(p.key,p.n)).join(' · ');
+}
+let note='start',hint='hint';
+const events=[];
+function observe(){
+  $('observation').textContent=JSON.stringify({goal,...orderPage(state,goal)},null,2);
+  $('last').textContent=last||t('empty');
+}
+function flash(text='hint',warn=false){
+  clearTimeout(notice);
+  hint=text;
+  $('hint').classList.toggle('warn',warn);
+  $('hint').textContent=render(text);
+  if(text!=='hint')notice=window.setTimeout(()=>flash(),3400);
+}
+function message(text,error=false){
+  note=text;
+  $('message').textContent=render(text);$('message').classList.toggle('error',error);
+}
+function record(who,text){
+  const row=document.createElement('li');
+  const time=new Date().toLocaleTimeString('en-GB',{hour12:false});
+  for(const tag of ['small','strong','em'])row.append(document.createElement(tag));
+  const draw=()=>{
+    row.children[0].textContent=t(who);
+    row.children[1].textContent=render(text);
+    row.children[2].textContent=time;
+  };
+  draw();events.unshift(draw);
+  $('log').prepend(row);$('log').scrollTop=0;
+  if(events.length>50){events.pop();$('log').lastChild.remove()}
+  $('count').textContent=String(++history).padStart(2,'0');
+}
+function translate(code){
+  setLanguage(code);
+  document.documentElement.lang=language;
+  document.documentElement.dir=language==='he'?'rtl':'ltr';
+  $('language').value=language;
+  document.title=t('title')+' — Mission Bound Labs';
+  for(const el of document.querySelectorAll('[data-t]'))el.textContent=t(el.getAttribute('data-t'));
+  for(const id of ['language','sound','data','reset','home','scene','weak','strong','less','more','close','milk','targetMilk','recipes']){
+    const text=t(id==='recipes'?'drink':id==='targetMilk'?'milk':id);
+    $(id).setAttribute('aria-label',text);
+    if(id!=='scene')$(id).title=text;
+  }
+  for(const opt of $('target').options)opt.textContent=t('strength_'+opt.value);
+  for(const btn of $('recipes').children){
+    btn.querySelector('span').textContent=t('recipe'+btn.value);
+    btn.querySelector('small').textContent=t('ml',btn.value);
+  }
+  $('message').textContent=render(note);$('hint').textContent=render(hint);
+  for(const draw of events)draw();
+  soundIcon();scene?.translate();refresh();
+}
+function refresh(){
+  const {phase,on,water,beans,cup,strength,ml}=state;
+  const colors={off:'#8c928b',heating:'#d28c37',ready:'#368461',pouring:'#b1692d',frothing:'#ac8141'};
+  $('status').textContent=cup==='full'?render(['done',unit(volume(state))]):t(phase);
+  $('status').style.setProperty('--led',colors[phase]);
+  $('driver').textContent=t(actor());
+  const power=on?'power_off':'power_on';
+  const items={power:[t(power),power],water:[t('ml',water),'fill_water'],beans:[t('g',beans),'add_beans'],
+    cup:[t(cup==='full'?'collect':cup==='empty'?'remove':'place'),cupAction()],brew:[t(phase==='pouring'?'pouring':'brew'),'brew']};
+  for(const [id,[title,act]] of Object.entries(items)){
+    const el=$(id);el.querySelector('span').textContent=title;
+    el.title=t(act==='brew'?blocker(state)||act:act);el.setAttribute('aria-label',t(act));
+    el.disabled=agent||phase==='pouring'||phase==='frothing'||(act!=='brew'&&!available(state).includes(act));
+    el.onclick=()=>manual(act)
+  }
+  $('power').classList.toggle('active',on);
+  $('strength').textContent=t('strength_'+strength);$('size').textContent=t('ml',ml);
+  for(const [key,n] of [['weak',strength-1],['strong',strength+1],['less',sizes[sizes.indexOf(ml)-1]],['more',sizes[sizes.indexOf(ml)+1]]]){
+    const id=(key==='weak'||key==='strong'?'strength_':'size_')+n;
+    $(key).disabled=agent||!available(state).includes(id);$(key).onclick=()=>manual(id)
+  }
+  $('target').disabled=agent;
+  $('targetMilk').disabled=agent;
+  $('milk').value=state.milk;
+  $('milk').disabled=agent||!available(state).some(a=>a.startsWith('milk_'));
+  const refill='refill_'+state.milk;
+  $('refill').hidden=state.milk==='none';
+  $('refill').disabled=agent||!available(state).includes(refill);
+  $('refill').onclick=()=>manual(refill);
+  $('refill').title=t(refill);
+  $('refill').textContent=render(['refill',unit(state.tanks[state.milk]??0)]);
+  $('total').textContent=t('total')+' '+t('ml',volume(state));
+  for(const key of ['milk','targetMilk']){
+    for(const opt of $(key).options)opt.textContent=t(opt.value)+(opt.value==='none'?'':' +'+t('ml',milkDose))
+  }
+  for(const btn of $('recipes').children){
+    btn.setAttribute('aria-pressed',String(+btn.value===goal.ml));btn.disabled=agent
+  }
+  if(choose)for(const key of ['local','live']){
+    $(key).setAttribute('aria-pressed',String(live===(key==='live')));$(key).disabled=agent
+  }
+  $('cost').textContent=t(!choose?'public':live?'cost':'offline');
+  $('hand').classList.toggle('stop',agent);
+  $('hand').querySelector('span').textContent=t(agent?'take':'hand');
+  observe()
+}
+function perform(id,who){
+  last=JSON.stringify({action:id},null,2);
+  try{execute(state,id,performance.now())}
+  catch(e){observe();throw e}
+  sound?.play(id,state.duration);
+  record(who,id);scene?.highlight(id);flash([who,id]);refresh()
+}
+function manual(id){
+  if(agent){flash('takeFirstControl',true);return}
+  try{
+    perform(id,'human');
+    message(state.cup==='full'?'takeFirst':state.phase==='pouring'?['pouring',unit(volume(state))]:blocker(state)||'canBrew')
+  }catch(e){flash(e.message,true);message(e.message,true);record('denied',e.message)}
+}
+function stop(note,error=false){
+  epoch++;clearTimeout(timer);agent=false;message(note,error);refresh()
+}
+function schedule(run,delay=1350){
+  timer=window.setTimeout(()=>step(run),delay)
+}
+async function step(run){
+  if(!agent||run!==epoch)return;
+  if(complete(state,goal)){
+    flash('orderReady');stop(['orderReady',...label(),...(live?['calls',String(calls)]:[])]);
+    return
+  }
+  if(state.duration){message(state.phase==='heating'?'waitingHeat':'waitingCup');schedule(run,200);return}
+  if(calls>=(live?6:10)){stop('limit',true);return}
+  const screen=orderPage(state,goal);
+  let id;
+  try{
+    calls++;
+    if(live){
+      message({key:'choosing',n:calls});
+      id=await choose(screen,goal);
+    }else id=policy(screen,goal);
+    if(!agent||run!==epoch)return;
+    if(!id||!screen.actions.includes(id)||!orderPage(state,goal).actions.includes(id))throw Error('unavailable');
+    perform(id,driver());message([driver(),id]);schedule(run)
+  }catch(e){
+    if(run===epoch)stop(live?'modelError':'unavailable',true)
+  }
+}
+$('hand').onclick=()=>{
+  if(agent){record('human','resumed');stop('takeover');return}
+  if(complete(state,goal)){message('complete');return}
+  agent=true;calls=0;
+  record(driver(),['orderName','recipe'+goal.ml]);message(['making',...label()]);refresh();schedule(++epoch,600)
+};
+for(let i=0;i<3;i++){
+  const button=document.createElement('button');button.value=String(sizes[i]);
+  const h=[13,16,20][i],y=29-h;
+  button.innerHTML='<svg viewBox="0 0 48 38" stroke="#274e43" stroke-width="1.7" stroke-linejoin="round"><path d="M34 '+(y+2)+'q13 -1 5 9l-6 2" fill="none"/><path d="M8 '+y+'h27l-2 '+(h-6)+'q-1 6-7 6h-9q-6 0-7-6Z" fill="#fffdf2"/><ellipse cx="21.5" cy="'+y+'" rx="13.5" ry="3.4" fill="#c6894e"/><ellipse cx="21.5" cy="'+y+'" rx="10" ry="2.1" fill="#75432b" stroke="none"/><path d="M4 31q19 5 37 0" fill="none"/></svg><span></span><small></small>';
+  button.onclick=()=>{goal.ml=sizes[i];goal.strength=[2,3,2][i];$('target').value=goal.strength;refresh();message(['orderName',...label()])};
+  $('recipes').append(button)
+}
+$('target').onchange=()=>{goal.strength=+$('target').value;observe();message(['orderName',...label()])};
+$('targetMilk').onchange=()=>{goal.milk=$('targetMilk').value;observe();message(['orderName',...label()])};
+$('milk').onchange=()=>manual('milk_'+$('milk').value);
+if(choose)$('local').onclick=()=>{live=false;refresh()};
+if(choose)$('live').onclick=()=>{live=true;refresh()};
+$('reset').onclick=()=>{
+  sound?.reset();events.length=0;
+  Object.assign(state,initial());history=0;last='';$('log').replaceChildren();record('machine','initial');
+  stop('start');flash('hint');scene?.home()
+};
+$('data').onclick=()=>{observe();$('inspect').showModal()};
+$('close').onclick=()=>$('inspect').close();
+$('home').onclick=()=>scene?.home();
+let preferred=choose?'ru':'en';
+try{preferred=localStorage.getItem('crema-language')||preferred}catch{}
+const requested=new URLSearchParams(location.search).get('lang');
+translate(languages.includes(requested)?requested:preferred);
+$('language').onchange=()=>{
+  translate($('language').value);
+  try{localStorage.setItem('crema-language',language)}catch{}
+  const url=new URL(location.href);url.searchParams.set('lang',language);
+  window.history.replaceState(null,'',url);
+};
+$('reset').click();
+function tick(now){
+  if(update(state,now)){
+    const ready=state.cup==='full';
+    const froth=state.phase==='frothing';
+    if(froth)sound?.play('frothing',state.duration);
+    const text=ready?['done',unit(volume(state))]:froth?['milk_'+state.milk,unit(milkDose)]:'heated';
+    record('machine',text);flash(text);refresh();
+    if(!agent)message(ready?'enjoy':blocker(state)||'canBrew')
+  }
+  const t=state.duration?Math.min(1,(now-state.since)/state.duration):0;
+  $('progress').firstElementChild.style.width=(t*100)+'%';
+  scene?.draw(state,t,now);requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick);
+try{
+  scene=await createScene($('scene'),state,manual,flash);
+  scene.translate();$('loading').hidden=true;
+}catch(e){console.error(e);$('loading').dataset.t='no3d';$('loading').textContent=t('no3d')}

@@ -33,6 +33,9 @@ changes your setup, and to stop if something it needs is missing.
 | 03 | [A mandate the ticket cannot change](demos/03-mandate-gate/) | A Cedar policy at the gateway checks the session mandate on every MCP tool call, so in a read-only session a support ticket that tells the agent to export the database gets DENY with the policy's name, and the tool never runs | Your machine | [AGENT-PROMPT.md](demos/03-mandate-gate/AGENT-PROMPT.md) |
 | 04 | [A temporal rule remembers tools, not data](demos/04-temporal-gate/) | A Dogwood temporal rule stops an injected export after the session read a ticket; the same text through another tool gets past it: call history is not data provenance | Your machine | [AGENT-PROMPT.md](demos/04-temporal-gate/AGENT-PROMPT.md) |
 | 05 | [A per-session budget that the caller can reset](demos/05-policy-blindspots/) | AgentCore Policy keeps a temporal budget per policy session, and the caller names the session: a new session id starts the budget again | AWS | [AGENT-PROMPT.md](demos/05-policy-blindspots/AGENT-PROMPT.md) |
+| 18 | [Crema • 3D coffee machine](demos/18-coffee-machine/) | Hand off an order. Watch the set of actions change as the agent prepares a drink. | Browser or your machine | [Agent setup](demos/18-coffee-machine/AGENT-PROMPT.md) |
+
+For the browser edition and hosting instructions see [the site guide](site/README.md).
 
 Planned, in this order (each number is fixed now, so links will not move):
 
