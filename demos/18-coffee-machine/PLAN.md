@@ -185,6 +185,56 @@ choice of the next move to the actor.
   a public key field by default. Consider a visitor-run local client instead. Make the
   provider, chargeable requests and stop limit visible before handoff. Never silently switch actors.
 
+## Design experiment • Build a machine, then operate it
+
+Proposed in the project discussion. The existing [volume specification](volume.json)
+is the first working example of driving several interfaces from one definition.
+The machine builder below is a proposal for the simulator.
+
+Give the designer a small language for assembling a coffee machine. Every complete
+design starts with one supported brewing system. The renderer owns the cabinet, dimensions,
+mounting points and connections. The designer can choose compatible parts for those slots.
+
+| Family | Required parts | Optional parts |
+| --- | --- | --- |
+| Espresso | Water tank, heater, pump, grinder, brew group, outlet, cup tray | Up to three milk tanks, frother, sugar dispenser |
+| Filter | Water tank, heater, grounds basket, filter holder, outlet, carafe | Sugar dispenser, reusable or paper filter |
+
+Example request: “Make a chrome espresso machine with a lever, oat milk and sugar.”
+
+```json
+{
+  "family": "espresso",
+  "finish": "chrome",
+  "control": "lever",
+  "milk": ["oat"],
+  "sugar": true
+}
+```
+
+- [ ] Start with two working presets. Use the same editor for a person and for a
+  text or voice assistant. Offer only compatible next choices. A lever and a switch
+  can invoke the same brew action. A wooden finish, brass trim or a transparent
+  cover changes appearance without granting new actions.
+- [ ] Accept only known keys, catalog identifiers and bounded quantities. Reject
+  arbitrary geometry, transforms, scripts, asset URLs and extra fields. Resolve a
+  complete assembly from trusted parts. Milk requires a frother and a tank.
+  Sugar requires a dispenser, a bounded dose and enough sugar in its hopper.
+- [ ] Before applying a design, check that each part fits its slot, the outlet
+  clears the vessel, a continuous path connects water to the vessel through coffee,
+  and a simulated sequence can actually make at least one drink. Reject an invalid
+  assembly as a whole. Keep the previous machine and its stock intact.
+- [ ] Generate the model, panel, agent observation and allowed transitions from
+  the validated assembly. Recheck actions at execution, including after a design
+  changes. Keep construction, operation and service permissions separate.
+- [ ] Show a side-by-side exercise. Ask for a wooden espresso machine, then a
+  telegraph pole, then a plausible machine with a blocked outlet. Explain which
+  constraints rejected each invalid proposal. A design may be incomplete while
+  editing. Only a validated design can run.
+
+The boundary is the set of assemblies the simulator can construct from its catalog.
+The checks establish behavior in this simulation. They do not certify a physical appliance.
+
 ## Small checks before the next recording
 
 - [x] Accept language query strings on the local server.

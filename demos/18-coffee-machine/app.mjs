@@ -3,7 +3,7 @@ import {initial,available,execute,update,policy,complete,blocker,sizes} from './
 import {t,language,languages,setLanguage} from './i18n.mjs';
 import {choose} from './driver.mjs';
 import {createScene} from './scene.mjs';
-import {milkTypes,milkDose,volume,orderPage} from './machine.mjs';
+import {milkTypes,milkDose,milkCapacity,volume,orderPage} from './machine.mjs';
 import {createSound} from './sound.mjs';
 import {recipes,order} from './volume.mjs';
 import volumeSpec from './volume.json' with {type:'json'};
@@ -31,6 +31,15 @@ const goal={ml:order.ml,strength:order.strength,milk:'none'};
 $('target').value=String(goal.strength);
 $('volumeJson').textContent=JSON.stringify(volumeSpec,null,2);
 const state=initial();
+// Use the same left-to-right order as the three physical bottles, even in RTL.
+const gauges=milkTypes.slice(1).map(key=>{
+  const cell=document.createElement('div'),name=document.createElement('span');
+  const amount=document.createElement('bdi'),bar=document.createElement('meter');
+  bar.max=milkCapacity;
+  cell.append(name,amount,bar);
+  $('stocks').append(cell);
+  return {key,cell,name,amount,bar};
+});
 for(const key of ['milk','targetMilk']){
   for(const id of milkTypes)$(key).add(new Option('',id));
 }
@@ -170,7 +179,18 @@ function refresh(){
   $('refill').disabled=agent||!available(state).includes(refill);
   $('refill').onclick=()=>manual(refill);
   $('refill').title=t(refill);
-  $('refill').textContent=render(['refill',unit(state.tanks[state.milk]??0)]);
+  $('refill').textContent=t('refill');
+  $('stocks').setAttribute('aria-label',t('stocks'));
+  for(const {key,cell,name,amount,bar} of gauges){
+    const left=state.tanks[key];
+    name.textContent=t(key);
+    amount.textContent=t('ml',left);
+    bar.value=left;
+    bar.setAttribute('aria-label',t('milk_'+key));
+    bar.setAttribute('aria-valuetext',amount.textContent);
+    cell.classList.toggle('low',left<milkDose);
+    cell.classList.toggle('selected',key===state.milk);
+  }
   $('total').textContent=t('total')+' '+t('ml',volume(state));
   for(const key of ['milk','targetMilk']){
     for(const opt of $(key).options)opt.textContent=t(opt.value)+(opt.value==='none'?'':' +'+t('ml',milkDose))
@@ -188,10 +208,12 @@ function refresh(){
 }
 function perform(id,who){
   last=JSON.stringify({action:id},null,2);
+  const before=id.startsWith('refill_')?state.tanks[state.milk]:undefined;
   try{execute(state,id,performance.now())}
   catch(e){observe();throw e}
   sound?.play(id,state.duration);
-  record(who,id);scene?.highlight(id);flash([who,id]);refresh()
+  const event=before===undefined?id:[id,unit('\u2066'+before+' → '+state.tanks[state.milk]+'\u2069')];
+  record(who,event);scene?.highlight(id);flash([who,id]);refresh()
 }
 function manual(id){
   if(agent){flash('takeFirstControl',true);return}
@@ -255,7 +277,7 @@ $('reset').onclick=()=>{
 };
 $('data').onclick=()=>{observe();$('inspect').showModal()};
 $('close').onclick=()=>$('inspect').close();
-$('home').onclick=()=>scene?.home();
+$('home').onclick=()=>{scene?.home();flash('viewRestored')};
 let preferred=choose?'ru':'en';
 try{preferred=localStorage.getItem('crema-language')||preferred}catch{}
 const requested=new URLSearchParams(location.search).get('lang');

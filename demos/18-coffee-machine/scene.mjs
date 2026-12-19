@@ -3,7 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from './loaders/GLTFLoader.js';
 import {RoomEnvironment} from './environments/RoomEnvironment.js';
 import {OrbitControls} from './controls/OrbitControls.js';
-import {sizes,blocker,flow,milkCapacity,milkDose,doses} from './machine.mjs';
+import {sizes,blocker,flow,milkCapacity,milkDose,milkTypes,doses,volume} from './machine.mjs';
 import {dial as createDial} from './volume.mjs';
 import {t,language} from './i18n.mjs';
 const pi=Math.PI;
@@ -32,7 +32,7 @@ export async function createScene(canvas,state,act,flash){
   controls.addEventListener('change',()=>{dirty=true});
   function home(){
     dirty=true;
-    camera.position.copy(controls.target).add(new T.Vector3(.29,.21,1).normalize().multiplyScalar(distance));
+    camera.position.copy(controls.target).add(new T.Vector3(.29,.41,1).normalize().multiplyScalar(distance));
     controls.update()
   }
   function resize(){
@@ -206,7 +206,7 @@ export async function createScene(canvas,state,act,flash){
   box(cooler,gold,2.1,.034,2.31,0,2.69,0);
   box(cooler,dark,2.06,.09,2.25,0,2.75,0);
   label(cooler,'milk',0,2.49,1.162,1.52,.35);
-  const tanks=['dairy','oat','soy'].map((key,i)=>{
+  const tanks=milkTypes.slice(1).map((key,i)=>{
     const x=(i-1)*.66;
     const bottle=target(group(world,3.02+x,.565,.755),'milk_'+key);
     cyl(bottle,chrome,.31,.095,0,.05,0);
@@ -261,7 +261,9 @@ export async function createScene(canvas,state,act,flash){
   pipe(cup,ivory,[[.575,.8,0],[.84,.842,0],[.961,.72,0],[.927,.5,0],[.771,.344,0],[.511,.28,0]],.078);
   const pad=shadow(1.38,1.23,0,.599,1.075);
   const crema=texture(256,256,c=>{
-    c.fillStyle='#be6e29';c.fillRect(0,0,256,256);
+    const gradient=c.createRadialGradient(122,120,25,128,128,128);
+    gradient.addColorStop(0,'#49200e');gradient.addColorStop(.72,'#783711');gradient.addColorStop(1,'#cc7829');
+    c.fillStyle=gradient;c.fillRect(0,0,256,256);
     for(let i=0;i<650;i++){
       const a=i*2.4,r=121-(i%32)*1.6;c.fillStyle=i%2?'#ffc36e':'#f9ab50';
       c.beginPath();c.arc(128+Math.cos(a)*r,128+Math.sin(a)*r,i%4*.63,0,2*pi);c.fill()
@@ -273,7 +275,9 @@ export async function createScene(canvas,state,act,flash){
   const milkStream=cyl(world,ivory,.049,1,0,1.9,1.15);
   cyl(world,chrome,.073,.16,0,2.39,1.15);
   const foamTex=texture(256,256,c=>{
-    c.fillStyle='#fbebc9';c.fillRect(0,0,256,256);
+    const foamColor=c.createRadialGradient(128,128,32,128,128,128);
+    foamColor.addColorStop(0,'#fff0d2');foamColor.addColorStop(.6,'#e4bb84');foamColor.addColorStop(1,'#ab612f');
+    c.fillStyle=foamColor;c.fillRect(0,0,256,256);
     for(let i=0;i<750;i++){
       const a=i*2.4,r=124-((i%48)/48)**2*120;
       c.fillStyle=i%3?'#fff9e7':'#e8cca1';
@@ -376,7 +380,12 @@ export async function createScene(canvas,state,act,flash){
     water.scale.y=lerp(water.scale.y,Math.max(.001,.535*s.water/300),k);water.position.y=.063+water.scale.y*.5;
     coffee.count=Math.round(s.beans*208/50);
     cupIn=lerp(cupIn,s.cup==='absent'?0:1,k*.62);
-    cup.visible=cupIn>.02;cup.position.z=1.075+(1-cupIn)*1.24;cup.scale.setScalar(Math.min(1,cupIn*1.55));
+    // Fit a smaller demitasse to a short order. Keep a little room above the drink.
+    const capacity=volume(s)+20;
+    const cupSize=Math.cbrt(capacity/(maxDrink+20));
+    cup.visible=cupIn>.02;cup.position.z=1.075+(1-cupIn)*1.24;
+    cup.scale.setScalar(cupSize*Math.min(1,cupIn*1.55));
+    pad.scale.setScalar(cupSize);
     pad.material.opacity=cupIn;
     const progress=brewing?clamp((t-.16)/.78):frothing||s.cup==='full'?1:0;
     const milkProgress=frothing?clamp((t-.16)/.78):s.cup==='full'&&s.milk!=='none'?1:0;
@@ -384,17 +393,19 @@ export async function createScene(canvas,state,act,flash){
       const chosen=s.milk===key;
       const left=s.tanks[key]+(chosen&&frothing?milkDose*(1-milkProgress):0);
       liquid.scale.y=lerp(liquid.scale.y,Math.max(.001,1.41*left/milkCapacity),k);
+      liquid.visible=liquid.scale.y>.005;
       liquid.position.y=.1+liquid.scale.y/2;
       light.material.emissive.setHex(chosen?0x0a8e47:0);
     }
-    const level=.202+progress*.225+.48*(progress*s.ml+milkProgress*milkDose)/maxDrink;
+    const fillFraction=(progress*s.ml+milkProgress*milkDose)/capacity;
+    const level=.18+.79*Math.pow(fillFraction,.68);
     surface.visible=progress>0;surface.position.y=level;
-    surface.scale.setScalar(.34+Math.sqrt(level-.17)*.27);
+    surface.scale.setScalar(.36+Math.sqrt(level-.18)*.27);
     foam.visible=milkProgress>0;foam.position.y=level+.006;
-    foam.scale.setScalar(surface.scale.x*.93*Math.sqrt(milkProgress));
+    foam.scale.setScalar(surface.scale.x*.79*Math.sqrt(milkProgress));
     for(const m of [...streams,milkStream]){
       m.visible=(m===milkStream?frothing:brewing)&&t>flow.start&&t<flow.end;
-      const len=(2.32-.59-level)*clamp((t-flow.start)/.07);
+      const len=(2.32-cup.position.y-cup.scale.y*level)*clamp((t-flow.start)/.07);
       m.position.y=2.32-len/2;m.scale.y=Math.max(len,.001);
       m.scale.x=m.scale.z=.85+.14*Math.sin(now*.034)
     }

@@ -91,9 +91,18 @@ same JSON. Only the volume selector uses this specification so far. The shell me
 
 The three side tanks hold 180 ml each. From left to right they contain dairy, oat and soy.
 Click a bottle or use the lower selector to change the machine setting. Click the same bottle
-again for black coffee. **Долить** tops up the selected tank. The number on that button
-shows how much remains. The coffee dial sets the base volume. Milk adds 60 ml, so a 40 ml
+again for black coffee. The three gauges below the selector show the remaining volumes.
+**Refill** tops up the selected tank. The log identifies who refilled it and shows the
+old and new amounts. The coffee dial sets the base volume. Milk adds 60 ml, so a 40 ml
 espresso with oat milk yields 100 ml. Both pours lock the controls until the cup is ready.
+
+Try this by hand. Top up water and beans, choose 40 ml, mild strength and oat milk.
+Take each finished cup and put an empty one back. After three cups the oat gauge reads
+120, 60 and finally 0 ml. A fourth oat drink requires a refill. Black coffee still works.
+Water and beans are charged at the start of extraction (7, 10 or 14 g by strength).
+Milk is charged when frothing starts, while the bottle animates the pour. Turning the
+machine off and on, rotating it and restoring the view preserve supplies. Resetting
+the machine or reloading the page starts a fresh simulation.
 
 The milk selector in **Заказ агенту** sets the order independently. Try choosing dairy on the
 machine and oat for the order. The agent can switch to oat and refill that tank. The delegated

@@ -112,6 +112,36 @@ test('The delegated policy finishes each recipe with oat milk and charges exact 
   }
 });
 
+test('Three served cups drain one tank across power cycles and the fourth needs a refill',()=>{
+  for(const milk of milkTypes.slice(1)){
+    const s=ready();
+    let now=3200;
+    const act=id=>execute(s,id,now);
+    const advance=()=>assert.equal(update(s,now+=s.duration),true);
+    act('milk_'+milk);
+    act('strength_1');
+    for(let n=1;n<=3;n++){
+      act('brew');advance();advance();
+      act('serve');act('place_cup');
+      act('power_off');act('power_on');advance();
+      assert.deepEqual([s.water,s.beans,s.served],[150-40*n,25-7*n,n]);
+      assert.deepEqual(s.tanks,{...initial().tanks,[milk]:180-60*n});
+    }
+    assert.throws(()=>act('brew'),/needWater/);
+    act('fill_water');
+    assert.throws(()=>act('brew'),/needBeans/);
+    act('add_beans');
+    assert.throws(()=>act('brew'),new RegExp('refill_'+milk));
+    assert.deepEqual([s.water,s.beans,s.tanks[milk]],[300,50,0]);
+    const goal={ml:40,strength:1,milk};
+    assert.equal(policy(orderPage(s,goal),goal),'refill_'+milk);
+    act('milk_none');act('brew');advance();
+    assert.equal(s.tanks[milk],0);
+    act('serve');act('place_cup');act('milk_'+milk);act('refill_'+milk);
+    assert.deepEqual(s.tanks,initial().tanks);
+  }
+});
+
 test('All localizations cover every control, including milk and the 3D labels',()=>{
   for(const row of Object.values(strings)){
     assert.equal(row.length,languages.length);
