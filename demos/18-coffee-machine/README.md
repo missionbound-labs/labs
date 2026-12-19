@@ -36,6 +36,31 @@ a new session. For a fast text-only handoff, run
 For a useful comparison, remove the empty cup, try brewing and inspect the offered actions.
 Hand over and see when `brew` becomes available.
 
+## Try the neural agent
+
+Remove the cup and order a Maxi with oat milk. Select **Neural net** and expand **Next choice**.
+Each number is a relative score for one currently offered action. Try turning the machine on
+yourself, or let the network take over. It waits while the machine heats and pours. Watch the
+next choice change as actions become available. The log records the actor for each move.
+
+The rules and neural agents work entirely in the browser. The full local lab also has Codex.
+Training runs separately. To reproduce the included weights from this directory, run
+`node train.mjs`, then `node --test test.mjs`. Training overwrites [weights.json](weights.json).
+Reload the lab to pick up new weights. No model service, GPU or third-party ML library is needed.
+
+[Training](train.mjs) uses a fixed seed and the rules agent as a teacher. With the shipped volumes,
+640 simulated orders give 3,477 decisions. Training excludes the largest size (120 ml), including
+its action, and skips observations with both a missing cup and an empty oat tank.
+The test suite exercises 48 orders in four starting conditions. Some cases resemble training.
+
+[Inference](neural.mjs) scores each offered command with the same 22 → 12 → 1 network
+(288 learned parameters). The inputs describe the machine, whether resources and settings meet
+the order, the action family and whether its argument matches the target. The hidden layer uses
+tanh. The highest score wins. The model can use a new volume through the same matching feature.
+This is imitation learning with hand-designed features, not evidence of general reasoning.
+The machine still checks actions. The network cannot grant itself new options, and it never
+falls back to the teacher. A ten-step limit returns control if an offline agent gets stuck.
+
 ## Change the volume dial
 
 [volume.json](volume.json) in this demo is the single editable list of coffee volumes.
@@ -84,9 +109,11 @@ flowchart LR
     Page --> Actor{Who chooses?}
     Actor --> Human[Human]
     Actor --> Local[Local policy]
+    Actor --> Neural[Neural net]
     Actor --> LLM[Codex]
     Human --> Check[Check current actions]
     Local --> Check
+    Neural --> Check
     LLM --> Check
     Check -->|allowed| State
     Check -->|unavailable| Refuse[Reject without changing state]

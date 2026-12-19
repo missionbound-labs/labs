@@ -12,11 +12,11 @@ and understand who decided that a particular action was available.
 - [x] A person can operate the 3D machine or its conventional controls, set an independent order,
   hand it over mid-task and take control back. The machine has sound, three milk tanks and
   English, Russian and Hebrew labels on both the panel and the model.
-- [x] The public site and static preview run a **rule-based agent**. The priorities in
+- [x] The original public release and the lab run a **rule-based agent**. The priorities in
   `policy()` are hand-written. It reads the current state again at every step, so a missing cup
   or low water changes its next move. It has no learned weights and makes no model calls.
 - [x] The full local lab (`npm run lab:18`, port 8018) also offers **Codex · LLM** via the
-  operator's signed-in CLI. Both drivers get the order and the same order-specific observation.
+  operator's signed-in CLI. All drivers get the order and the same order-specific observation.
   The UI allows up to six model requests per handoff. Heating and pouring consume none.
 - [x] **Under the hood** displays the observation as JSON and the last attempted action.
   The two function names in that display illustrate a contract. Demo 18 currently makes
@@ -24,7 +24,7 @@ and understand who decided that a particular action was available.
 
 Implementation in this repository — [machine rules](machine.mjs), [handoff and inspection](app.mjs),
 [local model endpoint](server.mjs) and [public build](../../scripts/build-site.mjs).
-The build removes the model selector and replaces the network driver.
+The static build keeps the algorithm and neural network. It removes the Codex button and replaces the CLI driver.
 
 ## First experiment • A human in the agent's seat
 
@@ -50,7 +50,7 @@ Both paths were checked against the current simulator. Each produced 140 ml. Rep
 The two valid paths are the point. The developer defines possible transitions. The actor
 chooses a path. A correct final drink does not imply that every choice along the way was useful.
 
-- [ ] Name the active driver before handoff, during the run and in the log. Distinguish
+- [x] Name the active driver before handoff, during the run and in the log. Distinguish
   **You**, **Rules**, **Small neural network** and **LLM**. Only offer working drivers.
 - [ ] Add **Take the agent's seat**. Turn the exact `orderPage(state, goal).actions` array
   into buttons with readable labels and stable action IDs. Keep the raw JSON available.
@@ -164,10 +164,10 @@ choice of the next move to the actor.
 
 ### The smallest useful agent
 
-- [ ] Train a small network on simulated state/order pairs and actions from successful runs.
-  Start with the current policy as a teacher. Hold out combinations such as a missing cup,
-  an empty oat tank and an unfinished previous order. Report how often the first choice is
-  invalid before filtering it. A learned imitation of the rules is a baseline.
+- [x] Train a [small neural agent](README.md#try-the-neural-agent) by imitating the rules.
+  Hold out the largest volume and the combination of missing cup and empty oat tank.
+  Display the current ranking in the lab. This baseline only sees the offered menu.
+- [ ] Measure invalid first choices when the same scorer sees the full catalogue.
 - [ ] Compare the same model on the full catalogue, the order page and, where possible,
   the graphical controls via computer use. Then keep the interface fixed and swap actors.
   Try a small browser LLM if device support and download size permit.

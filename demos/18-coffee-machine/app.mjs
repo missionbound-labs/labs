@@ -7,6 +7,8 @@ import {milkTypes,milkDose,volume,orderPage} from './machine.mjs';
 import {createSound} from './sound.mjs';
 import {recipes,order} from './volume.mjs';
 import volumeSpec from './volume.json' with {type:'json'};
+import {rank} from './neural.mjs';
+import weights from './weights.json' with {type:'json'};
 /** @param {string} id @returns {any} */
 const $=id=>document.getElementById(id);
 const paths={
@@ -59,11 +61,11 @@ $('sound').onclick=()=>{
   try{localStorage.setItem('crema-muted',String(muted))}catch{}
 };
 soundIcon();
-let agent=false,live=false,epoch=0,history=0,calls=0,last='',timer=0,notice=0;
+let agent=false,driver='local',epoch=0,history=0,calls=0,last='',timer=0,notice=0;
 /** @type {ReturnType<typeof createScene> extends Promise<infer R>?R:any} */
 let scene;
-const driver=()=>live?'codex':'local';
-const actor=()=>agent?driver():'human';
+const actor=()=>agent?driver:'human';
+const modes=choose?['local','neural','codex']:['local','neural'];
 const cupAction=()=>state.cup==='full'?'serve':state.cup==='empty'?'remove_cup':'place_cup';
 // Store semantic messages, so even past events change language without replaying the order.
 const unit=n=>({key:'ml',n});
@@ -74,8 +76,23 @@ function render(parts){
 let note='start',hint='hint';
 const events=[];
 function observe(){
-  $('observation').textContent=JSON.stringify({goal,...orderPage(state,goal)},null,2);
+  const screen=orderPage(state,goal);
+  $('observation').textContent=JSON.stringify({goal,...screen},null,2);
   $('last').textContent=last||t('empty');
+  $('prediction').hidden=driver!=='neural';
+  if(driver!=='neural')return;
+  const rows=rank(weights,screen,goal);
+  $('predictionTitle').textContent=rows.length?t('nextChoice')+' · '+t(rows[0].id)
+    :t(complete(state,goal)?'orderReady':state.phase==='heating'?'waitingHeat':'waitingCup');
+  $('scores').replaceChildren();
+  $('scores').scrollTop=0;
+  // Display raw scores, including negative ones. These are not probabilities.
+  for(const {id,score} of rows){
+    const row=document.createElement('div'),name=document.createElement('span'),value=document.createElement('bdi');
+    name.textContent=t(id);name.title=id;
+    value.textContent=score.toFixed(2);value.dir='ltr';
+    row.append(name,value);$('scores').append(row);
+  }
 }
 function flash(text='hint',warn=false){
   clearTimeout(notice);
@@ -161,10 +178,10 @@ function refresh(){
   for(const btn of $('recipes').children){
     btn.setAttribute('aria-pressed',String(+btn.value===goal.ml));btn.disabled=agent
   }
-  if(choose)for(const key of ['local','live']){
-    $(key).setAttribute('aria-pressed',String(live===(key==='live')));$(key).disabled=agent
+  for(const key of modes){
+    $(key).setAttribute('aria-pressed',String(driver===key));$(key).disabled=agent
   }
-  $('cost').textContent=t(!choose?'public':live?'cost':'offline');
+  $('cost').textContent=t(driver==='codex'?'cost':driver==='neural'?'neuralInfo':'offline');
   $('hand').classList.toggle('stop',agent);
   $('hand').querySelector('span').textContent=t(agent?'take':'hand');
   observe()
@@ -191,6 +208,7 @@ function schedule(run,delay=1350){
 }
 async function step(run){
   if(!agent||run!==epoch)return;
+  const live=driver==='codex';
   if(complete(state,goal)){
     flash('orderReady');stop(['orderReady',...label(),...(live?['calls',String(calls)]:[])]);
     return
@@ -204,10 +222,11 @@ async function step(run){
     if(live){
       message({key:'choosing',n:calls});
       id=await choose(screen,goal);
-    }else id=policy(screen,goal);
+    }else if(driver==='neural')id=rank(weights,screen,goal)[0]?.id;
+    else id=policy(screen,goal);
     if(!agent||run!==epoch)return;
     if(!id||!screen.actions.includes(id)||!orderPage(state,goal).actions.includes(id))throw Error('unavailable');
-    perform(id,driver());message([driver(),id]);schedule(run)
+    perform(id,driver);message([driver,id]);schedule(run)
   }catch(e){
     if(run===epoch)stop(live?'modelError':'unavailable',true)
   }
@@ -216,7 +235,7 @@ $('hand').onclick=()=>{
   if(agent){record('human','resumed');stop('takeover');return}
   if(complete(state,goal)){message('complete');return}
   agent=true;calls=0;
-  record(driver(),['orderName','recipe'+goal.ml]);message(['making',...label()]);refresh();schedule(++epoch,600)
+  record(driver,['orderName','recipe'+goal.ml]);message(['making',...label()]);refresh();schedule(++epoch,600)
 };
 for(const {ml,strength} of recipes){
   const button=document.createElement('button');button.value=String(ml);
@@ -228,8 +247,7 @@ for(const {ml,strength} of recipes){
 $('target').onchange=()=>{goal.strength=+$('target').value;observe();message(['orderName',...label()])};
 $('targetMilk').onchange=()=>{goal.milk=$('targetMilk').value;observe();message(['orderName',...label()])};
 $('milk').onchange=()=>manual('milk_'+$('milk').value);
-if(choose)$('local').onclick=()=>{live=false;refresh()};
-if(choose)$('live').onclick=()=>{live=true;refresh()};
+for(const key of modes)$(key).onclick=()=>{if(!agent){driver=key;refresh()}};
 $('reset').onclick=()=>{
   sound?.reset();events.length=0;
   Object.assign(state,initial());history=0;last='';$('log').replaceChildren();record('machine','initial');

@@ -13,7 +13,8 @@ npx wrangler dev
 
 Check the homepage, `/crema/`, `/crema/?lang=ru` and `/crema/?lang=he` at the printed address.
 Try changing languages during a pour. The build creates a static directory called `dist`
-with the landing page, browser assets, the Three.js license and an offline driver.
+with the landing page, browser assets, the Three.js license and two offline drivers
+(rules and a trained neural net). The build ships the weights without retraining.
 Only this directory should be published. The local CLI integration stays out of the build.
 
 ## Cloudflare Workers Builds

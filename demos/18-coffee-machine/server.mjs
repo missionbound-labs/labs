@@ -9,6 +9,7 @@ const three='../../node_modules/three/';
 const files=new Map(Object.entries({
   '/i18n.mjs':'i18n.mjs','/driver.mjs':'driver.mjs',
   '/volume.json':'volume.json','/volume.mjs':'volume.mjs',
+  '/weights.json':'weights.json','/neural.mjs':'neural.mjs',
   '/sound.mjs':'sound.mjs',
   '/':'index.html','/app.mjs':'app.mjs','/scene.mjs':'scene.mjs','/machine.mjs':'machine.mjs',
   '/style.css':'style.css','/crema.glb':'crema.glb',

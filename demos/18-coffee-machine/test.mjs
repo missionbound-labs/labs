@@ -7,6 +7,46 @@ import {actionIds,actionIdsFor} from './machine.mjs';
 import {languages,strings,t,setLanguage} from './i18n.mjs';
 import spec from './volume.json' with {type:'json'};
 import {dial,readVolume,recipes} from './volume.mjs';
+import {rank,inputCount} from './neural.mjs';
+import weights from './weights.json' with {type:'json'};
+import {milkTypes} from './machine.mjs';
+
+test('The neural driver scores only offered actions and waits through heat and pour',()=>{
+  assert.equal(weights.hidden.length,weights.output.length);
+  assert.ok(weights.hidden.every(row=>row.length===inputCount+1));
+  const s=initial(),goal={ml:120,strength:2,milk:'oat'};
+  const screen=orderPage(s,goal);
+  const predicted=rank(weights,screen,goal);
+  assert.deepEqual(predicted.map(r=>r.id).sort(),[...screen.actions].sort());
+  assert.ok(predicted.every((r,i)=>Number.isFinite(r.score)&&(!i||r.score<=predicted[i-1].score)));
+  assert.equal(predicted[0].id,'power_on');
+  assert.deepEqual(rank(weights,{...screen,actions:[]},goal),[]);
+  // A learned scorer must still use its weights. Negating the output reverses its preference.
+  const flipped={...weights,output:weights.output.map(v=>-v)};
+  assert.notEqual(rank(flipped,screen,goal)[0].id,predicted[0].id);
+  execute(s,'power_on',0);
+  assert.deepEqual(rank(weights,orderPage(s,goal),goal),[]);
+  update(s,3200);execute(s,'brew',3300);
+  assert.deepEqual(rank(weights,orderPage(s,goal),goal),[]);
+});
+
+test('Neural handoff completes all orders from normal, depleted, missing-cup and previous-drink states',()=>{
+  for(const ml of sizes)for(const strength of [1,2,3])for(const milk of milkTypes){
+    for(const setup of [{},{water:0,beans:0},{cup:'absent'},{cup:'full',milk:'soy',beans:0,water:0}]){
+      const s={...initial(),...setup,tanks:{oat:0,dairy:0,soy:0}};
+      const goal={ml,strength,milk};
+      for(let i=0;i<10&&!complete(s,goal);i++){
+        const screen=orderPage(s,goal);
+        const action=rank(weights,screen,goal)[0]?.id;
+        assert.ok(screen.actions.includes(action));
+        execute(s,action,i*20000);
+        while(s.duration)update(s,s.since+s.duration);
+      }
+      assert.ok(complete(s,goal),JSON.stringify({setup,goal}));
+      assert.deepEqual(rank(weights,orderPage(s,goal),goal),[]);
+    }
+  }
+});
 
 test('Volume specification supplies every dial stop, translated recipe and agent action',()=>{
   const control=dial(sizes);

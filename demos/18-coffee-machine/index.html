@@ -41,8 +41,17 @@
 <div id="recipes" role="group"></div>
 <div class="between"><label for="target" data-t="target">Order strength</label><select id="target"><option value="1"></option><option value="2"></option><option value="3" selected></option></select></div>
 <div class="between milk-order"><label for="targetMilk" data-t="milk">Milk</label><select id="targetMilk"></select></div>
-<div class="mode"><button data-t="local" id="local" aria-pressed="true"></button><button id="live" aria-pressed="false">Codex · LLM</button></div>
+<div class="mode">
+<button data-t="local" id="local" aria-pressed="true"></button>
+<button data-t="neural" id="neural" aria-pressed="false"></button>
+<button id="codex" aria-pressed="false">Codex · LLM</button>
+</div>
 <p id="cost"></p>
+<details id="prediction" hidden>
+<summary id="predictionTitle"></summary>
+<div id="scores"></div>
+<p data-t="scoreInfo"></p>
+</details>
 <button id="hand"><i data-icon="agent"></i><span></span></button>
 </section>
 <section class="trace"><div class="between"><h2 data-t="trace">Activity</h2><span id="count"></span></div>
