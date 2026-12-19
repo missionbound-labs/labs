@@ -38,7 +38,7 @@
 <aside>
 <section class="order">
 <div class="between"><h2 data-t="order">Agent order</h2><span id="driver"></span></div>
-<div id="recipes"></div>
+<div id="recipes" role="group"></div>
 <div class="between"><label for="target" data-t="target">Order strength</label><select id="target"><option value="1"></option><option value="2"></option><option value="3" selected></option></select></div>
 <div class="between milk-order"><label for="targetMilk" data-t="milk">Milk</label><select id="targetMilk"></select></div>
 <div class="mode"><button data-t="local" id="local" aria-pressed="true"></button><button id="live" aria-pressed="false">Codex · LLM</button></div>
@@ -51,6 +51,7 @@
 </main>
 <dialog id="inspect"><div class="between"><h2 data-t="inspect">What the agent sees</h2><button id="close">×</button></div>
 <p data-t="explanation"></p>
+<details id="spec"><summary><span data-t="volumeSpec"></span> · <bdi>volume.json</bdi></summary><pre dir="ltr" id="volumeJson"></pre></details>
 <h3>list_actions()</h3><pre dir="ltr" id="observation"></pre><h3><span data-t="last">Last command</span> · <bdi>execute()</bdi></h3><pre dir="ltr" id="last"></pre></dialog>
 <script type="module" src="./app.mjs"></script>
 </body></html>

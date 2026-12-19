@@ -3,6 +3,8 @@
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Validate the same volume specification the browser and local server consume.
+import '../demos/18-coffee-machine/volume.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const demo = 'demos/18-coffee-machine';
@@ -23,13 +25,13 @@ if (html.includes('id="live"') || !html.includes('</span></a>')) throw Error('Ch
 await mkdir(out, {recursive:true});
 await copyFile(join(root,'site/index.html'),join(root,'dist/index.html'));
 await write('index.html', html);
-for (const name of ['app','machine','scene','sound','i18n']) {
+for (const name of ['app','machine','scene','sound','i18n','volume']) {
   const code = (await read(name+'.mjs')).replaceAll(".mjs'", ".js'");
   if (code.includes('/choose') || code.includes('node:')) throw Error('Unexpected server dependency');
   await write(name+'.js', code);
 }
 await write('driver.js', 'export const choose = null;\n');
-for (const name of ['style.css','crema.glb']) await copyFile(join(src,name),join(out,name));
+for (const name of ['style.css','crema.glb','volume.json']) await copyFile(join(src,name),join(out,name));
 for (const file of ['LICENSE','build/three.core.min.js','build/three.module.min.js',
   'examples/jsm/loaders/GLTFLoader.js','examples/jsm/utils/BufferGeometryUtils.js',
   'examples/jsm/environments/RoomEnvironment.js','examples/jsm/controls/OrbitControls.js']) {

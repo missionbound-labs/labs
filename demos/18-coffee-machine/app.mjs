@@ -5,6 +5,8 @@ import {choose} from './driver.mjs';
 import {createScene} from './scene.mjs';
 import {milkTypes,milkDose,volume,orderPage} from './machine.mjs';
 import {createSound} from './sound.mjs';
+import {recipes,order} from './volume.mjs';
+import volumeSpec from './volume.json' with {type:'json'};
 /** @param {string} id @returns {any} */
 const $=id=>document.getElementById(id);
 const paths={
@@ -23,7 +25,9 @@ const paths={
 document.querySelectorAll('i[data-icon]').forEach(i=>{
   i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i.getAttribute('data-icon')||'']+'"/></svg>';
 });
-const goal={ml:80,strength:3,milk:'none'};
+const goal={ml:order.ml,strength:order.strength,milk:'none'};
+$('target').value=String(goal.strength);
+$('volumeJson').textContent=JSON.stringify(volumeSpec,null,2);
 const state=initial();
 for(const key of ['milk','targetMilk']){
   for(const id of milkTypes)$(key).add(new Option('',id));
@@ -51,7 +55,7 @@ for(const event of ['pointerdown','keydown','click'])document.addEventListener(e
 $('sound').onclick=()=>{
   muted=!muted;
   unlock();soundIcon();sound?.mute(muted);
-  if(!muted)sound?.play('size_40');
+  if(!muted)sound?.play('size_'+state.ml);
   try{localStorage.setItem('crema-muted',String(muted))}catch{}
 };
 soundIcon();
@@ -214,11 +218,11 @@ $('hand').onclick=()=>{
   agent=true;calls=0;
   record(driver(),['orderName','recipe'+goal.ml]);message(['making',...label()]);refresh();schedule(++epoch,600)
 };
-for(let i=0;i<3;i++){
-  const button=document.createElement('button');button.value=String(sizes[i]);
-  const h=[13,16,20][i],y=29-h;
+for(const {ml,strength} of recipes){
+  const button=document.createElement('button');button.value=String(ml);
+  const h=Math.round(10+10*ml/sizes[sizes.length-1]),y=29-h;
   button.innerHTML='<svg viewBox="0 0 48 38" stroke="#274e43" stroke-width="1.7" stroke-linejoin="round"><path d="M34 '+(y+2)+'q13 -1 5 9l-6 2" fill="none"/><path d="M8 '+y+'h27l-2 '+(h-6)+'q-1 6-7 6h-9q-6 0-7-6Z" fill="#fffdf2"/><ellipse cx="21.5" cy="'+y+'" rx="13.5" ry="3.4" fill="#c6894e"/><ellipse cx="21.5" cy="'+y+'" rx="10" ry="2.1" fill="#75432b" stroke="none"/><path d="M4 31q19 5 37 0" fill="none"/></svg><span></span><small></small>';
-  button.onclick=()=>{goal.ml=sizes[i];goal.strength=[2,3,2][i];$('target').value=goal.strength;refresh();message(['orderName',...label()])};
+  button.onclick=()=>{goal.ml=ml;goal.strength=strength;$('target').value=strength;refresh();message(['orderName',...label()])};
   $('recipes').append(button)
 }
 $('target').onchange=()=>{goal.strength=+$('target').value;observe();message(['orderName',...label()])};

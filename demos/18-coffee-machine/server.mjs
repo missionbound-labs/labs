@@ -2,11 +2,13 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {structuredTurn} from '../../packages/local-model/cli.mjs';
-import {actionIds,sizes,milkTypes,milkDose} from './machine.mjs';
-const host='127.0.0.1',port=8018,origin='http://'+host+':'+port;
+import {actionIdsFor,milkTypes,milkDose} from './machine.mjs';
+import {readVolume} from './volume.mjs';
+const host='127.0.0.1',port=Number(process.env.CREMA_PORT||8018),origin='http://'+host+':'+port;
 const three='../../node_modules/three/';
 const files=new Map(Object.entries({
   '/i18n.mjs':'i18n.mjs','/driver.mjs':'driver.mjs',
+  '/volume.json':'volume.json','/volume.mjs':'volume.mjs',
   '/sound.mjs':'sound.mjs',
   '/':'index.html','/app.mjs':'app.mjs','/scene.mjs':'scene.mjs','/machine.mjs':'machine.mjs',
   '/style.css':'style.css','/crema.glb':'crema.glb',
@@ -19,11 +21,11 @@ createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('X-Frame-Options','DENY');
   if(req.headers.host!==host+':'+port){res.writeHead(403).end();return}
-  const path=req.url||'';
+  const path=(req.url||'').split('?')[0];
   if(req.method==='GET'&&files.has(path)){
     try{
       const data=await readFile(new URL(files.get(path)||'',import.meta.url));
-      res.setHeader('Content-Type',path==='/'?'text/html; charset=utf-8':path.endsWith('.css')?'text/css':path.endsWith('.glb')?'model/gltf-binary':'text/javascript');
+      res.setHeader('Content-Type',path==='/'?'text/html; charset=utf-8':path.endsWith('.json')?'application/json':path.endsWith('.css')?'text/css':path.endsWith('.glb')?'model/gltf-binary':'text/javascript');
       res.end(data);
     }catch{res.writeHead(404).end()}
     return
@@ -37,6 +39,9 @@ createServer(async(req,res)=>{
     let data='';
     for await(const chunk of req){data+=chunk;if(data.length>4096)throw Error('Input too long')}
     const {screen,goal}=JSON.parse(data);
+    // Match the file served to a freshly reloaded page even after a local edit.
+    const {sizes,recipes}=readVolume(JSON.parse(await readFile(new URL('./volume.json',import.meta.url),'utf8')));
+    const actionIds=actionIdsFor(recipes);
     const ids=screen.actions;
     if(!Array.isArray(ids)||!ids.length||!ids.every(id=>typeof id==='string'&&actionIds.includes(id))||
        !sizes.includes(goal.ml)||![1,2,3].includes(goal.strength)||

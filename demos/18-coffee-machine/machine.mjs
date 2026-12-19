@@ -1,5 +1,6 @@
 // @ts-check
-export const sizes = [40,80,110];
+import {sizes,recipes,initialMl} from './volume.mjs';
+export {sizes};
 export const flow = {start:.09,end:.96};
 export const milkTypes = ['none','dairy','oat','soy'];
 export const milkDose=60, milkCapacity=180;
@@ -7,13 +8,15 @@ export const milkDose=60, milkCapacity=180;
 /** @param {{ml:number,milk?:string}} drink */
 export const volume=drink=>drink.ml+((drink.milk??'none')==='none'?0:milkDose);
 export const doses = [7,10,14];
-export const actionIds = [
+/** @param {typeof recipes} options */
+export const actionIdsFor = options => [
   'power_on','power_off','fill_water','add_beans','place_cup','remove_cup','serve','brew',
-  ...sizes.map(n=>'size_'+n), ...[1,2,3].map(n=>'strength_'+n),
+  ...options.map(r=>r.action), ...[1,2,3].map(n=>'strength_'+n),
   ...milkTypes.map(id=>'milk_'+id), ...milkTypes.slice(1).map(id=>'refill_'+id)
 ];
+export const actionIds=actionIdsFor(recipes);
 export function initial(){
-  return {on:false,phase:'off',water:150,beans:25,cup:'empty',ml:40,strength:2,
+  return {on:false,phase:'off',water:150,beans:25,cup:'empty',ml:initialMl,strength:2,
     milk:'none',tanks:{dairy:milkCapacity,oat:milkCapacity,soy:milkCapacity},
     since:0,duration:0,served:0};
 }
@@ -28,7 +31,7 @@ export function available(s){
   if(s.cup!=='full'){
     a.push(...milkTypes.filter(id=>id!==s.milk).map(id=>'milk_'+id));
     if(s.milk!=='none'&&s.tanks[s.milk]<milkCapacity)a.push('refill_'+s.milk);
-    a.push(...sizes.filter(n=>n!==s.ml).map(n=>'size_'+n),
+    a.push(...recipes.filter(r=>r.ml!==s.ml).map(r=>r.action),
       ...[1,2,3].filter(n=>n!==s.strength).map(n=>'strength_'+n));
   }
   if(!blocker(s))a.push('brew');

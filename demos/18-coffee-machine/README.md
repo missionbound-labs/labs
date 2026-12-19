@@ -12,7 +12,7 @@ Give your coding agent [these setup instructions](AGENT-PROMPT.md). The offline 
 
 ## Run
 
-Use Node.js 20+, npm and a browser with WebGL 2. From the repository root run
+Use Node.js 22+, npm and a modern browser with WebGL 2 and JSON module support. From the repository root run
 
 ```sh
 npm ci
@@ -35,6 +35,32 @@ a new session. For a fast text-only handoff, run
 
 For a useful comparison, remove the empty cup, try brewing and inspect the offered actions.
 Hand over and see when `brew` becomes available.
+
+## Change the volume dial
+
+[volume.json](volume.json) in this demo is the single editable list of coffee volumes.
+Each row gives the base volume, default strength for an order and three display names.
+The 120 ml row is an example. To add another position, append a row to `options`
+(insert a comma after the previous row). For example:
+
+```json
+{ "ml": 140, "strength": 1, "name": { "en": "Large", "ru": "Большой", "he": "גדול" } }
+```
+
+Keep volumes in increasing order. Use whole millilitres up to 300, strength 1 to 3,
+and existing volumes for `initialMl` and `orderMl`. Save, then reload the local lab.
+The static preview needs a fresh `npm run build`. Edit the source file rather than the build output.
+
+- Turn the right dial by clicking or dragging. The number on its face and the panel follow
+  the same stops. The left dial still has three strengths.
+- The panel's minus and plus buttons change the machine. The recipe cards set the order
+  independently. Leave the machine at 40 ml, select Maxi and open **Under the hood**.
+  Expand **Volume settings** to compare the source JSON with the available `size_120` action.
+- Hand over to the algorithm. Watch the dial change to 120. The action disappears once selected.
+  Milk adds 60 ml to the base volume.
+
+The browser derives the controls from the specification on load. The build checks and ships the
+same JSON. Only the volume selector uses this specification so far. The shell mesh stays fixed.
 
 ## Milk and sound
 

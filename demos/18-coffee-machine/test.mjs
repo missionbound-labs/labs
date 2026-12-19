@@ -3,8 +3,74 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initial, available, execute, update, page, policy, complete, sizes, doses} from './machine.mjs';
 import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
-import {actionIds} from './machine.mjs';
+import {actionIds,actionIdsFor} from './machine.mjs';
 import {languages,strings,t,setLanguage} from './i18n.mjs';
+import spec from './volume.json' with {type:'json'};
+import {dial,readVolume,recipes} from './volume.mjs';
+
+test('Volume specification supplies every dial stop, translated recipe and agent action',()=>{
+  const control=dial(sizes);
+  assert.equal(new Set(control.angles).size,spec.options.length);
+  assert.equal(control.at(-1),sizes[0]);
+  assert.equal(control.at(sizes.length),sizes.at(-1));
+  assert.equal(control.next(sizes.length-1),sizes[0]);
+  assert.equal(initial().ml,spec.initialMl);
+  for(const [i,{ml,name}] of spec.options.entries()){
+    assert.equal(control.at(i),ml);
+    assert.equal(control.rotation(ml),-control.angles[i]);
+    if(i>0)assert.equal(control.next(i-1),ml);
+    const id='size_'+ml;
+    assert.ok(actionIds.includes(id));
+    const s=ready();
+    if(s.ml!==ml){
+      assert.ok(orderPage(s,{ml,strength:2}).actions.includes(id));
+      execute(s,id,3300);
+    }
+    assert.equal(s.ml,ml);
+    assert.ok(!available(s).includes(id));
+    for(const lang of languages){
+      setLanguage(lang);assert.equal(t('recipe'+ml),name[lang]);
+    }
+  }
+  setLanguage('en');
+});
+
+test('A new volume adds one position without changing strength or accepting invalid definitions',()=>{
+  const base={initialMl:40,orderMl:40,options:[{ml:40,strength:2,name:{en:'Coffee',ru:'Кофе',he:'קפה'}}]};
+  const extra={ml:120,strength:2,name:{en:'Test',ru:'Тест',he:'בדיקה'}};
+  const extend=option=>readVolume({...base,options:[...base.options,option]});
+  const extended=extend(extra);
+  assert.equal(extended.recipes.at(-1)?.action,'size_120');
+  assert.ok(!actionIdsFor(readVolume(base).recipes).includes('size_120'));
+  assert.ok(actionIdsFor(extended.recipes).includes('size_120'));
+  assert.equal(dial(extended.sizes).at(999),120);
+  assert.equal(doses.length,3);
+  assert.throws(()=>extend(base.options[0]),/increasing/);
+  assert.throws(()=>extend({...extra,ml:301}),/water tank/);
+  assert.throws(()=>extend({...extra,strength:4}),/strength/);
+  assert.throws(()=>extend({...extra,name:{...extra.name,he:''}}),/Missing he/);
+  assert.throws(()=>readVolume({...spec,initialMl:-1}),/default/);
+});
+
+test('The delegated policy finishes each recipe with oat milk and charges exact quantities',()=>{
+  for(const {ml,strength} of recipes){
+    const s=ready(),goal={ml,strength,milk:'oat'};
+    execute(s,'fill_water',3200);
+    for(let i=0;i<6&&!s.duration;i++){
+      const screen=orderPage(s,goal),action=policy(screen,goal);
+      assert.ok(action&&screen.actions.includes(action));
+      execute(s,action,3300+i);
+    }
+    assert.equal(s.phase,'pouring');
+    assert.equal(s.water,300-ml);
+    update(s,s.since+s.duration);
+    assert.equal(s.phase,'frothing');
+    update(s,s.since+s.duration);
+    assert.ok(complete(s,goal));
+    assert.equal(volume(s),ml+60);
+    assert.equal(s.tanks.oat,milkCapacity-60);
+  }
+});
 
 test('All localizations cover every control, including milk and the 3D labels',()=>{
   for(const row of Object.values(strings)){
@@ -83,7 +149,7 @@ test('A pour consumes one dose, locks controls and preserves the finished recipe
   assert.ok(!available(s).includes('brew'));
 });
 
-test('Local handoff can finish all nine orders, even after another drink',()=>{
+test('Local handoff can finish every size and strength, even after another drink',()=>{
   const s=initial();
   let now=0;
   for(const ml of sizes)for(const strength of [1,2,3]){
@@ -101,7 +167,7 @@ test('Local handoff can finish all nine orders, even after another drink',()=>{
     assert.equal(policy(page(s),goal),null);
     assert.ok(s.water>=0&&s.beans>=0);
   }
-  assert.equal(s.served,8);
+  assert.equal(s.served,sizes.length*doses.length-1);
 });
 
 test('Handoff from a partial manual setup preserves matching controls',()=>{

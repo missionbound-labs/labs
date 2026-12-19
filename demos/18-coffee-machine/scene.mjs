@@ -3,7 +3,8 @@ import * as T from 'three';
 import {GLTFLoader} from './loaders/GLTFLoader.js';
 import {RoomEnvironment} from './environments/RoomEnvironment.js';
 import {OrbitControls} from './controls/OrbitControls.js';
-import {sizes,blocker,flow,milkCapacity,milkDose} from './machine.mjs';
+import {sizes,blocker,flow,milkCapacity,milkDose,doses} from './machine.mjs';
+import {dial as createDial} from './volume.mjs';
 import {t,language} from './i18n.mjs';
 const pi=Math.PI;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -128,6 +129,20 @@ export async function createScene(canvas,state,act,flash){
     g.userData.action=id;clickables.push(g);hotspots[id]=g;return g
   }
   const knobs=[];
+  const dials={size:createDial(sizes),strength:createDial(doses.map((_,i)=>i+1))};
+  const maxDrink=sizes[sizes.length-1]+milkDose;
+  // A stationary numeric window in the face of the rotating volume knob.
+  const readout=texture(384,160,()=>{});
+  let displayedMl=0;
+  function showMl(ml){
+    if(ml===displayedMl)return;
+    displayedMl=ml;
+    const c=readout.image.getContext('2d');
+    c.clearRect(0,0,384,160);
+    c.fillStyle='#ffe6ac';c.font='bold 149px "Segoe UI", Arial';
+    c.textAlign='center';c.textBaseline='middle';c.fillText(String(ml),192,80);
+    readout.needsUpdate=true;
+  }
   for(const side of [-1,1]){
     const x=side*1.29,base=target(group(world,x,3.60,1.435),side<0?'strength':'size');
     disc(base,dark,.362,.086,0,0,.025);ring(base,brass,.335,.021,0,0,.082);
@@ -137,11 +152,24 @@ export async function createScene(canvas,state,act,flash){
       const a=i*pi/18;const facet=box(k,brass,.018,.016,.158,Math.sin(a)*.293,Math.cos(a)*.293,.145);facet.rotation.z=-a
     }
     disc(k,dark,.263,.031,0,0,.257);ring(k,gold,.271,.01,0,0,.274);
-    box(k,cream,.033,.147,.013,0,.18,.279);
-    for(let i=-4;i<=4;i++){
-      const a=i*.267;
-      const tick=box(base,cream,i%4===0?.025:.014,i%4===0?.084:.038,.006,Math.sin(a)*.427,Math.cos(a)*.427,0);
-      tick.rotation.z=-a
+    const pointerLength=side>0 ? .092 : .147;
+    box(k,cream,.033,pointerLength,.013,0,.254-pointerLength/2,.279);
+    const {angles}=side<0?dials.strength:dials.size;
+    function tickAt(a,major){
+      const tick=box(base,cream,major ? .031 : .014,major ? .092 : .038,.006,Math.sin(a)*.427,Math.cos(a)*.427,0);
+      tick.rotation.z=-a;
+    }
+    for(const [i,a] of angles.entries()){
+      tickAt(a,true);
+      if(i===0)continue;
+      const span=a-angles[i-1],steps=Math.max(1,Math.round(span/.267));
+      for(let j=1;j<steps;j++)tickAt(a-span*j/steps,false);
+    }
+    if(side>0){
+      const face=mesh(base,new T.PlaneGeometry(.426,.178),new T.MeshBasicMaterial({
+        map:readout,transparent:true,depthWrite:false,toneMapped:false
+      }),0,-.02,.277);
+      face.castShadow=false;
     }
     label(base,side<0?'strength':'size',0,-.456,0,.98,.186)
   }
@@ -280,10 +308,8 @@ export async function createScene(canvas,state,act,flash){
       if(node?.visible&&!(node===cup&&state.cup==='absent'))return node.userData.action
     }
   }
-  function knob(id,i){
-    const n=clamp(i,0,2);
-    if(id==='size'&&state.ml!==sizes[n])act('size_'+sizes[n]);
-    if(id==='strength'&&state.strength!==n+1)act('strength_'+(n+1))
+  function knob(id,value){
+    if(value!==(id==='size'?state.ml:state.strength))act(id+'_'+value);
   }
   canvas.addEventListener('pointerdown',e=>{
     const id=hit(e);if(!id)return;
@@ -295,7 +321,7 @@ export async function createScene(canvas,state,act,flash){
     if(drag){
       const delta=e.clientX-drag.x-(e.clientY-drag.y);
       if(Math.abs(delta)>6)drag.moved=true;
-      if(drag.id==='strength'||drag.id==='size')knob(drag.id,drag.index+Math.round(delta/32));
+      if(drag.id==='strength'||drag.id==='size')knob(drag.id,dials[drag.id].at(drag.index+Math.round(delta/32)));
       return
     }
     if(e.buttons||!tooltip)return;
@@ -303,7 +329,7 @@ export async function createScene(canvas,state,act,flash){
     tooltip.hidden=!id;
     if(id){
       tooltip.textContent=t(({beans:'add_beans',water:'fill_water'})[id]||id)
-        +(id.startsWith('milk_')?' · '+t('ml',state.tanks[id.slice(5)]):['strength','size'].includes(id)?' ↔':'');
+        +(id.startsWith('milk_')?' · '+t('ml',state.tanks[id.slice(5)]):id==='size'?' · '+t('ml',state.ml)+' ↔':id==='strength'?' ↔':'');
       tooltip.style.left=clamp(e.offsetX+14,4,canvas.clientWidth-tooltip.offsetWidth-4)+'px';
       tooltip.style.top=Math.max(4,e.offsetY-44)+'px'
     }
@@ -313,7 +339,7 @@ export async function createScene(canvas,state,act,flash){
     if(!drag)return;
     const {id,moved,index}=drag;drag=null;e.stopImmediatePropagation();
     if(moved)return;
-    if(id==='strength'||id==='size')knob(id,(index+1)%3);
+    if(id==='strength'||id==='size')knob(id,dials[id].next(index));
     else if(id.startsWith('milk_'))act(id==='milk_'+state.milk?'milk_none':id);
     else act(({power:state.on?'power_off':'power_on',brew:'brew',cup:state.cup==='full'?'serve':'remove_cup',beans:'add_beans',water:'fill_water'})[id])
   },true);
@@ -332,8 +358,9 @@ export async function createScene(canvas,state,act,flash){
     dirty=false;
     const dt=Math.min(.1,(now-previous)/1000);previous=now;
     const k=1-Math.exp(-dt*9);
-    knobs[0].rotation.z=lerp(knobs[0].rotation.z,(2-s.strength)*1.067,k);
-    knobs[1].rotation.z=lerp(knobs[1].rotation.z,(1-sizes.indexOf(s.ml))*1.067,k);
+    knobs[0].rotation.z=lerp(knobs[0].rotation.z,dials.strength.rotation(s.strength),k);
+    knobs[1].rotation.z=lerp(knobs[1].rotation.z,dials.size.rotation(s.ml),k);
+    showMl(s.ml);
     const brewing=s.phase==='pouring',heating=s.phase==='heating',frothing=s.phase==='frothing';
     const bar=brewing?9+.32*Math.sin(now*.014):heating?t*1.4:s.on?1.4:0;
     needle.rotation.z=lerp(needle.rotation.z,2.19-4.38*bar/16,k);
@@ -360,7 +387,7 @@ export async function createScene(canvas,state,act,flash){
       liquid.position.y=.1+liquid.scale.y/2;
       light.material.emissive.setHex(chosen?0x0a8e47:0);
     }
-    const level=.202+progress*(.225+.48*s.ml/170)+milkProgress*.48*milkDose/170;
+    const level=.202+progress*.225+.48*(progress*s.ml+milkProgress*milkDose)/maxDrink;
     surface.visible=progress>0;surface.position.y=level;
     surface.scale.setScalar(.34+Math.sqrt(level-.17)*.27);
     foam.visible=milkProgress>0;foam.position.y=level+.006;

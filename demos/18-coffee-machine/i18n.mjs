@@ -1,4 +1,5 @@
 // @ts-check
+import {recipes} from './volume.mjs';
 // Rows are English, Russian and Hebrew. The simulation and action IDs stay language-neutral.
 export const languages=['en','ru','he'];
 export const strings={
@@ -44,9 +45,8 @@ export const strings={
   order:['Agent order','Заказ агенту','הזמנה לסוכן'],
   drink:['Drink','Напиток','משקה'],
   target:['Order strength','Крепость заказа','חוזק הקפה'],
-  recipe40:['Espresso','Эспрессо','אספרסו'],
-  recipe80:['Doppio','Доппио','דופיו'],
-  recipe110:['Lungo','Лунго','לונגו'],
+  ...Object.fromEntries(recipes.map(({ml,name})=>['recipe'+ml,[name.en,name.ru,name.he]])),
+  volumeSpec:['Volume settings','Спецификация объёма','מפרט נפח'],
   local:['Algorithm','Алгоритм','אלגוריתם'],
   codex:['Codex','Codex','Codex'],
   offline:['Local algorithm · no model or charges.','Локальный алгоритм · без модели и без затрат.','אלגוריתם מקומי · ללא מודל וללא עלות.'],

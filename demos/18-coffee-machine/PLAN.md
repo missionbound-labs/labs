@@ -104,12 +104,9 @@ language, file format and transport stays open. The analogy with an interface de
 
 **First test for drift.** Adding a fourth size, 120 ml, to `sizes` in an in-memory copy of
 [machine.mjs](machine.mjs) exposed `size_120` to the agent and the simulator accepted it.
-Code inspection showed that the recipe loop in [app.mjs](app.mjs)
-builds three buttons. The dial in [scene.mjs](scene.mjs) cycles modulo three and clamps drags
-to indices 0 through 2. That is a potential mismatch exposed by a change, not a missing drink
-in today's three-size machine. Check that the fourth size can be reached by click, drag,
-keyboard and agent command, with the same result. Check that the fourth position only affects
-volume. The strength dial still has three positions.
+The old recipe loop built three buttons and the dial cycled modulo three.
+The [volume pilot](README.md#change-the-volume-dial) now uses [volume.json](volume.json)
+for the selector, its tick marks, the recipe cards and the agent. The strength dial still has three positions.
 
 **Describe once**
 
@@ -148,9 +145,9 @@ choice of the next move to the actor.
    artifacts together. Reject or refresh an obsolete action after a state or contract change.
    Fix drift in the specification or generator and regenerate.
 
-- [ ] Pilot the volume selector end to end before choosing a general specification language.
-  Demonstrate a failing check with one stale dial, then regenerate and show the same order through
-  the dial, GUI and agent page. Keep a human-readable diff of what changed.
+- [x] Pilot the volume selector. Verified 120 ml with the 3D dial, panel and rules agent.
+  Adding a temporary fifth row to the JSON alone exposed a 140 ml stop, card and agent action.
+- [ ] Automate the browser comparison and demonstrate a failing check with a stale dial.
 
 ### Two stable tools and WebMCP
 
@@ -190,7 +187,8 @@ choice of the next move to the actor.
 
 ## Small checks before the next recording
 
-- [ ] Fix the local server's path match for language query strings. Verify a reload in each
+- [x] Accept language query strings on the local server.
+- [ ] Verify a reload in each
   language on the full lab and the static build, including RTL layout and labels on the machine.
 - [ ] Ask a first-time visitor why the cup alone did not unlock `brew`, who picked the next
   move and what would happen if they sent that command anyway. If they can explain all three,
