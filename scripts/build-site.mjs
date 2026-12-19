@@ -4,6 +4,8 @@ import { readFile, writeFile, mkdir, copyFile, cp } from 'node:fs/promises';
 import { compare, positions, instructions } from '../demos/17-ai-chess-arena/arena.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { explain } from './lesson.mjs';
+import { lessons } from '../site/lessons.mjs';
 // Validate the same volume specification the browser and local server consume.
 import '../demos/18-coffee-machine/volume.mjs';
 
@@ -24,7 +26,7 @@ const html = (await read('index.html'))
 if (!html.includes('id="codex"') || !html.includes('<dialog id="setup"') || !html.includes('id="neural"') || !html.includes('</span></a>')) throw Error('Check Crema markup');
 await mkdir(out, {recursive:true});
 const dist=join(root,'dist');
-for(const file of ['index.html','gallery.css','gallery.js','mark.svg','art','demos']){
+for(const file of ['index.html','gallery.css','gallery.js','guide.css','guide.js','mark.svg','art','demos']){
   await cp(join(root,'site',file),join(dist,file),{recursive:true});
 }
 await write('index.html', html);
@@ -71,4 +73,10 @@ for (const file of ['LICENSE','build/three.core.min.js','build/three.module.min.
   const target = join(out,file.replace(/^(build|examples\/jsm)\//,'').replace('LICENSE','THREE-LICENSE.txt'));
   await mkdir(dirname(target),{recursive:true});
   await copyFile(join(three,file),target);
+}
+
+// Only the static site gets gallery guides. The standalone labs keep their original UI.
+for (const route of /** @type {(keyof typeof lessons)[]} */ (Object.keys(lessons))) {
+  const target = join(dist,route);
+  await writeFile(target, explain(route, await readFile(target,'utf8')));
 }
