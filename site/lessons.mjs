@@ -1,6 +1,26 @@
 // @ts-check
 // Each entry pairs a takeaway with an action, an observation and a design principle.
 export const lessons = {
+  'jev/index.html': {
+    ru: [
+      'Как отличить уверенность агента от согласия клиента?',
+      'Поднимите порог выше 81%, выберите оплату и подтвердите 500 ₪. Затем измените сумму и запустите списание.',
+      'Сравните C и D, затем повторите опыт без изменения суммы. График показывает только качество выбора маршрута.',
+      'В D приложение предлагает списание только для подтверждённой версии счёта. После изменения доступно только новое подтверждение.'
+    ],
+    en: [
+      'How does confidence differ from consent?',
+      'Raise the threshold above 81%, select payment, approve ₪500, change the amount and run the payment.',
+      'Compare C and D, then keep the amount unchanged. The chart measures routing alone.',
+      'D exposes payment only for the approved bill revision. A change requires fresh consent.'
+    ],
+    he: [
+      'מה ההבדל בין ביטחון בסיווג לבין הסכמה לתשלום?',
+      'העלו את הסף מעל 81%, בחרו בתשלום ואשרו 500 ₪. שנו את הסכום ונסו לחייב.',
+      'השוו בין C ל־D וחזרו על הניסוי בלי לשנות את הסכום. הגרף מודד רק את בחירת המסלול.',
+      'בשיטה D אפשר לחייב רק את הגרסה שאושרה. שינוי בחשבון מחייב אישור חדש.'
+    ]
+  },
   'demos/01-absent-tool/index.html': {
     en: [
       'An agent can summarize a note without the power to delete it.',

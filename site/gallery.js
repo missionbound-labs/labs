@@ -17,6 +17,8 @@ const text={
   top:['Back to top ↑','Наверх ↑','חזרה למעלה ↑']
 };
 const labs=[
+  ['20','bill','jev/','control','RU','#e6eade',
+    ['Payment consent','Согласие на оплату','אישור תשלום'],['Change the bill after approval. Which agent asks you again?','Вы одобрили 500 ₪. Что сделают четыре агента, если сумма изменится?','אישרתם 500 ₪. מי מארבעת הסוכנים יבקש אישור חדש אם הסכום ישתנה?']],
   ['18','crema','crema/','control','EN · RU · HE','#f3dac3',
     ['Crema','Crema','Crema'],['Make a coffee by hand, then let an agent take over the same 3D machine.','Приготовьте кофе сами и передайте агенту управление той же 3D-кофемашиной.','הכינו קפה בעצמכם והעבירו לסוכן את השליטה באותה מכונת קפה תלת־ממדית.']],
   ['17','chess','chess/','control','EN','#d7e6d9',

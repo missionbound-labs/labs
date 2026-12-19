@@ -42,6 +42,7 @@ changes your setup, and to stop if something it needs is missing.
 | 17 | [AI Chess Arena](demos/17-ai-chess-arena/) | Compare free play, move validation and a menu of legal moves. | Browser or your machine | [Agent setup](demos/17-ai-chess-arena/AGENT-PROMPT.md) |
 | 18 | [Crema • 3D coffee machine](demos/18-coffee-machine/) | Hand off an order, retrain a barista or compare two cafés. | Browser or your machine | [Agent setup](demos/18-coffee-machine/AGENT-PROMPT.md) |
 | 19 | [Air traffic control](demos/19-air-traffic/) | Compare four controllers, then test six strategies under shared constraints. | Browser or your machine | [Agent setup](demos/19-air-traffic/AGENT-PROMPT.md) |
+| 20 | [Jev and payment consent](demos/20-jev-bill/) | Replay 600 intent decisions and change an invoice between approval and payment. | Browser or your machine | [Agent setup](demos/20-jev-bill/AGENT-PROMPT.md) |
 
 For the browser edition and hosting instructions see [the site guide](site/README.md).
 

@@ -1,0 +1,36 @@
+# Data licence
+
+This lab adapts the [TypeSafe public example on GitHub](https://github.com/typesafe-ai/typesafe-public-examples/tree/d9ce4621673bf3b776b1659ed571f094fd57e9f4/integrations/pydantic-ai/banking_assistant)
+found via GitHub search. The upstream attribution below applies to replay.json.
+Mission Bound Labs joined each sample to its recorded Jev scores, removed unrelated fields,
+mapped out_of_scope to decline and added separate simulated payment policies.
+The extra utility dialogue is quoted from the same cookbook. See TYPESAFE-LICENSE.txt.
+
+`samples.json` and `pydantic_ai_banking_assistant_cache.json` in this directory contain requests
+from CLINC150.
+
+- **Dataset:** CLINC150, from "An Evaluation Dataset for Intent Classification and
+  Out-of-Scope Prediction", EMNLP-IJCNLP 2019,
+  https://www.aclweb.org/anthology/D19-1131
+- **Authors:** Stefan Larson, Anish Mahendran, Joseph J. Peper, Christopher Clarke, Andrew
+  Lee, Parker Hill, Jonathan K. Kummerfeld, Kevin Leach, Michael A. Laurenzano, Lingjia
+  Tang and Jason Mars
+- **Source:** https://github.com/clinc/oos-eval (`data/data_full.json`)
+- **Licence:** Creative Commons Attribution 3.0 Unported (CC BY 3.0),
+  https://creativecommons.org/licenses/by/3.0/
+
+## Changes made
+
+`samples.json` is a subset of CLINC150, not the full dataset. It holds 600 requests drawn at
+random with a fixed seed from the CLINC150 test set: 15 for each of the 30 banking and
+credit-card intents, 75 from the CLINC150 out-of-scope set, and 75 from the other eight
+domains.
+
+The request text is unchanged. Requests from the other eight domains are relabeled
+`out_of_scope`, and their original intent is kept in the `source` field (for example
+`other_domain:weather`). The cookbook code maps the `out_of_scope` label to the app's
+`decline` route.
+
+`pydantic_ai_banking_assistant_cache.json` holds the recorded routing results of Jev
+(`jev-1.14.0`) and `gpt-5.5` for these requests. Each entry is keyed by the request text, so
+the cache embeds the CLINC150 text and is covered by the same licence.

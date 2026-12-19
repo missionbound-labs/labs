@@ -9,6 +9,7 @@ first direct visit. Crema also updates the guide when the machine language chang
 
 | Browser experiment | Source in this repository |
 | --- | --- |
+| `/jev/` | Demo 20 replays Jev decisions and compares four simulated payment policies. |
 | Missing tool, code review and support ticket | `site/demos/` contains browser simulations adapted from the author's earlier work. The corresponding gateways live in Demos 01–03. |
 | `/chess/` | Demo 17 supplies recorded games and generates scripted positions at build time. |
 | `/crema/`, `/crema/cafe.html`, `/crema/transfer.html` | Demo 18 supplies the machine, café simulation and transfer learning experiment. |
@@ -24,7 +25,7 @@ npm run build
 npx wrangler dev
 ```
 
-Check all nine links from the homepage. Try the filters and switch between `/?lang=ru`, `/?lang=he` and `/?lang=en`.
+Check all ten links from the homepage. Try the filters and switch between `/?lang=ru`, `/?lang=he` and `/?lang=en`.
 
 ## Crema
 Try changing languages during a pour. The build creates a static directory called `dist`
