@@ -30,7 +30,7 @@ a new session. For a fast text-only handoff, run
 
 1. Press the brass power switch to the left of the gauge. Drag the left dial to change strength and the right dial to set volume. A click cycles a dial. Drag the background to orbit, scroll to zoom, or use the controls below the machine.
 2. Once the water is hot, press the brass cup switch to the right of the gauge. Watch the pressure, water, beans and coffee level. Click the cup to take it. The control below puts an empty one back.
-3. Pick the agent's order in **Заказ агенту**. This sets a goal independently of the machine dials. Choose **Алгоритм** for the offline driver. Press **Передать агенту** to hand over. A matching full cup already satisfies the order. For a different order the driver can serve the previous cup first.
+3. Compare **Manual controls** (Ручное управление) with **Agent order** (Заказ агенту). Pick Lungo with dairy milk for the agent. Its preview shows 110 ml of coffee plus 60 ml of milk, 170 ml in total. The manual **Brew** button still shows the machine's own volume. Choose **Алгоритм** for the offline driver and press **Place order** (Заказать) to hand over. A matching full cup already satisfies the order. For a different order the driver can serve the previous cup first.
 4. Watch **Ход работы** for each step. **Забрать управление** takes control back. A pour already in progress finishes, and a pending model response is ignored. **Под капотом** shows the goal, current observation, offered actions and latest attempted command, including rejected manual attempts.
 
 For a useful comparison, remove the empty cup, try brewing and inspect the offered actions.

@@ -11,7 +11,7 @@
 <button id="sound" aria-pressed="true"><i data-icon="audio"></i></button><button id="data"><i data-icon="code"></i> <span data-t="data">Under the hood</span></button><button id="reset"><i data-icon="reset"></i></button></div>
 </header>
 <main>
-<section class="studio">
+<section class="studio" aria-labelledby="manualTitle">
 <div id="stage">
 <div class="top"><span id="status" role="status"></span><button id="home"><i data-icon="view"></i></button></div>
 <canvas id="scene"></canvas>
@@ -19,12 +19,18 @@
 <div id="hint"></div>
 <div id="progress"><div></div></div>
 </div>
+<div class="machine-info">
+<h2 id="manualTitle"><i data-icon="controls"></i><span></span></h2>
+<div class="drink" id="manualDrink" role="status" aria-atomic="true">
+<div><strong></strong><small></small></div><bdi id="total"></bdi>
+</div>
+</div>
 <div id="deck">
 <button id="power"><i data-icon="power"></i><span></span></button>
 <button id="water"><i data-icon="water"></i><span></span></button>
 <button id="beans"><i data-icon="beans"></i><span></span></button>
 <button id="cup"><i data-icon="cup"></i><span></span></button>
-<button id="brew"><i data-icon="brew"></i><span></span></button>
+<button id="brew" aria-describedby="manualDrink"><i data-icon="brew"></i><span></span></button>
 </div>
 <div class="manual">
 <div class="setting"><span data-t="strength">Strength</span><div><button id="weak">−</button><b id="strength"></b><button id="strong">+</button></div></div>
@@ -32,13 +38,14 @@
 </div>
 <div class="milk-bar">
 <label for="milk" data-t="milk">Milk</label><select id="milk"></select>
-<button id="refill"></button><strong id="total"></strong>
+<button id="refill"></button>
 </div>
 <div id="stocks" role="group"></div>
 </section>
 <aside>
-<section class="order">
-<div class="between"><h2 data-t="order">Agent order</h2><span id="driver"></span></div>
+<section class="order" aria-labelledby="orderTitle">
+<div class="between"><h2 id="orderTitle"><i data-icon="agent"></i><span data-t="order">Agent order</span></h2><span id="driver"></span></div>
+<p id="orderHint"></p>
 <div id="recipes" role="group"></div>
 <div class="between"><label for="target" data-t="target">Order strength</label><select id="target"><option value="1"></option><option value="2"></option><option value="3" selected></option></select></div>
 <div class="between milk-order"><label for="targetMilk" data-t="milk">Milk</label><select id="targetMilk"></select></div>
@@ -53,7 +60,10 @@
 <div id="scores"></div>
 <p data-t="scoreInfo"></p>
 </details>
-<button id="hand"><i data-icon="agent"></i><span></span></button>
+<div class="drink" id="agentDrink" role="status" aria-atomic="true">
+<div><strong></strong><small></small></div><bdi></bdi>
+</div>
+<button id="hand" aria-describedby="agentDrink"><i data-icon="agent"></i><span></span></button>
 </section>
 <section class="trace"><div class="between"><h2 data-t="trace">Activity</h2><span id="count"></span></div>
 <div id="message" aria-live="polite"></div><ol id="log"></ol></section>

@@ -1,4 +1,5 @@
 // @ts-check
+import {milkDose,volume} from './machine.mjs';
 import {recipes} from './volume.mjs';
 // Rows are English, Russian and Hebrew. The simulation and action IDs stay language-neutral.
 export const languages=['en','ru','he'];
@@ -40,7 +41,11 @@ export const strings={
   refill_dairy:['Refill dairy milk','Долить коровье молоко','מילוי חלב פרה'],
   refill_oat:['Refill oat milk','Долить овсяное молоко','מילוי חלב שיבולת שועל'],
   refill_soy:['Refill soy milk','Долить соевое молоко','מילוי חלב סויה'],
-  total:['Total','Итого','סה״כ'],
+  manualTitle:['Manual controls','Ручное управление','שליטה ידנית'],
+  machineTitle:['Machine settings','Настройки машины','הגדרות המכונה'],
+  draft:['Choose a recipe here. The agent starts only when you place the order.','Выберите напиток. Агент настроит машину, когда вы нажмёте «Заказать».','בחרו משקה. הסוכן יכוון את המכונה רק לאחר שליחת ההזמנה.'],
+  running:['The agent is operating the machine.','Машиной управляет агент.','הסוכן שולט במכונה.'],
+  inCup:['In the cup','В чашке','בספל'],
   refill:['Refill','Долить','מילוי'],
   ml:['{0} ml','{0} мл','{0} מ״ל'],
   g:['{0} g','{0} г','{0} גרם'],
@@ -57,7 +62,7 @@ export const strings={
   nextChoice:['Next choice','Выбор сети','בחירת הרשת'],
   scoreInfo:['The highest score wins. Scores are relative, not percentages.','Сеть выбирает наибольшую оценку. Числа показывают относительное предпочтение, не вероятность.','הפעולה עם הציון הגבוה ביותר נבחרת. הציונים מייצגים העדפה יחסית ולא הסתברות.'],
   cost:['ChatGPT via Codex CLI · up to 6 requests per run.','Подписка ChatGPT через Codex CLI · до 6 запросов за запуск.','מינוי ChatGPT דרך Codex CLI · עד 6 בקשות להפעלה.'],
-  hand:['Hand over to agent','Передать агенту','העברת השליטה לסוכן'],
+  hand:['Place order','Заказать','שליחת הזמנה'],
   take:['Take control','Забрать управление','קבלת השליטה בחזרה'],
   trace:['Activity','Ход работы','יומן פעילות'],
   inspect:['What the agent sees','Что видит агент','מה הסוכן רואה'],
@@ -127,4 +132,14 @@ export function t(key,value=''){
   if(key.startsWith('size_'))return t('size')+' '+t('ml',key.slice(5));
   const row=strings[key];
   return row?row[languages.indexOf(language)].replace('{0}',String(value)):key;
+}
+
+/** @param {{ml:number,milk:string}} drink */
+export function drinkSummary(drink){
+  const milk=t('milk_'+drink.milk);
+  return {
+    coffee:t('recipe'+drink.ml)+(drink.milk==='none'?'':' · '+t('ml',drink.ml)),
+    addition:drink.milk==='none'?milk:milk+' · '+t('ml',milkDose),
+    total:t('ml',volume(drink))
+  };
 }

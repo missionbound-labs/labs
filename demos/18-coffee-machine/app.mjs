@@ -1,6 +1,6 @@
 // @ts-check
 import {initial,available,execute,update,policy,complete,blocker,sizes} from './machine.mjs';
-import {t,language,languages,setLanguage} from './i18n.mjs';
+import {t,language,languages,setLanguage,drinkSummary} from './i18n.mjs';
 import {choose} from './driver.mjs';
 import {createScene} from './scene.mjs';
 import {milkTypes,milkDose,milkCapacity,volume,orderPage} from './machine.mjs';
@@ -12,6 +12,7 @@ import weights from './weights.json' with {type:'json'};
 /** @param {string} id @returns {any} */
 const $=id=>document.getElementById(id);
 const paths={
+  controls:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   audio:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
   silent:'M3 9h4l5-5v16l-5-5H3z M16 9l6 6m0-6-6 6',
   power:'M12 2v10 M6 5a9 9 0 1 0 12 0',
@@ -149,18 +150,35 @@ function translate(code){
   for(const draw of events)draw();
   soundIcon();scene?.translate();refresh();
 }
+/** @param {string} id @param {{ml:number,milk:string}} drink */
+function preview(id,drink){
+  const el=$(id),summary=drinkSummary(drink);
+  el.querySelector('strong').textContent=keepUnits(summary.coffee);
+  el.querySelector('small').textContent=keepUnits((drink.milk==='none'?'':'+ ')+summary.addition);
+  el.querySelector('bdi').textContent=summary.total;
+  return summary.total;
+}
+/** @param {string} text */
+function keepUnits(text){return text.replace(/(\d) (?=\S+$)/,'$1\u00a0')}
 function refresh(){
   const {phase,on,water,beans,cup,strength,ml}=state;
   const colors={off:'#8c928b',heating:'#d28c37',ready:'#368461',pouring:'#b1692d',frothing:'#ac8141'};
   $('status').textContent=cup==='full'?render(['done',unit(volume(state))]):t(phase);
   $('status').style.setProperty('--led',colors[phase]);
-  $('driver').textContent=t(actor());
+  const manualTotal=preview('manualDrink',state);
+  const agentTotal=preview('agentDrink',goal);
+  const filled=complete(state,goal);
+  $('manualTitle').querySelector('span').textContent=t(agent?'machineTitle':'manualTitle');
+  $('driver').hidden=!agent;
+  $('driver').textContent=agent?t(actor()):'';
+  $('orderHint').textContent=t(agent?'running':filled?'complete':'draft');
   const power=on?'power_off':'power_on';
   const items={power:[t(power),power],water:[t('ml',water),'fill_water'],beans:[t('g',beans),'add_beans'],
-    cup:[t(cup==='full'?'collect':cup==='empty'?'remove':'place'),cupAction()],brew:[t(phase==='pouring'?'pouring':'brew'),'brew']};
+    cup:[t(cup==='full'?'collect':cup==='empty'?'remove':'place'),cupAction()],
+    brew:[t(phase==='pouring'||phase==='frothing'?phase:'brew')+' · '+keepUnits(manualTotal),'brew']};
   for(const [id,[title,act]] of Object.entries(items)){
     const el=$(id);el.querySelector('span').textContent=title;
-    el.title=t(act==='brew'?blocker(state)||act:act);el.setAttribute('aria-label',t(act));
+    el.title=t(act==='brew'?blocker(state)||act:act);el.setAttribute('aria-label',act==='brew'?title:t(act));
     el.disabled=agent||phase==='pouring'||phase==='frothing'||(act!=='brew'&&!available(state).includes(act));
     el.onclick=()=>manual(act)
   }
@@ -191,7 +209,6 @@ function refresh(){
     cell.classList.toggle('low',left<milkDose);
     cell.classList.toggle('selected',key===state.milk);
   }
-  $('total').textContent=t('total')+' '+t('ml',volume(state));
   for(const key of ['milk','targetMilk']){
     for(const opt of $(key).options)opt.textContent=t(opt.value)+(opt.value==='none'?'':' +'+t('ml',milkDose))
   }
@@ -203,7 +220,8 @@ function refresh(){
   }
   $('cost').textContent=t(driver==='codex'?'cost':driver==='neural'?'neuralInfo':'offline');
   $('hand').classList.toggle('stop',agent);
-  $('hand').querySelector('span').textContent=t(agent?'take':'hand');
+  $('hand').disabled=!agent&&filled;
+  $('hand').querySelector('span').textContent=agent?t('take'):t(filled?'inCup':'hand')+' · '+keepUnits(agentTotal);
   observe()
 }
 function perform(id,who){
@@ -266,8 +284,8 @@ for(const {ml,strength} of recipes){
   button.onclick=()=>{goal.ml=ml;goal.strength=strength;$('target').value=strength;refresh();message(['orderName',...label()])};
   $('recipes').append(button)
 }
-$('target').onchange=()=>{goal.strength=+$('target').value;observe();message(['orderName',...label()])};
-$('targetMilk').onchange=()=>{goal.milk=$('targetMilk').value;observe();message(['orderName',...label()])};
+$('target').onchange=()=>{goal.strength=+$('target').value;refresh();message(['orderName',...label()])};
+$('targetMilk').onchange=()=>{goal.milk=$('targetMilk').value;refresh();message(['orderName',...label()])};
 $('milk').onchange=()=>manual('milk_'+$('milk').value);
 for(const key of modes)$(key).onclick=()=>{if(!agent){driver=key;refresh()}};
 $('reset').onclick=()=>{
@@ -294,7 +312,7 @@ function tick(now){
     const ready=state.cup==='full';
     const froth=state.phase==='frothing';
     if(froth)sound?.play('frothing',state.duration);
-    const text=ready?['done',unit(volume(state))]:froth?['milk_'+state.milk,unit(milkDose)]:'heated';
+    const text=ready?['done','recipe'+state.ml,'milk_'+state.milk,unit(volume(state))]:froth?['milk_'+state.milk,unit(milkDose)]:'heated';
     record('machine',text);flash(text);refresh();
     if(!agent)message(ready?'enjoy':blocker(state)||'canBrew')
   }

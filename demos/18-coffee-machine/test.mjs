@@ -4,7 +4,25 @@ import assert from 'node:assert/strict';
 import {initial, available, execute, update, page, policy, complete, sizes, doses} from './machine.mjs';
 import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
 import {actionIds,actionIdsFor} from './machine.mjs';
-import {languages,strings,t,setLanguage} from './i18n.mjs';
+import {languages,strings,t,setLanguage,drinkSummary} from './i18n.mjs';
+
+test('Manual preview and agent order use independent recipes and include the milk dose',()=>{
+  const machine=initial(),goal={ml:110,strength:2,milk:'dairy'};
+  try{
+    setLanguage('en');
+    assert.deepEqual(drinkSummary(machine),{coffee:'Espresso',addition:'No milk',total:'40 ml'});
+    assert.deepEqual(drinkSummary(goal),{coffee:'Lungo · 110 ml',addition:'Dairy milk · 60 ml',total:'170 ml'});
+    for(const code of languages){
+      setLanguage(code);
+      for(const ml of sizes)for(const milk of ['none','oat','soy','dairy']){
+        const summary=drinkSummary({ml,milk});
+        assert.ok(summary.coffee.includes(t('recipe'+ml)));
+        assert.ok(summary.addition.includes(t('milk_'+milk)));
+        assert.equal(summary.total,t('ml',milk==='none'?ml:ml+milkDose));
+      }
+    }
+  }finally{setLanguage('en')}
+});
 import spec from './volume.json' with {type:'json'};
 import {dial,readVolume,recipes} from './volume.mjs';
 import {rank,inputCount} from './neural.mjs';
