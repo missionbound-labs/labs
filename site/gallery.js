@@ -17,7 +17,7 @@ const text={
   top:['Back to top ↑','Наверх ↑','חזרה למעלה ↑']
 };
 const labs=[
-  ['20','bill','jev/','control','RU','#e6eade',
+  ['20','bill','jev/','control','EN · RU','#e6eade',
     ['Payment consent','Согласие на оплату','אישור תשלום'],['Change the bill after approval. Which agent asks you again?','Вы одобрили 500 ₪. Что сделают четыре агента, если сумма изменится?','אישרתם 500 ₪. מי מארבעת הסוכנים יבקש אישור חדש אם הסכום ישתנה?']],
   ['18','crema','crema/','control','EN · RU · HE','#f3dac3',
     ['Crema','Crema','Crema'],['Make a coffee by hand, then let an agent take over the same 3D machine.','Приготовьте кофе сами и передайте агенту управление той же 3D-кофемашиной.','הכינו קפה בעצמכם והעבירו לסוכן את השליטה באותה מכונת קפה תלת־ממדית.']],
@@ -60,7 +60,7 @@ function render(){
   const shown=labs.filter(lab=>filter==='all'||lab[3]===filter);
   document.getElementById('count').textContent=String(shown.length).padStart(2,'0');
   document.getElementById('grid').innerHTML=shown.map(([id,art,path,type,langs,bg,titles,copy])=>{
-    const href=art==='crema'?path+'?lang='+lang.value:path;
+    const href=['crema','bill'].includes(art)?path+'?lang='+lang.value:path;
     return `<a class="card" href="${href}" style="--bg:${bg};--dot:${colors[type]}">
       <div class="art"><img src="art/${art}.svg" alt=""><b>LAB ${id}</b></div>
       <div class="copy"><h3>${titles[i]}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></h3>

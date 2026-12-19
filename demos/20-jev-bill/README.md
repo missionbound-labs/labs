@@ -12,7 +12,7 @@ node --test test.mjs
 node server.mjs
 ```
 
-Open http://127.0.0.1:18920/ and stop with Ctrl+C. The gallery serves the same files at /jev/ after the root site build. In a standalone run the gallery link returns to the demo.
+Open http://127.0.0.1:18920/ and stop with Ctrl+C. The gallery serves the same files at /jev/ after the root site build. Use ?lang=en or ?lang=ru to share a specific language. In a standalone run the gallery link returns to the demo.
 
 ## Experiment
 
