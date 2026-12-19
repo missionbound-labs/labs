@@ -3,6 +3,9 @@
 Can an agent finish a drink you started? Try changing one setting, then hand over the machine.
 Both of you operate the same controls. The machine determines which actions make sense now.
 
+The [experiment plan](PLAN.md) describes how a visitor could take the agent's seat
+and compare different actors, interfaces and permissions.
+
 ## Agent setup
 
 Give your coding agent [these setup instructions](AGENT-PROMPT.md). The offline driver needs no account.
