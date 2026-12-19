@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Шесть диспетчеров · Сеть и правила</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="capacity.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="11"/><path d="M20 2v36M2 20h36" opacity=".35"/><path d="M20 20 33 7A18 18 0 0 1 38 20Z" fill="currentColor" fill-opacity=".3"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>
+ <div><h1>Шесть диспетчеров</h1><small>LAB 19.3　/　Сеть и правила</small></div></div>
+ <div class="tools"><a href="./">Версия 1</a><button id="rules">Справка</button><button id="train">Обучение</button><button id="explain">Разбор</button><button id="report">100 смен</button></div>
+</header>
+<div class="toolbar">
+ <button id="play">Ⅱ Пауза</button><button id="reset" title="Повторить смену" aria-label="Повторить смену">↺</button>
+ <button id="step">+3 с</button>
+ <select id="speed" aria-label="Скорость"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option><option value="15">15×</option></select>
+ <strong id="clock">00:00</strong><input id="time" aria-label="Время смены" type="range" min="0" max="180" value="0">
+ <button id="diff">К расхождению</button>
+ <select id="shift" aria-label="Номер смены"></select>
+</div>
+<div class="strip">
+ <span id="traffic"></span>
+ <div class="match"><button id="pair" aria-pressed="false">Только пара</button>
+ <label>RL против <select id="against" aria-label="Сравнить сеть с диспетчером"></select></label></div>
+ <span id="lead"></span>
+</div>
+<main id="boards"></main>
+<template id="board">
+ <section>
+  <div class="top"><h2></h2><span class="result"></span></div>
+  <canvas></canvas>
+  <div class="event"></div>
+  <div class="scores">
+   <div><b></b>В секторе</div><div><b></b>Ждут</div><div title="Среднее ожидание входа, включая очередь"><b></b>Ожидание</div><div><b></b>Нарушения</div>
+  </div>
+ </section>
+</template>
+<div id="bottom"><span>Общее ядро · 60 заявок · 3 минуты · вымышленный сектор</span><button id="next">Следующая смена →</button></div>
+<dialog id="help">
+ <form method="dialog"><button aria-label="Закрыть">×</button></form>
+ <h2>Сколько рейсов успеет пройти?</h2>
+ <p>Все шесть диспетчеров получают один поток заявок и одинаковую погоду. За три минуты надо вывести из сектора как можно больше рейсов. Очко начисляется на выходе через 36 секунд после входа.</p>
+ <p>Каждые три секунды общее ядро предлагает допустимые пары «рейс + маршрут» для первых шести ожидающих. Можно пропустить один рейс за такт. Если вариантов нет, все ждут. Последний вход возможен в 02:24. Счётчик ожидания включает оставшихся в очереди.</p>
+ <p><b>01 · По очереди.</b> Первый рейс, который может пройти. Приоритет маршрутов — центр, север, юг.</p>
+ <p><b>02 · С прогнозом.</b> Выбирает вариант, который закроет меньше маршрутов другим ожидающим в следующие три такта. При равенстве действует как 01.</p>
+ <p><b>03 и 04 · Одна сеть до и после обучения.</b> Оценивает доступные пары. При обучении получает награду за общее число вышедших рейсов. В показе всегда выбирает пару с максимальной оценкой.</p>
+ <p><b>05 · Случайный выбор.</b> У каждой разрешённой пары «рейс + маршрут» равные шансы. У рейса с тремя маршрутами втрое больше шансов, чем у рейса с одним. Повтор смены сохраняет последовательность случайных чисел.</p>
+ <p><b>06 · Шесть правил.</b> Складывает целые баллы и выбирает максимум. Правила получены по решениям сохранённой обученной сети на 256 учебных сменах. Диспетчер 06 работает без обращения к ней. Повтор обучения в браузере меняет только нейросеть.</p>
+ <p>Жёлтый пунктир предупреждает о грозе. Ядро знает расписание гроз и проверяет непрерывные траектории на сближение и попадание в активную зону. Решения действуют до выхода из сектора.</p>
+ <p>«Разница» останавливает время на первом различии в выбранной паре. «Разбор» показывает, как сеть и шесть правил решили одну задачу. Условные трассы и интервалы предназначены только для эксперимента.</p>
+</dialog>
+<dialog id="summary">
+ <form method="dialog"><button aria-label="Закрыть">×</button></form>
+ <h2>100 контрольных смен</h2>
+ <p>Рейсы, вышедшие из сектора за 3 минуты, в среднем по сменам. Все 100 потоков отделены от обучения и выбора весов.</p>
+ <div id="bars"></div>
+ <div class="compare"><span>Сеть после RL против</span><select id="rival" aria-label="Соперник"></select></div>
+ <div id="wins"></div><p id="agreement"></p>
+ <button id="verify">Проверить ещё 1 000 смен</button>
+ <div id="validation" aria-live="polite"></div>
+ <p>Повторы · номер смены и результат сети</p><div id="grid"></div>
+ <p id="caption"></p><p>Выбери любую смену для просмотра. Цвет и знак показывают результат обученной сети относительно выбранного соперника.</p>
+</dialog>
+<dialog id="breakdown">
+ <form method="dialog"><button aria-label="Закрыть">×</button></form>
+ <h2>04 · Сеть и 06 · Шесть правил</h2>
+ <p id="decision"></p>
+ <table><thead id="routeNames"></thead><tbody id="terms"></tbody><tfoot id="totals"></tfoot></table>
+ <p id="why"></p>
+ <button id="watch">Показать на радарах</button>
+ <p>Каждый балл умножается на число таких случаев. Переход с северной полосы на южную стоит два шага. Для остальных рейсов считаются потери в ближайшие 3 такта. При равенстве выигрывает более ранняя заявка, затем центр, север, юг.</p>
+ <p>Подобрали баллы по оценкам сети, затем убрали четыре из десяти признаков. В учебных сменах совпали 8 150 из 8 894 выборов. Совпадение на контрольных сменах — в разделе «100 смен».</p>
+</dialog>
+<dialog id="learning">
+ <form method="dialog"><button aria-label="Закрыть">×</button></form>
+ <h2>Обучение с подкреплением</h2>
+ <p>Число вышедших рейсов в среднем на 40 проверочных сменах. Каждая точка — проверка после 600 учебных смен. Чем выше, тем лучше.</p>
+ <svg id="curve" role="img" aria-label="Ход обучения сети" viewBox="0 0 560 200"></svg>
+ <div id="legend"><span>● Нейросеть</span><span>┄ По очереди</span><span>┄ С прогнозом</span></div>
+ <p id="progress" aria-live="polite"></p>
+ <button id="again">Обучить заново в браузере</button>
+ <p>REINFORCE · 10 входов · 8 скрытых нейронов. Сеть выбирает действие из списка допустимых. Итоговая награда за смену — один балл за каждый вышедший рейс. Учитель не подсказывает маршрут.</p>
+ <p>Повтор использует те же начальные веса и случайные числа. По завершении лучшая сеть по проверочным сменам заменит текущую в этой вкладке. После обновления страницы вернутся сохранённые веса.</p>
+</dialog>
+<script type="module" src="race.mjs"></script>
+</body></html>

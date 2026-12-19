@@ -2,7 +2,8 @@
 // Rebuild the tiny browser policy with Node alone. No inference credentials.
 import {writeFile} from 'node:fs/promises';
 import {initial,orderPage,policy,execute,update,complete,sizes,milkTypes} from './machine.mjs';
-import {encode,forward,inputCount} from './neural.mjs';
+import {encode} from './neural.mjs';
+import {createNetwork,trainEpoch} from './training.mjs';
 
 let seed=1804;
 function random(){
@@ -37,34 +38,9 @@ for(let episode=0;episode<640;episode++){
   if(!complete(s,goal))throw Error('Teacher did not finish');
 }
 
-const weight=()=>random()*.6-.3;
-const net={hidden:Array.from({length:12},()=>Array.from({length:inputCount+1},weight)),
-  output:Array.from({length:12},weight)};
-// Softmax cross entropy over the offered commands, with online gradient descent.
+const net=createNetwork(random);
 for(let epoch=0;epoch<18;epoch++){
-  let correct=0;
-  const rate=.06/(1+epoch*.16);
-  for(let k=examples.length-1;k>=0;k--){
-    const index=Math.floor(random()*(k+1));
-    [examples[index],examples[k]]=[examples[k],examples[index]];
-    const {inputs,target}=examples[k];
-    const rows=inputs.map(x=>forward(net,x));
-    const max=Math.max(...rows.map(r=>r.score));
-    if(rows[target].score===max)correct++;
-    const exp=rows.map(r=>Math.exp(r.score-max));
-    const total=exp.reduce((a,b)=>a+b,0);
-    const output=net.output.slice();
-    for(const [i,{activations}] of rows.entries()){
-      const grad=rate*(exp[i]/total-Number(i===target));
-      for(let j=0;j<output.length;j++){
-        const h=activations[j],dh=grad*output[j]*(1-h*h);
-        net.output[j]-=grad*h;
-        const row=net.hidden[j];
-        for(let n=0;n<inputCount;n++)row[n]-=dh*inputs[i][n];
-        row[inputCount]-=dh;
-      }
-    }
-  }
+  const correct=trainEpoch(net,examples,random,epoch);
   console.log('Epoch',epoch+1,'teacher agreement',correct,'/',examples.length);
 }
 const json=JSON.stringify(net,(_,v)=>typeof v==='number'?Number(v.toFixed(7)):v);

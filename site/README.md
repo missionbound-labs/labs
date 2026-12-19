@@ -1,7 +1,16 @@
 # Mission Bound Labs site
 
-The lab is the source of truth. Edit `demos/18-coffee-machine` here. No game files go
-into the personal site. In a clean checkout with Node 22 or later, run
+The gallery has English, Russian and Hebrew editions. Each card lists the languages
+of the experiment itself. Edit the catalog in `site/gallery.js` and illustrations in `site/art/`.
+
+| Browser experiment | Source in this repository |
+| --- | --- |
+| Missing tool, code review and support ticket | `site/demos/` contains browser simulations adapted from the author's earlier work. The corresponding gateways live in Demos 01–03. |
+| `/chess/` | Demo 17 supplies recorded games and generates scripted positions at build time. |
+| `/crema/`, `/crema/cafe.html`, `/crema/transfer.html` | Demo 18 supplies the machine, café simulation and transfer learning experiment. |
+| `/air-traffic/`, `/air-traffic/capacity.html` | Demo 19 supplies the four-controller simulation and throughput experiment. |
+
+In a clean checkout with Node 22 or later, run
 
 ```sh
 npm ci --ignore-scripts
@@ -11,7 +20,9 @@ npm run build
 npx wrangler dev
 ```
 
-Check the homepage, `/crema/`, `/crema/?lang=ru` and `/crema/?lang=he` at the printed address.
+Check all nine links from the homepage. Try the filters and switch between `/?lang=ru`, `/?lang=he` and `/?lang=en`.
+
+## Crema
 Try changing languages during a pour. The build creates a static directory called `dist`
 with the landing page, browser assets, the Three.js license and two offline drivers
 (rules and a trained neural net). The build ships the weights without retraining.
@@ -30,7 +41,7 @@ Use the repository root, production branch `main`, build command `npm run build`
 deploy command `npx wrangler deploy`. Enable previews separately for pull requests if desired.
 Git integration and the domain are configured in Cloudflare, outside the repository.
 The first production deployment needs the site files on the production branch.
-Once production is live, check both routes on the custom domain before linking to the lab.
+Check the gallery and its links on the custom domain after deployment.
 No Codex credentials or API keys are needed. Avoid exposing the local Node server.
 
 Reference from web search: [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).

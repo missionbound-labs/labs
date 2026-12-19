@@ -3,66 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Mission Bound Labs · Experiments in agent control</title>
-  <meta name="description" content="Explore how an application shapes the actions available to an agent. Try a 3D coffee machine in your browser.">
-  <style>
-    *{box-sizing:border-box}
-    body{width:min(1080px,90%);margin:auto;background:#f6f5ef;color:#183f35;font:17px/1.55 system-ui,sans-serif}
-    header,footer,nav{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-    header,footer{padding:24px 0;font-size:15px}
-    header{border-bottom:1px solid #ced7cf}header b{font:700 22px Georgia,serif}
-    a{color:#155340;text-underline-offset:4px}
-    main{margin:clamp(32px,7vh,84px) 0 12px}
-    h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.06;letter-spacing:-.04em}
-    h1{font-size:clamp(38px,5.7vw,68px);max-width:19ch;margin:0 0 .65em}
-    article{border-radius:24px;overflow:hidden;background:#fffefa;display:grid;grid-template-columns:39% 1fr;border:1px solid #dce0d7}
-    figure{background:radial-gradient(#fff7dd,#eadcc1);margin:0;display:grid;place-items:center}
-    svg{max-width:100%;width:360px}
-    section{padding:clamp(22px,4vw,50px)}
-    small{font-size:12px;font-weight:600;letter-spacing:.13em;color:#627569}
-    h2{font-size:40px;margin:.25em 0}
-    p{margin:.65em 0 1.5em;max-width:48ch}
-    nav{justify-content:start;font-size:15px}
-    nav a:first-child{background:#145644;color:white;text-decoration:none;border-radius:12px;padding:12px 20px;font-weight:600}
-    nav a:first-child:hover{background:#216c58}
-    @media(max-width:720px){article{grid-template-columns:1fr}svg{width:235px}header b{font-size:18px}header,footer{font-size:13px}}
-  </style>
+  <title>Mission Bound Labs · Interactive AI experiments</title>
+  <meta name="description" content="Explore how tools and rules shape AI agent behavior. Run experiments with chess, coffee machines, air traffic and code review in your browser.">
+  <link rel="icon" href="mark.svg">
+  <link rel="preload" href="demos/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="gallery.css">
+  <script defer src="gallery.js"></script>
 </head>
 <body>
-  <header><b>Mission Bound Labs</b><a href="https://github.com/missionbound-labs/labs">GitHub ↗</a></header>
-  <main>
-    <h1>What can an agent do right now?</h1>
-    <article>
-      <figure aria-hidden="true">
-        <svg viewBox="0 0 360 300" fill="#175746">
-          <ellipse cx="180" cy="262" rx="135" ry="13" opacity=".14"/>
-          <rect x="98" y="42" width="70" height="42" rx="8" fill="#81b2bb"/>
-          <rect x="192" y="42" width="70" height="42" rx="8" fill="#895632"/>
-          <path d="M96 42h74m20 0h74" stroke="#173f35" stroke-width="8"/>
-          <rect x="77" y="76" width="206" height="176" rx="19" fill="#143931"/>
-          <rect x="60" y="65" width="240" height="74" rx="16"/>
-          <rect x="59" y="238" width="242" height="23" rx="8"/>
-          <path d="M70 255h220M144 145h72" stroke="#dfb576" stroke-width="7"/>
-          <g stroke="#dfb576" stroke-width="4" fill="#112f2b">
-            <circle cx="103" cy="102" r="19"/><circle cx="257" cy="102" r="19"/>
-            <circle cx="180" cy="102" r="27" fill="#fff3cc"/>
-          </g>
-          <path d="M103 100v-14m154 15 10-10" stroke="#fff3cc" stroke-width="3"/>
-          <path d="M180 103l-14-11" stroke="#ae4d25" stroke-width="3"/>
-          <path d="M174 149v49m12-49v49" stroke="#c48145" stroke-width="4"/>
-          <path d="M214 197c36-11 30 24-4 21" fill="none" stroke="#fffdf1" stroke-width="8"/>
-          <path fill="#fffdf1" d="M138 187h84q-3 50-42 50t-42-50"/>
-          <ellipse fill="#d59b58" cx="180" cy="187" rx="42" ry="6"/>
-        </svg>
-      </figure>
-      <section>
-        <small>LAB 18 &nbsp; / &nbsp; INTERACTIVE 3D</small>
-        <h2>Crema</h2>
-        <p>Take the cup away. Ask the agent for an oat milk coffee. Open “Under the hood” and watch when the machine lets the agent brew.</p>
-        <nav aria-label="Play Crema"><a href="crema/?lang=en">Play in English →</a><a lang="ru" href="crema/?lang=ru">Русский</a><a lang="he" dir="rtl" href="crema/?lang=he">עברית</a></nav>
-      </section>
-    </article>
-  </main>
-  <footer><a href="https://sergeyvlasov.pro/">Sergey Vlasov</a><span>Runs in your browser · No sign-in</span></footer>
+<header><div class="wrap bar">
+  <a class="brand" href="./"><img src="mark.svg" alt="" width="35" height="35">Mission Bound Labs</a>
+  <nav>
+    <a href="#experiments" data-i="labs">Experiments</a>
+    <a href="#about" data-i="about">About</a>
+    <a class="github" href="https://github.com/missionbound-labs/labs" aria-label="GitHub">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7 0-.7 0-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.2-3.1 0 0 1-.3 3.3 1.2a11.6 11.6 0 0 1 6 0C17.3 5 18.3 5.3 18.3 5.3c.7 1.6.3 2.8.2 3.1.8.8 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.5 5.8.5.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></svg>
+      <span>GitHub ↗</span></a>
+    <label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.7"/><ellipse cx="12" cy="12" rx="4.2" ry="9.7"/><path d="M2.4 12h19.2"/></svg>
+      <select aria-label="Language" id="lang"><option value="en">EN</option><option value="ru">RU</option><option value="he">HE</option></select></label>
+  </nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1 id="title">How much freedom<br>should an <em>agent</em> have?</h1>
+      <p data-i="intro">Mission Bound Labs explores how the tools and rules you give an AI agent shape what it can do. Change one constraint and watch what happens.</p>
+    </div>
+    <img src="art/mission.svg" alt="" fetchpriority="high" width="520" height="296">
+  </section>
+  <section id="experiments">
+    <div class="toolbar">
+      <h2><span data-i="labs">Experiments</span> <sup id="count" aria-live="polite"></sup></h2>
+      <div id="filters" role="group" aria-label="Filter experiments">
+        <button data-filter="all" data-i="all" aria-pressed="true">All</button>
+        <button data-filter="control" data-i="control">Agent control</button>
+        <button data-filter="simulation" data-i="simulation">Simulation</button>
+        <button data-filter="learning" data-i="learning">Learning</button>
+      </div>
+    </div>
+    <div id="grid"></div>
+    <noscript><a href="crema/">Crema</a> · <a href="chess/">AI Chess Arena</a> · <a href="air-traffic/">Air traffic</a> · <a href="demos/02-reviewer-cannot-approve/">Review</a></noscript>
+  </section>
+  <section id="about">
+    <h2 data-i="why">What does “mission bound” mean?</h2>
+    <div><p data-i="idea"></p><p data-i="case"></p>
+    <a href="https://github.com/missionbound-labs/labs" data-i="source">Explore the source on GitHub ↗</a></div>
+  </section>
+</main>
+<footer class="wrap"><a href="https://sergeyvlasov.pro/">Sergey Vlasov ↗</a><a href="#" data-i="top">Back to top ↑</a></footer>
 </body>
 </html>

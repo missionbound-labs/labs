@@ -16,7 +16,13 @@ it does and does not show. Two words, used the same way everywhere:
   the AWS demos it is a small set of resources the demo creates in your account and removes
   when you are done.
 
-## Try a demo: give the prompt to your agent
+## Try a demo
+
+Open [the interactive gallery](https://missionboundlabs.com/) built from this repository.
+Start with the coffee machine, replay a chess game or compare controllers in the same airspace.
+The browser editions of Demos 01–03 simulate the scenarios. For the actual gateways, run the labs locally.
+
+### Give the prompt to your agent
 
 You do not need to clone anything by hand. Open the demo's `AGENT-PROMPT.md`, copy the prompt
 into your coding agent (Claude Code, Codex, Grok Build, Antigravity, or any agent that can run
@@ -33,7 +39,9 @@ changes your setup, and to stop if something it needs is missing.
 | 03 | [A mandate the ticket cannot change](demos/03-mandate-gate/) | A Cedar policy at the gateway checks the session mandate on every MCP tool call, so in a read-only session a support ticket that tells the agent to export the database gets DENY with the policy's name, and the tool never runs | Your machine | [AGENT-PROMPT.md](demos/03-mandate-gate/AGENT-PROMPT.md) |
 | 04 | [A temporal rule remembers tools, not data](demos/04-temporal-gate/) | A Dogwood temporal rule stops an injected export after the session read a ticket; the same text through another tool gets past it: call history is not data provenance | Your machine | [AGENT-PROMPT.md](demos/04-temporal-gate/AGENT-PROMPT.md) |
 | 05 | [A per-session budget that the caller can reset](demos/05-policy-blindspots/) | AgentCore Policy keeps a temporal budget per policy session, and the caller names the session: a new session id starts the budget again | AWS | [AGENT-PROMPT.md](demos/05-policy-blindspots/AGENT-PROMPT.md) |
-| 18 | [Crema • 3D coffee machine](demos/18-coffee-machine/) | Hand off an order. Watch the set of actions change as the agent prepares a drink. | Browser or your machine | [Agent setup](demos/18-coffee-machine/AGENT-PROMPT.md) |
+| 17 | [AI Chess Arena](demos/17-ai-chess-arena/) | Compare free play, move validation and a menu of legal moves. | Browser or your machine | [Agent setup](demos/17-ai-chess-arena/AGENT-PROMPT.md) |
+| 18 | [Crema • 3D coffee machine](demos/18-coffee-machine/) | Hand off an order, retrain a barista or compare two cafés. | Browser or your machine | [Agent setup](demos/18-coffee-machine/AGENT-PROMPT.md) |
+| 19 | [Air traffic control](demos/19-air-traffic/) | Compare four controllers, then test six strategies under shared constraints. | Browser or your machine | [Agent setup](demos/19-air-traffic/AGENT-PROMPT.md) |
 
 For the browser edition and hosting instructions see [the site guide](site/README.md).
 

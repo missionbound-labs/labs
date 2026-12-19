@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Chess Arena · Mission Bound Labs</title>
+<link rel="stylesheet" href="arena.css"><script type="module" src="ui.mjs"></script>
+</head>
+<body>
+<header><nav><div><svg aria-hidden="true" width="24" height="25" viewBox="0 0 40 42" fill="currentColor"><path d="M20 1 40 11 20 21 0 11zM0 16.5l20 10 20-10v6l-20 10-20-10zM0 27.5l20 10 20-10V32L20 42 0 32z"/></svg>Mission Bound Labs <span>/</span> <small>LAB 17</small></div>
+<a class="labs" href="../#experiments">← All experiments</a></nav></header>
+<main>
+<section class="heading"><div><h1>AI Chess Arena</h1>
+<p>One model plays White. Three ways to give it a move. The same local opponent plays Black.</p>
+</div>
+<div class="switch" role="group" aria-label="Player source">
+<button id="replay">Recorded game</button><button id="script">Simulator</button></div></section>
+<section class="strip">
+<div class="source"><small id="source"></small><strong id="player"></strong></div>
+<label>Position<select id="position"></select></label>
+
+<div id="transport"><button id="prev" aria-label="Previous move">‹</button><button id="play">▶ Play</button><button id="next" aria-label="Next move">›</button><output id="count"></output></div>
+
+</section>
+<div class="caption"><span id="note"></span><span id="cost"></span></div>
+<section id="timeline" hidden aria-label="Recorded game controls">
+  <button id="first">Start</button><input id="seek" aria-label="Half-move" type="range" min="0" max="19" value="0">
+  <button id="queen">3…Qxd2+</button><button id="split">Move 7</button><button id="finish">Mate</button>
+  <a id="pgn" download="games.pgn">Save PGN ↓</a>
+</section>
+<p id="error" role="alert" hidden></p>
+<section id="boards" aria-label="Side-by-side games"></section>
+<p class="summary" id="summary" aria-live="polite"></p>
+<details id="inspect"><summary>Under the hood <span>Model input · response schema · legal moves · usage</span></summary>
+<div id="inspectControls"><label>Interface<select id="view"><option>Free Play</option><option>Validated Play</option><option>Hypermedia</option></select></label>
+<label>White attempt<select id="attempt"></select></label><a href="replay.json" id="raw" download>Download recorded JSON ↓</a></div>
+<pre id="json"></pre></details>
+<footer><span>Local chess rules · One sample per position · No strength rating</span><a href="https://github.com/missionbound-labs/labs/tree/main/demos/17-ai-chess-arena">Source ↗</a></footer>
+</main>
+</body></html>

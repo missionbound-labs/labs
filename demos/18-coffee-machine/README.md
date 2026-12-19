@@ -26,6 +26,30 @@ or `?lang=he`. The simulation keeps the same action IDs in all languages. Reload
 a new session. For a fast text-only handoff, run
 `node demo.mjs` from this folder. Run `node --test test.mjs` here to check the rules.
 
+## Two cafés, one stream of customers
+
+Start the local server and open [the café comparison](http://127.0.0.1:8018/cafe).
+Use the port printed by the server. This Russian-language browser experiment has
+one barista, an oven, an automatic coffee machine and a till per shop. Both get
+the same 24 tickets, including arrivals, recipes and patience. Change the shift
+or traffic level to try another stream. Pause, step a second, scrub the timeline,
+or jump to the first different decision. Select an arrival time to replay a guest.
+
+The rules manager takes the oldest actionable order and starts coffee first
+when either appliance would work for that order. The network scores each legal
+task using 12 features and eight hidden units. Neither sees future tickets.
+The simulator owns the clock, legal actions, resource locks and payment. A guest
+can receive a complete order exactly at their deadline. Late orders earn nothing.
+Average wait includes served guests only. The comparison ranks by served count,
+then lower mean wait. Revenue is separate. This is a toy queueing model with
+invented timings and prices, and the apparent winner can change with traffic.
+
+[Training](cafe-train.mjs) selects and mutates networks for 32 generations using
+16 separate shifts (seeds 7000–7015). Each served guest earns 100 training points
+minus a quarter point per second waited. Run `node cafe-train.mjs` in this folder
+to regenerate `cafe-weights.json`. The comparison uses fixed weights, seeds 1–5
+and the [same simulator](cafe.mjs) as training. No external inference is used.
+
 ## Try it
 
 1. Press the brass power switch to the left of the gauge. Drag the left dial to change strength and the right dial to set volume. A click cycles a dial. Drag the background to orbit, scroll to zoom, or use the controls below the machine.
@@ -35,6 +59,52 @@ a new session. For a fast text-only handoff, run
 
 For a useful comparison, remove the empty cup, try brewing and inspect the offered actions.
 Hand over and see when `brew` becomes available.
+
+## Can the same barista use another machine?
+
+Start the local lab and open [/transfer](http://127.0.0.1:8018/transfer) on its port.
+This Russian-language experiment changes one rule on the same 3D model. Machine B
+accepts water only while switched off. Start with an empty tank. Watch the original
+barista, enable the adapter and replay the same order. Switch back to A to check
+whether the new behaviour still works there.
+
+The browser trains three variants on the same teacher demonstrations from B.
+On the live chart, press **Обучать** to run or **+1 заказ** to advance one order.
+Each learner keeps its weights and rehearses the current demonstration eight times.
+After each order the browser tests all three on both machines. Pick a point on
+the chart and a learner, then press **Смотреть** to replay that checkpoint.
+Switching machines changes the test, keeping all learned weights. Changing the
+set, length or training method resets training. Past points replay saved weights.
+
+**Весь набор сразу** preserves the batch comparison. It makes eight shuffled
+passes over all examples together. This different order can produce a different
+score at the same number of orders.
+
+### Why did all 48 orders fail?
+
+Open [the lesson 11 replay](http://127.0.0.1:8018/transfer?case=11) on the local
+lab port. It independently replays the scratch network on machine B with seed 1.
+Select lessons 9–12, then inspect the eight passes of lesson 11. Compare the raw
+scores for setting the volume and switching off at the same full-tank state.
+All 48 tests need the dial changed from 40 to 120 ml, so one repeated mistake can
+cost the entire test suite. The scores are relative preferences, not probabilities.
+
+Two controls answer different questions. One keeps the network frozen and uses
+its second choice once per affected test, at the first power-off with enough water.
+The other retrains from the same first ten lessons with an 80 ml order in place
+of 40 ml. The extra teacher action changes the training sequence too. These
+comparisons describe this run only.
+Full fine-tuning changes a copy of the original network. The removable adapter adds
+four hidden units whose scores start at zero, leaving the original weights frozen.
+The third network starts from random weights. The original scorer stays available.
+
+Run `node transfer.mjs` here for all five batch seeds. Each score counts completed orders
+within ten actions. The largest volume is reserved for evaluation, crossed with
+three strengths, four milk choices, two power states and two tank levels. The 3D
+view replays one of these trials. This measures adaptation to an offer constraint
+with known action types and engineered features. The machine still checks the
+recipe and the network never sees the pixels. The result cannot predict how many
+examples an unfamiliar real appliance would require.
 
 ## Try the neural agent
 

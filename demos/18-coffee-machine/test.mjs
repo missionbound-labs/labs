@@ -1,9 +1,72 @@
 // @ts-check
 import test from 'node:test';
+import './cafe-test.mjs';
 import assert from 'node:assert/strict';
 import {initial, available, execute, update, page, policy, complete, sizes, doses} from './machine.mjs';
 import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
 import {actionIds,actionIdsFor} from './machine.mjs';
+import {base,example,fit,run,heldOut,wins,liveCourse,modes,inspectEleven} from './transfer-core.mjs';
+
+test('Lesson 11 exposes the power loop and two separate, reproducible interventions',()=>{
+  const {lessons,passes}=inspectEleven(),counter=inspectEleven(80);
+  assert.deepEqual(lessons.map(l=>l.result.wins),[48,48,0,48]);
+  assert.deepEqual(passes.map(p=>p.wins),[48,48,32,32,0,0,0,0]);
+  assert.deepEqual(passes.at(-1),lessons[2].result);
+  const course=liveCourse(1);
+  for(let i=1;i<=12;i++){
+    const point=course.step();
+    if(i<9)continue;
+    const lesson=lessons[i-9],model=point.models.get('scratch');
+    assert.deepEqual(point.order,lesson.order);
+    assert.deepEqual(run(example,true,model),lesson.result.original);
+    assert.equal(wins(model,heldOut,true),lesson.result.wins);
+  }
+  const r=lessons[2].result;
+  assert.ok(r.off>r.size&&lessons[1].result.off<lessons[1].result.size);
+  assert.deepEqual([r.loops,r.changed,r.corrected],[48,48,48]);
+  assert.deepEqual(r.alternative.intervention,{step:3,from:'power_off',to:'size_120'});
+  assert.deepEqual(counter.lessons.slice(0,2),lessons.slice(0,2));
+  assert.equal(counter.lessons[2].result.wins,48);
+  assert.deepEqual(counter.lessons[2].trace.filter(id=>id!=='size_80'),lessons[2].trace);
+  assert.equal(r.original.success,false);
+  assert.equal(r.alternative.success,true);
+});
+
+test('Live learners share the first demonstration and keep independent, replayable checkpoints',()=>{
+  const course=liveCourse(1),before=structuredClone(base);
+  const initial=structuredClone(course.start);
+  const first=course.step();
+  for(const id of modes){
+    assert.deepEqual(initial.models.get(id),fit(id,0,1));
+    assert.deepEqual(first.models.get(id),fit(id,1,1));
+  }
+  const saved=structuredClone(first);
+  const repeat=liveCourse(1);
+  assert.deepEqual(repeat.step(),first);
+  for(let i=2;i<=14;i++){
+    const p=course.step();
+    assert.equal(p.count,i);
+    assert.deepEqual(p,repeat.step());
+    assert.notEqual(p.order?.goal.ml,example.goal.ml);
+    if(i===14)assert.ok(run(example,true,p.models.get('adapter')).success);
+  }
+  assert.deepEqual(course.start,initial);
+  assert.deepEqual(first,saved);
+  assert.deepEqual(base,before);
+});
+
+test('Refill interlock changes the task and a detachable adapter leaves the original scorer intact',()=>{
+  const before=JSON.stringify(base);
+  assert.ok(run(example,false,base).success);
+  assert.equal(run(example,true,base).success,false);
+  assert.deepEqual(run(example,true,fit('adapter',0,1)),run(example,true,base));
+  const adapted=fit('adapter',32,1);
+  assert.equal(adapted.hidden.length,base.hidden.length+4);
+  assert.deepEqual(run(example,true,adapted).trace.slice(0,2),['fill_water','power_on']);
+  assert.equal(wins(adapted,heldOut,true),heldOut.length);
+  assert.equal(wins(fit('full',8,1),heldOut,true),heldOut.length);
+  assert.equal(JSON.stringify(base),before);
+});
 import {languages,strings,t,setLanguage,drinkSummary} from './i18n.mjs';
 import {canUseCodex} from './driver.mjs';
 import {allowDiscovery,discover,localLink,readRecipe,siteOrigin,setupPrompt,websiteDriver} from './connect.mjs';

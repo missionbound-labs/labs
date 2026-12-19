@@ -1,0 +1,137 @@
+:root, [data-theme="dark"] {
+  --yellow: #ffda39;
+  --yellow-hover: #ffe676;
+  --on-yellow: #12110b;
+  --bg: #090a0c;
+  --raised: #101114;
+  --panel: #151619;
+  --card: #141519;
+  --code-bg: #0b0c10;
+  --inline-code-bg: var(--panel);
+  --ink: #f5f5f5;
+  --muted: #b5b6bb;
+  --reading-ink: var(--muted);
+  --nav-ink: #c3c4c8;
+  --link-ink: #babcbe;
+  --layer-ink: #d7d8dc;
+  --accent-text: var(--yellow);
+  --accent-soft: #ffda3912;
+  --accent-edge: var(--yellow);
+  --focus: var(--yellow);
+  --edge: #2a2b2f;
+  --line: #393a40;
+  --card-edge: #303135;
+  --card-edge-hover: #b09a45;
+  --btn-bg: #111215;
+  --btn-edge: #414248;
+  --btn-hover-bg: #1c1d20;
+  --btn-edge-hover: #888888;
+  --header-bg: #090a0cf5;
+  --mark-tile: #121214;
+  --ok: #66d89e;
+  --ok-bg: #163526;
+  --warn: #f8c460;
+  --warn-bg: #352b18;
+  --danger: #ff8989;
+  --danger-bg: #341d23;
+  --console-bg: #0e0e11;
+  --console-ink: #e6e5df;
+  --console-line: #2b2b31;
+  --console-rule: #25252b;
+  --console-ok: #56c288;
+  --console-warn: #f0ad4e;
+  --console-err: #f06a6a;
+  --console-dim: #8e8d96;
+  --shadow-menu: 0 12px 42px #00000033;
+  --shadow-nav: 0 22px 26px #00000066;
+  --shadow-glow: 0 0 8px #ffda3977;
+}
+[data-theme="light"] {
+  --bg: #ffffff;
+  --raised: var(--bg);
+  --panel: #f4f4f5;
+  --card: #f9f9fa;
+  --code-bg: #f1f2f4;
+  --inline-code-bg: var(--code-bg);
+  --ink: #141416;
+  --muted: #505159;
+  --reading-ink: #313137;
+  --nav-ink: var(--ink);
+  --link-ink: var(--ink);
+  --layer-ink: var(--ink);
+  --accent-text: #161619;
+  --accent-soft: #fff6c8;
+  --accent-edge: #c89600;
+  --focus: var(--ink);
+  --edge: #cccdd1;
+  --line: #cbcdd2;
+  --card-edge: var(--edge);
+  --card-edge-hover: var(--ink);
+  --btn-bg: #ffffff;
+  --btn-edge: #aaaaaa;
+  --btn-hover-bg: var(--panel);
+  --btn-edge-hover: var(--ink);
+  --header-bg: var(--bg);
+  --ok: #176941;
+  --ok-bg: #edfcf2;
+  --warn: #845607;
+  --warn-bg: #fff6d7;
+  --danger: #a21e31;
+  --danger-bg: #fff1f3;
+}
+:root {
+  --space-4: 4px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-26: 26px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-56: 56px;
+  --space-68: 68px;
+  --space-75: 75px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-7: 7px;
+  --radius-8: 8px;
+  --radius-11: 11px;
+  --radius-12: 12px;
+  --radius-13: 13px;
+  --radius-16: 16px;
+  --wrap-width: 1190px;
+  --lab-width: 960px;
+  --reading-width: 760px;
+  --article-width: 690px;
+  --header-height: 76px;
+  --rule-thin: 2px;
+  --rule-thick: 5px;
+  --font-sans: Geist, Arial, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: Consolas, "Courier New", monospace;
+}
+.text-display { font-family: var(--font-sans); font-size: 85.12px; line-height: 1.025; font-weight: 635; letter-spacing: -0.058em; }
+.text-display-article { font-family: var(--font-sans); font-size: 71.2px; line-height: 1.04; font-weight: 645; letter-spacing: -0.057em; }
+.text-display-lab { font-family: var(--font-sans); font-size: 49.6px; line-height: 1.06; font-weight: 625; letter-spacing: -0.05em; }
+.text-section { font-family: var(--font-sans); font-size: 41.6px; line-height: 1.2; font-weight: 600; letter-spacing: -0.047em; }
+.text-thesis { font-family: var(--font-sans); font-size: 32px; line-height: 1.3; font-weight: 600; letter-spacing: -0.03em; }
+.text-article-h2 { font-family: var(--font-sans); font-size: 32px; line-height: 1.18; font-weight: 615; letter-spacing: -0.04em; }
+.text-card-title { font-family: var(--font-sans); font-size: 22.08px; font-weight: 575; letter-spacing: -0.032em; }
+.text-brand { font-family: var(--font-sans); font-size: 20.48px; font-weight: 630; letter-spacing: -0.05em; }
+.text-lead { font-family: var(--font-sans); font-size: 19.84px; line-height: 1.55; font-weight: 400; letter-spacing: -0.01em; }
+.text-body { font-family: var(--font-sans); font-size: 16.4px; line-height: 1.65; font-weight: 400; }
+.text-button { font-family: var(--font-sans); font-size: 15.52px; font-weight: 550; }
+.text-nav { font-family: var(--font-sans); font-size: 15.04px; font-weight: 485; }
+.text-small { font-family: var(--font-sans); font-size: 13.92px; font-weight: 400; }
+.text-reading-lead { font-family: var(--font-serif); font-size: 26.4px; line-height: 1.44; font-weight: 400; }
+.text-reading-body { font-family: var(--font-serif); font-size: 20.8px; line-height: 1.65; font-weight: 400; }
+.text-reading-card { font-family: var(--font-serif); font-size: 17.92px; line-height: 1.55; font-weight: 400; }
+.text-eyebrow { font-family: var(--font-mono); font-size: 13.12px; font-weight: 500; letter-spacing: 0.105em; }
+.text-badge { font-family: var(--font-mono); font-size: 11px; line-height: 1; font-weight: 600; letter-spacing: 0.08em; }
+.text-meta { font-family: var(--font-mono); font-size: 13.28px; font-weight: 400; }
+.text-console { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; font-weight: 400; }
+@font-face { font-family: "Geist"; src: url("assets/geist.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }

@@ -11,6 +11,10 @@ import {allowDiscovery,helperPort,siteOrigin} from './connect.mjs';
 const host='127.0.0.1';
 const three='../../node_modules/three/';
 const files=new Map(Object.entries({
+  '/cafe':'cafe.html','/cafe.mjs':'cafe.mjs','/cafe-ui.mjs':'cafe-ui.mjs',
+  '/cafe-art.mjs':'cafe-art.mjs','/cafe-weights.json':'cafe-weights.json',
+  '/transfer':'transfer.html','/transfer-ui.mjs':'transfer-ui.mjs',
+  '/transfer-core.mjs':'transfer-core.mjs','/training.mjs':'training.mjs',
   '/i18n.mjs':'i18n.mjs','/driver.mjs':'driver.mjs','/connect.mjs':'connect.mjs',
   '/volume.json':'volume.json','/volume.mjs':'volume.mjs',
   '/weights.json':'weights.json','/neural.mjs':'neural.mjs',
@@ -55,7 +59,7 @@ return createServer(async(req,res)=>{
   if(req.method==='GET'&&files.has(path)){
     try{
       const data=await readFile(new URL(files.get(path)||'',import.meta.url));
-      res.setHeader('Content-Type',path==='/'?'text/html; charset=utf-8':path.endsWith('.json')?'application/json':path.endsWith('.css')?'text/css':path.endsWith('.glb')?'model/gltf-binary':'text/javascript');
+      res.setHeader('Content-Type',files.get(path)?.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.json')?'application/json':path.endsWith('.css')?'text/css':path.endsWith('.glb')?'model/gltf-binary':'text/javascript');
       res.end(data);
     }catch{res.writeHead(404).end()}
     return

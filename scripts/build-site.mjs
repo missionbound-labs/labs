@@ -1,6 +1,7 @@
 // @ts-check
 // Bundle the browser UI, tiny network and loopback client. Keep the CLI and server local.
-import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, cp } from 'node:fs/promises';
+import { compare, positions, instructions } from '../demos/17-ai-chess-arena/arena.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // Validate the same volume specification the browser and local server consume.
@@ -22,15 +23,48 @@ const html = (await read('index.html'))
   .replace('</span></div>', '</span></a>');
 if (!html.includes('id="codex"') || !html.includes('<dialog id="setup"') || !html.includes('id="neural"') || !html.includes('</span></a>')) throw Error('Check Crema markup');
 await mkdir(out, {recursive:true});
-await copyFile(join(root,'site/index.html'),join(root,'dist/index.html'));
+const dist=join(root,'dist');
+for(const file of ['index.html','gallery.css','gallery.js','mark.svg','art','demos']){
+  await cp(join(root,'site',file),join(dist,file),{recursive:true});
+}
 await write('index.html', html);
-for (const name of ['app','machine','scene','sound','i18n','volume','neural','connect']) {
+for (const name of ['app','machine','scene','sound','i18n','volume','neural','connect',
+  'transfer-ui','transfer-core','training','cafe','cafe-art','cafe-ui']) {
   const code = (await read(name+'.mjs')).replaceAll(".mjs'", ".js'");
   if (code.includes('/choose') || code.includes('node:')) throw Error('Unexpected server dependency');
   await write(name+'.js', code);
 }
 await write('driver.js', 'export const choose = null;\nexport const canUseCodex = async () => false;\n');
-for (const name of ['style.css','crema.glb','volume.json','weights.json']) await copyFile(join(src,name),join(out,name));
+for (const name of ['style.css','crema.glb','volume.json','weights.json','cafe-weights.json']) await copyFile(join(src,name),join(out,name));
+for(const name of ['cafe','transfer']){
+  const page=(await read(name+'.html')).replace('.mjs"', '.js"')
+    .replace('<strong>Crema</strong>', '<strong><a href="../#experiments" style="color:inherit;text-decoration:none">← Crema</a></strong>')
+    .replace('<div class="brand">','<a href="../#experiments" class="brand" style="text-decoration:none">').replace('Crema</div><h1>','Crema</a><h1>');
+  await write(name+'.html',page);
+}
+const chess=join(dist,'chess');
+await mkdir(chess,{recursive:true});
+const scripted={};
+for(const id of /** @type {Array<keyof typeof positions>} */(Object.keys(positions)))scripted[id]=await compare(id,3,null);
+await writeFile(join(chess,'scenarios.json'),JSON.stringify({positions,instructions,scripted}));
+/** @type {[string, string, string[]][]} */
+const bundles = [
+  ['17-ai-chess-arena','chess',['index.html','ui.mjs','arena.css','replay.json']],
+  ['19-air-traffic','air-traffic',['index.html','style.css','app.mjs','world.mjs','engine.mjs','radar.mjs','weights.json',
+    'capacity.html','capacity.css','capacity.mjs','race.mjs','benchmark.mjs','learn.mjs','coach.mjs','policy.json','scorecard.mjs']]
+];
+for (const [directory,output,files] of bundles){
+  await mkdir(join(dist,output),{recursive:true});
+  for(const file of files){
+    let code=await readFile(join(root,'demos',directory,file),'utf8');
+    if(code.includes('node:'))throw Error('Server import in '+file);
+    if(output==='air-traffic'&&file.endsWith('.html')){
+      code=code.replace('<div class="brand">','<a class="brand" href="../#experiments" style="text-decoration:none;color:inherit" title="Все эксперименты">')
+        .replace('</small></div></div>','</small></div></a>');
+    }
+    await writeFile(join(dist,output,file.replace('.mjs','.js')),code.replaceAll(".mjs'",".js'").replaceAll('.mjs"','.js"'));
+  }
+}
 for (const file of ['LICENSE','build/three.core.min.js','build/three.module.min.js',
   'examples/jsm/loaders/GLTFLoader.js','examples/jsm/utils/BufferGeometryUtils.js',
   'examples/jsm/environments/RoomEnvironment.js','examples/jsm/controls/OrbitControls.js']) {
