@@ -2,6 +2,7 @@
 import {initial,available,execute,update,policy,complete,blocker,sizes} from './machine.mjs';
 import {t,language,languages,setLanguage,drinkSummary} from './i18n.mjs';
 import {choose,canUseCodex} from './driver.mjs';
+import {discover,localLink,readRecipe,setupPrompt,siteOrigin} from './connect.mjs';
 import {createScene} from './scene.mjs';
 import {milkTypes,milkDose,milkCapacity,volume,orderPage} from './machine.mjs';
 import {createSound} from './sound.mjs';
@@ -28,15 +29,20 @@ const paths={
 document.querySelectorAll('i[data-icon]').forEach(i=>{
   i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i.getAttribute('data-icon')||'']+'"/></svg>';
 });
-const goal={ml:order.ml,strength:order.strength,milk:'none'};
+const imported=choose?readRecipe(new URLSearchParams(location.search)):null;
+let awaitingCheck=!!imported;
+const goal=imported??{ml:order.ml,strength:order.strength,milk:'none'};
 $('target').value=String(goal.strength);
 $('volumeJson').textContent=JSON.stringify(volumeSpec,null,2);
 const state=initial();
 // Use the same left-to-right order as the three physical bottles, even in RTL.
 const gauges=milkTypes.slice(1).map(key=>{
-  const cell=document.createElement('div'),name=document.createElement('span');
+  const cell=document.createElement('button'),name=document.createElement('span');
+  cell.type='button';
+  cell.onclick=()=>manual('milk_'+(state.milk===key?'none':key));
   const amount=document.createElement('bdi'),bar=document.createElement('meter');
   bar.max=milkCapacity;
+  bar.setAttribute('aria-hidden','true');
   cell.append(name,amount,bar);
   $('stocks').append(cell);
   return {key,cell,name,amount,bar};
@@ -44,6 +50,7 @@ const gauges=milkTypes.slice(1).map(key=>{
 for(const key of ['milk','targetMilk']){
   for(const id of milkTypes)$(key).add(new Option('',id));
 }
+$('targetMilk').value=goal.milk;
 let muted=false;
 try{muted=localStorage.getItem('crema-muted')==='true'}catch{}
 /** @type {AudioContext | undefined} */
@@ -171,7 +178,14 @@ function refresh(){
   $('manualTitle').querySelector('span').textContent=t(agent?'machineTitle':'manualTitle');
   $('driver').hidden=!agent;
   $('driver').textContent=agent?t(actor()):'';
-  $('orderHint').textContent=t(agent?'running':filled?'complete':'draft');
+  const confirm=driver==='codex'&&!!imported;
+  $('orderHint').textContent=t(agent?'running':filled?'complete':confirm?'reviewRecipe':'draft');
+  if(!choose){
+    $('openLocal').href=$('fallback').href=localLink(language,goal);
+    $('openLocal').hidden=agent||linkState!=='linked';
+    $('probeStatus').textContent=linkState?t(linkState):'';
+    $('copyNote').textContent=copyState?t(copyState):'';
+  }
   const power=on?'power_off':'power_on';
   const items={power:[t(power),power],water:[t('ml',water),'fill_water'],beans:[t('g',beans),'add_beans'],
     cup:[t(cup==='full'?'collect':cup==='empty'?'remove':'place'),cupAction()],
@@ -204,10 +218,11 @@ function refresh(){
     name.textContent=t(key);
     amount.textContent=t('ml',left);
     bar.value=left;
-    bar.setAttribute('aria-label',t('milk_'+key));
-    bar.setAttribute('aria-valuetext',amount.textContent);
+    cell.disabled=$('milk').disabled;
+    cell.setAttribute('aria-label',t('milk_'+key)+' · '+amount.textContent);
+    cell.setAttribute('aria-pressed',String(key===state.milk));
+    cell.title=t(key===state.milk?'none':'milk_'+key);
     cell.classList.toggle('low',left<milkDose);
-    cell.classList.toggle('selected',key===state.milk);
   }
   for(const key of ['milk','targetMilk']){
     for(const opt of $(key).options)opt.textContent=t(opt.value)+(opt.value==='none'?'':' +'+t('ml',milkDose))
@@ -216,12 +231,13 @@ function refresh(){
     btn.setAttribute('aria-pressed',String(+btn.value===goal.ml));btn.disabled=agent
   }
   for(const key of modes){
-    $(key).setAttribute('aria-pressed',String(driver===key));$(key).disabled=agent
+    $(key).setAttribute('aria-pressed',String(driver===key));$(key).disabled=agent||awaitingCheck
   }
   $('cost').textContent=t(driver==='codex'?'cost':driver==='neural'?'neuralInfo':'offline');
   $('hand').classList.toggle('stop',agent);
-  $('hand').disabled=!agent&&filled;
-  $('hand').querySelector('span').textContent=agent?t('take'):t(filled?'inCup':'hand')+' · '+keepUnits(agentTotal);
+  $('hand').disabled=awaitingCheck||(!agent&&filled);
+  const buttonLabel=filled?'inCup':confirm?'confirm':'hand';
+  $('hand').querySelector('span').textContent=awaitingCheck?t('checking'):agent?t('take'):t(buttonLabel)+' · '+keepUnits(agentTotal);
   observe()
 }
 function perform(id,who){
@@ -299,7 +315,12 @@ async function checkDriver(){
   probing=false;
   if(agent)return;
   $('codex').hidden=!enabled;
-  if(!enabled&&driver==='codex'){
+  if(awaitingCheck){
+    awaitingCheck=false;
+    if(enabled)driver='codex';
+    else message('modelError',true);
+    refresh();
+  }else if(!enabled&&driver==='codex'){
     driver='local';
     message('modelError',true);
     refresh();
@@ -313,6 +334,59 @@ $('reset').onclick=()=>{
 $('data').onclick=()=>{observe();$('inspect').showModal()};
 $('close').onclick=()=>$('inspect').close();
 $('home').onclick=()=>{scene?.home();flash('viewRestored')};
+// The public site may only discover a helper. All live calls stay in its own tab.
+let linkState='',copyState='',remembered=false,probeId=0;
+const rememberKey='crema-check-local';
+function remember(value){
+  remembered=value;
+  try{
+    if(value)localStorage.setItem(rememberKey,'yes');
+    else localStorage.removeItem(rememberKey);
+  }catch{}
+  $('forget').hidden=!value;
+}
+async function probe(){
+  if(linkState==='checking'||location.origin!==siteOrigin)return;
+  const id=++probeId;
+  $('probe').disabled=true;
+  $('fallback').hidden=true;
+  linkState='checking';refresh();
+  const ok=await discover();
+  if(id!==probeId)return;
+  if(ok)remember(true);
+  linkState=ok?'linked':'missing';
+  $('probe').disabled=false;
+  $('fallback').hidden=ok;
+  refresh();
+}
+function setupCompanion(){
+  $('companion').hidden=false;
+  const text=$('setupText').querySelector('textarea');
+  text.value=setupPrompt;
+  $('copySetup').onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(setupPrompt);
+      copyState='copied';
+    }catch{
+      $('setupText').open=true;text.focus();text.select();
+      copyState='copyManual';
+    }
+    $('copyNote').textContent=t(copyState);
+  };
+  $('forget').onclick=()=>{
+    ++probeId;remember(false);
+    linkState='';$('probe').disabled=false;$('fallback').hidden=true;
+    refresh();
+  };
+  if(location.origin!==siteOrigin){
+    $('probe').hidden=true;$('fallback').hidden=false;
+    return
+  }
+  $('probe').onclick=probe;
+  try{remembered=localStorage.getItem(rememberKey)==='yes'}catch{}
+  if(remembered){$('forget').hidden=false;void probe()}
+  window.addEventListener('focus',()=>{if(remembered&&!agent)void probe()});
+}
 let preferred=choose?'ru':'en';
 try{preferred=localStorage.getItem('crema-language')||preferred}catch{}
 const requested=new URLSearchParams(location.search).get('lang');
@@ -327,7 +401,7 @@ $('reset').click();
 if(choose){
   void checkDriver();
   window.addEventListener('focus',checkDriver);
-}
+}else setupCompanion();
 function tick(now){
   if(update(state,now)){
     const ready=state.cup==='full';

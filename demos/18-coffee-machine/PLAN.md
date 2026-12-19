@@ -24,7 +24,9 @@ and understand who decided that a particular action was available.
 
 Implementation in this repository — [machine rules](machine.mjs), [handoff and inspection](app.mjs),
 [local model endpoint](server.mjs) and [public build](../../scripts/build-site.mjs).
-The static build keeps the algorithm and neural network. It removes the Codex button and replaces the CLI driver.
+The static build keeps the algorithm and neural network. It removes the live driver and its button.
+After explicit setup the public page can show a link to a local tab. That tab receives the recipe
+and requires confirmation before using the local CLI.
 
 ## First experiment • A human in the agent's seat
 

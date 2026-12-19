@@ -44,6 +44,10 @@ yourself, or let the network take over. It waits while the machine heats and pou
 next choice change as actions become available. The log records the actor for each move.
 
 The rules and neural agents work entirely in the browser. The local lab checks for Codex at runtime.
+
+In **Manual controls**, tap a milk gauge to select that tank. Tap another to switch,
+or tap the selected tank again for black coffee. The milk dropdown follows the gauges.
+This does not change the separate agent order.
 Training runs separately. To reproduce the included weights from this directory, run
 `node train.mjs`, then `node --test test.mjs`. Training overwrites [weights.json](weights.json).
 Reload the lab to pick up new weights. No model service, GPU or third-party ML library is needed.
@@ -130,6 +134,15 @@ flowchart LR
 ```
 
 ## Optional live model
+
+From the public page, expand **Connect local Codex** for a copyable setup prompt.
+Run `npm run lab:18 -- --connect` on the browser's computer for the optional helper on
+127.0.0.1:8518. Use **Check connection** once and approve local network access if asked.
+Only this mode lets the production site read a readiness flag. The browser remembers a
+successful opt-in for future visits. **Forget** stops these checks. Stop the helper with Ctrl+C.
+The Codex link opens a new local tab with just the recipe and language. Check the settings
+and confirm there. No order starts on page load. The public page cannot submit model turns.
+If discovery is blocked, open [the local page](http://127.0.0.1:8518/) directly.
 
 **Codex · LLM** appears only when the local server confirms a Codex CLI signed in with ChatGPT.
 On page load and when the idle window regains focus, the local browser asks its own server

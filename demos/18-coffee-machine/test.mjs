@@ -6,6 +6,35 @@ import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
 import {actionIds,actionIdsFor} from './machine.mjs';
 import {languages,strings,t,setLanguage,drinkSummary} from './i18n.mjs';
 import {canUseCodex} from './driver.mjs';
+import {allowDiscovery,discover,localLink,readRecipe,siteOrigin} from './connect.mjs';
+
+test('Only an opted-in status check accepts the site origin. No cross-origin model endpoint',async()=>{
+  assert.ok(allowDiscovery(true,siteOrigin,'/crema-status'));
+  assert.ok(!allowDiscovery(false,siteOrigin,'/crema-status'));
+  for(const path of ['/choose','/capabilities','/','/driver.mjs'])assert.ok(!allowDiscovery(true,siteOrigin,path));
+  for(const from of [undefined,siteOrigin+'.example','null','http://missionboundlabs.com']){
+    assert.ok(!allowDiscovery(true,from,'/crema-status'));
+  }
+  assert.ok(await discover(async()=>Response.json({crema:1,codex:true})));
+  for(const data of [{codex:true},{crema:1,codex:false},{crema:1,codex:'true'}]){
+    assert.ok(!await discover(async()=>Response.json(data)));
+  }
+  assert.ok(!await discover(async()=>{throw Error('No helper')}));
+});
+
+test('Only valid Crema recipe values enter the local tab',()=>{
+  const drink={ml:120,strength:2,milk:'oat'};
+  const link=new URL(localLink('he',drink));
+  assert.equal(link.origin,'http://127.0.0.1:8518');
+  assert.equal(link.searchParams.get('lang'),'he');
+  link.searchParams.set('auto','true');
+  assert.deepEqual(readRecipe(link.searchParams),drink);
+  for(const [key,value] of [['milk','other'],['coffee','-1'],['strength','7']]){
+    const query=new URLSearchParams(link.searchParams);
+    query.set(key,value);
+    assert.equal(readRecipe(query),null);
+  }
+});
 
 test('Codex requires both a loopback page and positive evidence from its own server',async()=>{
   let probes=0;

@@ -64,6 +64,22 @@
 <div><strong></strong><small></small></div><bdi></bdi>
 </div>
 <button id="hand" aria-describedby="agentDrink"><i data-icon="agent"></i><span></span></button>
+<div id="companion" hidden>
+<a id="openLocal" hidden target="_blank" rel="noopener noreferrer"><span dir="ltr">Codex · LLM ↗</span><span data-t="openRecipe"></span></a>
+<details id="setup">
+<summary data-t="connect"></summary>
+<p data-t="setupHelp"></p>
+<button id="copySetup" data-t="copySetup"></button>
+<span id="copyNote" role="status"></span>
+<details id="setupText"><summary data-t="showSetup"></summary>
+<textarea readonly dir="ltr" lang="en" rows="7" aria-label="Crema setup prompt"></textarea></details>
+<p data-t="probeHelp"></p>
+<button id="probe" data-t="checkConnection"></button>
+<button id="forget" hidden data-t="forget"></button>
+<p id="probeStatus" role="status"></p>
+<a id="fallback" hidden target="_blank" rel="noopener noreferrer" data-t="localTab"></a>
+</details>
+</div>
 </section>
 <section class="trace"><div class="between"><h2 data-t="trace">Activity</h2><span id="count"></span></div>
 <div id="message" aria-live="polite"></div><ol id="log"></ol></section>

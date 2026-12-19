@@ -25,7 +25,7 @@ if (html.includes('id="codex"') || !html.includes('id="neural"') || !html.includ
 await mkdir(out, {recursive:true});
 await copyFile(join(root,'site/index.html'),join(root,'dist/index.html'));
 await write('index.html', html);
-for (const name of ['app','machine','scene','sound','i18n','volume','neural']) {
+for (const name of ['app','machine','scene','sound','i18n','volume','neural','connect']) {
   const code = (await read(name+'.mjs')).replaceAll(".mjs'", ".js'");
   if (code.includes('/choose') || code.includes('node:')) throw Error('Unexpected server dependency');
   await write(name+'.js', code);

@@ -16,6 +16,9 @@ Try changing languages during a pour. The build creates a static directory calle
 with the landing page, browser assets, the Three.js license and two offline drivers
 (rules and a trained neural net). The build ships the weights without retraining.
 Only this directory should be published. The local CLI integration stays out of the build.
+The optional setup prompt points to the public repository. After a visitor chooses to connect,
+the site can read a readiness flag from the loopback helper started with `npm run lab:18 -- --connect`.
+The link transfers a recipe into a separate local tab. The user must confirm the order there.
 
 ## Cloudflare Workers Builds
 

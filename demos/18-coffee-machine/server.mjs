@@ -5,10 +5,12 @@ import {tmpdir} from 'node:os';
 import {structuredTurn,requireSubscription} from '../../packages/local-model/cli.mjs';
 import {actionIdsFor,milkTypes,milkDose} from './machine.mjs';
 import {readVolume} from './volume.mjs';
-const host='127.0.0.1',port=Number(process.env.CREMA_PORT||8018),origin='http://'+host+':'+port;
+import {allowDiscovery,helperPort,siteOrigin} from './connect.mjs';
+const connected=process.argv.includes('--connect');
+const host='127.0.0.1',port=connected?helperPort:Number(process.env.CREMA_PORT||8018),origin='http://'+host+':'+port;
 const three='../../node_modules/three/';
 const files=new Map(Object.entries({
-  '/i18n.mjs':'i18n.mjs','/driver.mjs':'driver.mjs',
+  '/i18n.mjs':'i18n.mjs','/driver.mjs':'driver.mjs','/connect.mjs':'connect.mjs',
   '/volume.json':'volume.json','/volume.mjs':'volume.mjs',
   '/weights.json':'weights.json','/neural.mjs':'neural.mjs',
   '/sound.mjs':'sound.mjs',
@@ -24,6 +26,19 @@ createServer(async(req,res)=>{
   res.setHeader('X-Frame-Options','DENY');
   if(req.headers.host!==host+':'+port&&req.headers.host!=='localhost:'+port){res.writeHead(403).end();return}
   const path=(req.url||'').split('?')[0];
+  if(allowDiscovery(connected,req.headers.origin,path)){
+    res.setHeader('Access-Control-Allow-Origin',siteOrigin);
+    res.setHeader('Vary','Origin');
+    if(req.method==='OPTIONS'){
+      res.setHeader('Access-Control-Allow-Methods','GET');
+      res.writeHead(204).end();return
+    }
+    if(req.method==='GET'){
+      const codex=await requireSubscription(tmpdir()).then(()=>true,()=>false);
+      res.setHeader('Content-Type','application/json');
+      res.end(JSON.stringify({crema:1,codex}));return
+    }
+  }
   if(req.method==='GET'&&files.has(path)){
     try{
       const data=await readFile(new URL(files.get(path)||'',import.meta.url));
