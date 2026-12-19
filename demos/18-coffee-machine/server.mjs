@@ -1,7 +1,8 @@
 // @ts-check
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {structuredTurn} from '../../packages/local-model/cli.mjs';
+import {tmpdir} from 'node:os';
+import {structuredTurn,requireSubscription} from '../../packages/local-model/cli.mjs';
 import {actionIdsFor,milkTypes,milkDose} from './machine.mjs';
 import {readVolume} from './volume.mjs';
 const host='127.0.0.1',port=Number(process.env.CREMA_PORT||8018),origin='http://'+host+':'+port;
@@ -21,7 +22,7 @@ createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('X-Frame-Options','DENY');
-  if(req.headers.host!==host+':'+port){res.writeHead(403).end();return}
+  if(req.headers.host!==host+':'+port&&req.headers.host!=='localhost:'+port){res.writeHead(403).end();return}
   const path=(req.url||'').split('?')[0];
   if(req.method==='GET'&&files.has(path)){
     try{
@@ -31,9 +32,15 @@ createServer(async(req,res)=>{
     }catch{res.writeHead(404).end()}
     return
   }
-  if(req.method!=='POST'||path!=='/choose'){res.writeHead(404).end();return}
-  if(req.headers.origin!==origin||req.headers['content-type']!=='application/json'){res.writeHead(403).end();return}
+  if(req.method!=='POST'||!['/choose','/capabilities'].includes(path)){res.writeHead(404).end();return}
+  if(req.headers.origin!=='http://'+req.headers.host||req.headers['content-type']!=='application/json'){res.writeHead(403).end();return}
   res.setHeader('Content-Type','application/json');
+  if(path==='/capabilities'){
+    // Same sign-in check as a live turn, without executing a model request.
+    const codex=await requireSubscription(tmpdir()).then(()=>true,()=>false);
+    res.end(JSON.stringify({codex}));
+    return
+  }
   if(busy){res.writeHead(409).end(JSON.stringify({error:'Codex ещё завершает предыдущий запрос.'}));return}
   busy=true;
   try{

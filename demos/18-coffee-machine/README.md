@@ -43,7 +43,7 @@ Each number is a relative score for one currently offered action. Try turning th
 yourself, or let the network take over. It waits while the machine heats and pours. Watch the
 next choice change as actions become available. The log records the actor for each move.
 
-The rules and neural agents work entirely in the browser. The full local lab also has Codex.
+The rules and neural agents work entirely in the browser. The local lab checks for Codex at runtime.
 Training runs separately. To reproduce the included weights from this directory, run
 `node train.mjs`, then `node --test test.mjs`. Training overwrites [weights.json](weights.json).
 Reload the lab to pick up new weights. No model service, GPU or third-party ML library is needed.
@@ -131,7 +131,11 @@ flowchart LR
 
 ## Optional live model
 
-**Codex · LLM** requires a local Codex CLI signed in with ChatGPT. Verify with `codex login status`.
+**Codex · LLM** appears only when the local server confirms a Codex CLI signed in with ChatGPT.
+On page load and when the idle window regains focus, the local browser asks its own server
+at `POST /capabilities`. The server runs `codex login status` and returns just a boolean.
+This does not use a model turn or verify remaining quota. After signing in, refocus or reload the tab.
+The static site has neither the button nor the network driver, even if served on localhost.
 The local server sends the simulated order, machine state and offered actions through that CLI.
 Each choice uses one subscription turn, up to six per handoff in the UI. Waiting for heat or coffee
 uses none. Taking over cannot undo usage for an outstanding request. A new handoff starts a new limit.

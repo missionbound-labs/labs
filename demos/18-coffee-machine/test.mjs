@@ -5,6 +5,33 @@ import {initial, available, execute, update, page, policy, complete, sizes, dose
 import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
 import {actionIds,actionIdsFor} from './machine.mjs';
 import {languages,strings,t,setLanguage,drinkSummary} from './i18n.mjs';
+import {canUseCodex} from './driver.mjs';
+
+test('Codex requires both a loopback page and positive evidence from its own server',async()=>{
+  let probes=0;
+  const availableHere=async (url,options)=>{
+    probes++;
+    assert.equal(url,'/capabilities');
+    assert.equal(options.method,'POST');
+    assert.equal(options.mode,'same-origin');
+    assert.equal(options.redirect,'error');
+    return Response.json({codex:true});
+  };
+  for(const host of ['missionboundlabs.com','localhost.example','127.0.0.1.example','']){
+    assert.equal(await canUseCodex(host,availableHere),false);
+  }
+  assert.equal(probes,0);
+  for(const host of ['localhost','127.0.0.1']){
+    assert.equal(await canUseCodex(host,availableHere),true);
+    for(const reply of [false,'true',null,undefined]){
+      assert.equal(await canUseCodex(host,async()=>Response.json({codex:reply})),false);
+    }
+    assert.equal(await canUseCodex(host,async()=>new Response('offline')),false);
+    assert.equal(await canUseCodex(host,async()=>Response.json({codex:true},{status:403})),false);
+    assert.equal(await canUseCodex(host,async()=>{throw Error('no server')}),false);
+  }
+  assert.equal(probes,2);
+});
 
 test('Manual preview and agent order use independent recipes and include the milk dose',()=>{
   const machine=initial(),goal={ml:110,strength:2,milk:'dairy'};

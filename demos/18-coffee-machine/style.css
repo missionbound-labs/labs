@@ -125,7 +125,7 @@ html[dir="rtl"]{font-family:"Segoe UI",Arial,sans-serif}
 #manualTitle{color:#834720;font-size:19px}
 #orderTitle{color:var(--pine)}
 #manualTitle i,#orderTitle i{width:21px;height:21px}
-#driver[hidden]{display:none}
+#driver[hidden],#codex[hidden]{display:none}
 #orderHint{font-size:13px;color:#516458;margin-top:7px;line-height:1.35}
 .drink{justify-content:space-between;line-height:1.35;font-size:14px;gap:16px}
 .drink small{display:block;font-size:12px;color:#516458;text-wrap:balance}

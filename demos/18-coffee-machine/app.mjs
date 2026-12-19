@@ -1,7 +1,7 @@
 // @ts-check
 import {initial,available,execute,update,policy,complete,blocker,sizes} from './machine.mjs';
 import {t,language,languages,setLanguage,drinkSummary} from './i18n.mjs';
-import {choose} from './driver.mjs';
+import {choose,canUseCodex} from './driver.mjs';
 import {createScene} from './scene.mjs';
 import {milkTypes,milkDose,milkCapacity,volume,orderPage} from './machine.mjs';
 import {createSound} from './sound.mjs';
@@ -268,7 +268,10 @@ async function step(run){
     if(!id||!screen.actions.includes(id)||!orderPage(state,goal).actions.includes(id))throw Error('unavailable');
     perform(id,driver);message([driver,id]);schedule(run)
   }catch(e){
-    if(run===epoch)stop(live?'modelError':'unavailable',true)
+    if(run===epoch){
+      stop(live?'modelError':'unavailable',true);
+      if(live)void checkDriver();
+    }
   }
 }
 $('hand').onclick=()=>{
@@ -288,6 +291,20 @@ $('target').onchange=()=>{goal.strength=+$('target').value;refresh();message(['o
 $('targetMilk').onchange=()=>{goal.milk=$('targetMilk').value;refresh();message(['orderName',...label()])};
 $('milk').onchange=()=>manual('milk_'+$('milk').value);
 for(const key of modes)$(key).onclick=()=>{if(!agent){driver=key;refresh()}};
+let probing=false;
+async function checkDriver(){
+  if(!choose||probing||agent)return;
+  probing=true;
+  const enabled=await canUseCodex(location.hostname);
+  probing=false;
+  if(agent)return;
+  $('codex').hidden=!enabled;
+  if(!enabled&&driver==='codex'){
+    driver='local';
+    message('modelError',true);
+    refresh();
+  }
+}
 $('reset').onclick=()=>{
   sound?.reset();events.length=0;
   Object.assign(state,initial());history=0;last='';$('log').replaceChildren();record('machine','initial');
@@ -307,6 +324,10 @@ $('language').onchange=()=>{
   window.history.replaceState(null,'',url);
 };
 $('reset').click();
+if(choose){
+  void checkDriver();
+  window.addEventListener('focus',checkDriver);
+}
 function tick(now){
   if(update(state,now)){
     const ready=state.cup==='full';

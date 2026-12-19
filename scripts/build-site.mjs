@@ -30,7 +30,7 @@ for (const name of ['app','machine','scene','sound','i18n','volume','neural']) {
   if (code.includes('/choose') || code.includes('node:')) throw Error('Unexpected server dependency');
   await write(name+'.js', code);
 }
-await write('driver.js', 'export const choose = null;\n');
+await write('driver.js', 'export const choose = null;\nexport const canUseCodex = async () => false;\n');
 for (const name of ['style.css','crema.glb','volume.json','weights.json']) await copyFile(join(src,name),join(out,name));
 for (const file of ['LICENSE','build/three.core.min.js','build/three.module.min.js',
   'examples/jsm/loaders/GLTFLoader.js','examples/jsm/utils/BufferGeometryUtils.js',

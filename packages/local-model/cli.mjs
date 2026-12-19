@@ -40,7 +40,7 @@ function invoke(args,cwd,input,timeout) {
 }
 
 /** @param {string} cwd */
-async function requireSubscription(cwd) {
+export async function requireSubscription(cwd) {
   const {out,err}=await invoke(['login','status'],cwd,'',12000);
   if (!/logged in using ChatGPT/i.test(out+err)) {
     throw Error('Sign in with ChatGPT directly or via Codex CLI. API-key login is disabled.');
