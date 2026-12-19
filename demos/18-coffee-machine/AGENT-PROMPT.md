@@ -1,0 +1,11 @@
+# Set up Demo 18 • Crema
+
+Show me your plan first. Ask before any cost, sign-in or changes outside the demo directory,
+including root dependency installation. If a critical prerequisite is missing, stop and explain it.
+
+- Use a local checkout of Mission Bound Labs containing `demos/18-coffee-machine`. Check Node.js 20+, npm, WebGL 2 and availability of loopback port 8018. No cloud resources, model, credentials, Sculta installation or paid services are needed for the default run.
+- From the demo folder run `node --test test.mjs` and `node demo.mjs`. Expect passing tests and a full cup with 80 ml, strength 3, 70 ml of water and 11 g of beans left.
+- From the repository root, use the existing dependencies if installed. Otherwise explain that `npm ci` rebuilds the workspace dependencies, get my approval and run it. Start `npm run lab:18`. Open http://127.0.0.1:8018/ and keep the server local.
+- Check that the machine appears. Select Алгоритм, turn the machine on manually and press Передать агенту. Look for a completed 80 ml strong drink and the automatic return of control. Show me Под капотом and explain why a full cup removes brew.
+- Only if explicitly requested and approved, verify ChatGPT login via `codex login status` and switch to Codex · LLM. The CLI sends simulated state and a goal to the model. One handoff can consume up to six subscription requests. Never ask me to paste credentials or start a public tunnel.
+- Show me how to take over and reset. Leave the app ready for me in offline mode. When I am finished, stop only this server with Ctrl+C. The simulation is in memory and there are no cloud resources to remove.

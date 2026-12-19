@@ -1,0 +1,174 @@
+// @ts-check
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initial, available, execute, update, page, policy, complete, sizes, doses} from './machine.mjs';
+import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
+import {actionIds} from './machine.mjs';
+import {languages,strings,t,setLanguage} from './i18n.mjs';
+
+test('All localizations cover every control, including milk and the 3D labels',()=>{
+  for(const row of Object.values(strings)){
+    assert.equal(row.length,languages.length);
+    assert.ok(row.every(text=>text.trim().length>0));
+  }
+  for(const language of languages){
+    setLanguage(language);
+    for(const key of [...actionIds,'size','strength','milk','oatMark','soyMark','dairyMark']){
+      assert.notEqual(t(key),key);
+    }
+  }
+});
+
+test('Changing language during a pour preserves the order, dose and available actions',()=>{
+  const s=ready(),goal={ml:40,strength:2,milk:'soy'};
+  execute(s,'milk_soy',3300);
+  execute(s,'brew',3400);
+  const before=orderPage(s,goal);
+  for(const lang of ['en','ru','he','en']){
+    setLanguage(lang);assert.deepEqual(orderPage(s,goal),before);
+  }
+  update(s,8100);update(s,10900);
+  assert.ok(complete(s,goal));
+  assert.equal(s.tanks.soy,120);
+});
+
+function ready(){
+  const s=initial();
+  execute(s,'power_on',0);
+  assert.equal(update(s,3200),true);
+  return s;
+}
+
+test('No brewing before heat, no delayed heat after switching off',()=>{
+  const s=initial();
+  assert.throws(()=>execute(s,'brew',0));
+  execute(s,'power_on',10);
+  assert.equal(update(s,3209),false);
+  assert.throws(()=>execute(s,'brew',3209));
+  execute(s,'power_off',3209);
+  assert.equal(update(s,8000),false);
+  assert.equal(s.phase,'off');
+});
+
+test('Stale, forged or impossible controls never change the machine',()=>{
+  const s=ready();
+  assert.ok(page(s).actions.includes('brew'));
+  execute(s,'remove_cup',3300);
+  const before={...s};
+  for(const id of ['brew','size_500','strength_0','set_water','edit_scene','serve']){
+    assert.throws(()=>execute(s,id,3400));
+    assert.deepEqual(s,before);
+  }
+  for(const shortages of [{water:39},{beans:9}]){
+    const low={...ready(),...shortages};
+    assert.ok(!available(low).includes('brew'));
+    assert.throws(()=>execute(low,'brew',3300));
+  }
+});
+
+test('A pour consumes one dose, locks controls and preserves the finished recipe',()=>{
+  const s=ready();
+  execute(s,'brew',4000);
+  assert.deepEqual(available(s),[]);
+  for(const id of ['place_cup','power_off','brew','serve','size_80'])
+    assert.throws(()=>execute(s,id,4200));
+  assert.equal(update(s,8699),false);
+  assert.equal(update(s,8700),true);
+  assert.equal(update(s,9000),false);
+  assert.deepEqual([s.water,s.beans,s.cup],[110,15,'full']);
+  assert.throws(()=>execute(s,'strength_3',9000));
+  assert.throws(()=>execute(s,'brew',9000));
+  execute(s,'serve',9000);
+  assert.equal(s.served,1);
+  assert.ok(!available(s).includes('brew'));
+});
+
+test('Local handoff can finish all nine orders, even after another drink',()=>{
+  const s=initial();
+  let now=0;
+  for(const ml of sizes)for(const strength of [1,2,3]){
+    const goal={ml,strength};
+    for(let i=0;i<12&&!complete(s,goal);i++){
+      now+=8000;
+      update(s,now);
+      const screen=page(s);
+      const id=policy(screen,goal);
+      if(!id)continue;
+      assert.ok(screen.actions.includes(id));
+      execute(s,id,now);
+    }
+    assert.ok(complete(s,goal));
+    assert.equal(policy(page(s),goal),null);
+    assert.ok(s.water>=0&&s.beans>=0);
+  }
+  assert.equal(s.served,8);
+});
+
+test('Handoff from a partial manual setup preserves matching controls',()=>{
+  const s=ready(),goal={ml:80,strength:3};
+  execute(s,'size_80',3300);
+  assert.equal(policy(page(s),goal),'strength_3');
+  execute(s,'strength_3',3400);
+  assert.equal(policy(page(s),goal),'brew');
+  execute(s,'brew',3500);
+  assert.equal(policy(page(s),goal),null);
+  assert.equal(s.beans,25-doses[2]);
+  update(s,9300);
+  assert.ok(complete(s,goal));
+});
+
+test('Coffee precedes milk, the selected tank is charged once and cannot be swapped mid-cycle',()=>{
+  const s=ready();
+  execute(s,'milk_oat',3200);
+  const before=page(s);
+  execute(s,'brew',3300);
+  assert.equal(s.tanks.oat,milkCapacity);
+  assert.throws(()=>execute(s,'milk_dairy',3500));
+  assert.ok(update(s,8000));
+  assert.equal(s.phase,'frothing');
+  assert.deepEqual(s.tanks,{dairy:180,oat:120,soy:180});
+  assert.equal(before.state.tanks.oat,milkCapacity);
+  assert.deepEqual(available(s),[]);
+  assert.throws(()=>execute(s,'serve',8100));
+  assert.equal(update(s,10799),false);
+  assert.ok(update(s,10800));
+  assert.equal(volume(s),100);
+  assert.equal(s.tanks.oat,milkCapacity-milkDose);
+  assert.ok(complete(s,{ml:40,strength:2,milk:'oat'}));
+  assert.equal(complete(s,{ml:40,strength:2}),false);
+});
+
+test('An oat order cannot offer a substitute or a premature brew',()=>{
+  const s=ready(), goal={ml:40,strength:2,milk:'oat'};
+  s.tanks.oat=0;
+  execute(s,'milk_soy',3300);
+  const actions=orderPage(s,goal).actions;
+  assert.deepEqual(actions.filter(a=>a.startsWith('milk_')),['milk_oat']);
+  assert.ok(!actions.includes('brew'));
+  execute(s,'milk_oat',3400);
+  assert.throws(()=>execute(s,'brew',3450));
+  assert.throws(()=>execute(s,'refill_soy',3450));
+  assert.equal(policy(orderPage(s,goal),goal),'refill_oat');
+  execute(s,'refill_oat',3500);
+  assert.equal(s.tanks.oat,milkCapacity);
+  assert.equal(policy(orderPage(s,goal),goal),'brew');
+});
+
+test('Handoffs switch among all milk types and black coffee, even with empty supplies',()=>{
+  const s=initial();
+  s.tanks={dairy:0,oat:0,soy:0};
+  let now=0;
+  for(const milk of ['soy','dairy','oat','none']){
+    const goal={ml:110,strength:3,milk};
+    for(let i=0;i<14&&!complete(s,goal);i++){
+      now+=8000;
+      update(s,now);
+      if(s.duration||complete(s,goal))continue;
+      const action=policy(orderPage(s,goal),goal);
+      assert.ok(action);
+      execute(s,action,now);
+    }
+    assert.ok(complete(s,goal));
+  }
+  assert.deepEqual(s.tanks,{dairy:120,oat:120,soy:120});
+});

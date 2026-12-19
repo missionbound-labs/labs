@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mission Bound Labs · Experiments in agent control</title>
+  <meta name="description" content="Explore how an application shapes the actions available to an agent. Try a 3D coffee machine in your browser.">
+  <style>
+    *{box-sizing:border-box}
+    body{width:min(1080px,90%);margin:auto;background:#f6f5ef;color:#183f35;font:17px/1.55 system-ui,sans-serif}
+    header,footer,nav{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    header,footer{padding:24px 0;font-size:15px}
+    header{border-bottom:1px solid #ced7cf}header b{font:700 22px Georgia,serif}
+    a{color:#155340;text-underline-offset:4px}
+    main{margin:clamp(32px,7vh,84px) 0 12px}
+    h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.06;letter-spacing:-.04em}
+    h1{font-size:clamp(38px,5.7vw,68px);max-width:19ch;margin:0 0 .65em}
+    article{border-radius:24px;overflow:hidden;background:#fffefa;display:grid;grid-template-columns:39% 1fr;border:1px solid #dce0d7}
+    figure{background:radial-gradient(#fff7dd,#eadcc1);margin:0;display:grid;place-items:center}
+    svg{max-width:100%;width:360px}
+    section{padding:clamp(22px,4vw,50px)}
+    small{font-size:12px;font-weight:600;letter-spacing:.13em;color:#627569}
+    h2{font-size:40px;margin:.25em 0}
+    p{margin:.65em 0 1.5em;max-width:48ch}
+    nav{justify-content:start;font-size:15px}
+    nav a:first-child{background:#145644;color:white;text-decoration:none;border-radius:12px;padding:12px 20px;font-weight:600}
+    nav a:first-child:hover{background:#216c58}
+    @media(max-width:720px){article{grid-template-columns:1fr}svg{width:235px}header b{font-size:18px}header,footer{font-size:13px}}
+  </style>
+</head>
+<body>
+  <header><b>Mission Bound Labs</b><a href="https://github.com/missionbound-labs/labs">GitHub ↗</a></header>
+  <main>
+    <h1>What can an agent do right now?</h1>
+    <article>
+      <figure aria-hidden="true">
+        <svg viewBox="0 0 360 300" fill="#175746">
+          <ellipse cx="180" cy="262" rx="135" ry="13" opacity=".14"/>
+          <rect x="98" y="42" width="70" height="42" rx="8" fill="#81b2bb"/>
+          <rect x="192" y="42" width="70" height="42" rx="8" fill="#895632"/>
+          <path d="M96 42h74m20 0h74" stroke="#173f35" stroke-width="8"/>
+          <rect x="77" y="76" width="206" height="176" rx="19" fill="#143931"/>
+          <rect x="60" y="65" width="240" height="74" rx="16"/>
+          <rect x="59" y="238" width="242" height="23" rx="8"/>
+          <path d="M70 255h220M144 145h72" stroke="#dfb576" stroke-width="7"/>
+          <g stroke="#dfb576" stroke-width="4" fill="#112f2b">
+            <circle cx="103" cy="102" r="19"/><circle cx="257" cy="102" r="19"/>
+            <circle cx="180" cy="102" r="27" fill="#fff3cc"/>
+          </g>
+          <path d="M103 100v-14m154 15 10-10" stroke="#fff3cc" stroke-width="3"/>
+          <path d="M180 103l-14-11" stroke="#ae4d25" stroke-width="3"/>
+          <path d="M174 149v49m12-49v49" stroke="#c48145" stroke-width="4"/>
+          <path d="M214 197c36-11 30 24-4 21" fill="none" stroke="#fffdf1" stroke-width="8"/>
+          <path fill="#fffdf1" d="M138 187h84q-3 50-42 50t-42-50"/>
+          <ellipse fill="#d59b58" cx="180" cy="187" rx="42" ry="6"/>
+        </svg>
+      </figure>
+      <section>
+        <small>LAB 18 &nbsp; / &nbsp; INTERACTIVE 3D</small>
+        <h2>Crema</h2>
+        <p>Take the cup away. Ask the agent for an oat milk coffee. Open “Under the hood” and watch when the machine lets the agent brew.</p>
+        <nav aria-label="Play Crema"><a href="crema/?lang=en">Play in English →</a><a lang="ru" href="crema/?lang=ru">Русский</a><a lang="he" dir="rtl" href="crema/?lang=he">עברית</a></nav>
+      </section>
+    </article>
+  </main>
+  <footer><a href="https://sergeyvlasov.pro/">Sergey Vlasov</a><span>Runs in your browser · No sign-in</span></footer>
+</body>
+</html>
