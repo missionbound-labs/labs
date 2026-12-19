@@ -109,6 +109,8 @@ dialog{color:inherit;background:var(--paper);width:min(490px,94vw);border:0;bord
 }
 #language{min-width:0;padding-inline:8px;min-height:35px}
 html[dir="rtl"]{font-family:"Segoe UI",Arial,sans-serif}
+/* Keep the machine on the left while the content of both panels follows Hebrew. */
+html[dir="rtl"] main{flex-direction:row-reverse}
 [dir="rtl"] :is(h2,h3){font-family:Arial,sans-serif;letter-spacing:0}
 [dir="rtl"] li em{margin-left:0;margin-right:auto}
 [dir="rtl"] .brand span{border:0;border-right:1px solid #ccd1c7;padding:0 18px 0 0;margin:0 10px 0 0}
