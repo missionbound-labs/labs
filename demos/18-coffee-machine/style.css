@@ -130,21 +130,21 @@ html[dir="rtl"] main{flex-direction:row-reverse}
 #manualTitle{color:#834720;font-size:19px}
 #orderTitle{color:var(--pine)}
 #manualTitle i,#orderTitle i{width:21px;height:21px}
-#driver[hidden],#codex[hidden]{display:none}
-#companion{font-size:13px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-#companion summary{color:var(--pine);cursor:pointer;font-weight:600}
-#companion p{margin:9px 0;line-height:1.45;color:#506259}
-#companion p:empty{display:none}
-#companion button{font-size:13px;padding:8px 10px}
-#companion [hidden]{display:none}
-#companion a{color:var(--pine);font-weight:600}
-#openLocal{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:9px;background:#edf4ed;border-radius:11px;margin-bottom:10px;text-decoration:none}
-#openLocal:hover{text-decoration:underline}
-#setupText{margin-top:8px}
-#setupText summary{font-weight:400}
-#setupText textarea{resize:vertical;width:100%;border:1px solid var(--line);border-radius:8px;font-size:12px;padding:8px;margin-top:6px}
-#copyNote{color:var(--pine);margin-inline-start:4px}
-#probeStatus{font-size:12px}
+#driver[hidden],#hand[hidden],#openLocal[hidden],#forget[hidden],#setup [hidden]{display:none}
+#codex.ready::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#328864;margin-inline-end:4px}
+#openLocal,#setup #copySetup{background:var(--pine);color:white;font-weight:600}
+#openLocal{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:11px;border-radius:11px;text-decoration:none}
+#openLocal:hover,#setup #copySetup:hover{background:#216c58}
+#forget{margin:6px auto 0;font-size:12px;border:0;text-decoration:underline;color:var(--sage)}
+#setup{width:min(550px,94vw);max-height:92dvh;font-size:14px;line-height:1.45;overscroll-behavior:contain}
+#setup p{margin:10px 0;color:#445b50}
+#setup p:empty{display:none}
+#setup a{color:var(--pine);font-weight:600}
+#closeSetup{font-size:21px;padding:3px 10px}
+#setupText{display:block;resize:vertical;width:100%;height:clamp(96px,22dvh,188px);border:1px solid #c5d2c9;border-radius:11px;font:13px/1.45 monospace;padding:10px;background:#f4f6ef;color:#22392f}
+.setupActions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:10px}
+#copyNote,#setup #probeStatus{color:var(--pine);font-size:13px;font-weight:600}
+@media(max-width:545px){#setup{padding:15px}#setup button{min-height:40px}}
 #orderHint{font-size:13px;color:#516458;margin-top:7px;line-height:1.35}
 .drink{justify-content:space-between;line-height:1.35;font-size:14px;gap:16px}
 .drink small{display:block;font-size:12px;color:#516458;text-wrap:balance}

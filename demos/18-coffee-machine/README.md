@@ -135,20 +135,24 @@ flowchart LR
 
 ## Optional live model
 
-From the public page, expand **Connect local Codex** for a copyable setup prompt.
+**Codex · LLM** is always visible. Select it to connect or to choose a ready driver.
+If the helper is unavailable, the dialog includes a copyable setup prompt and the
+[official installation guide](https://github.com/openai/codex#quickstart) found via web search.
 Run `npm run lab:18 -- --connect` on the browser's computer for the optional helper on
-127.0.0.1:8518. Use **Check connection** once and approve local network access if asked.
+127.0.0.1:8518. Allow local network access if prompted. While the dialog is open and
+visible, the page retries four seconds after a failed check. Returning to the tab also
+checks readiness. A successful check closes the dialog and selects Codex.
 Only this mode lets the production site read a readiness flag. The browser remembers a
-successful opt-in for future visits. **Forget** stops these checks. Stop the helper with Ctrl+C.
+successful opt-in for future visits. **Forget local connection** stops these checks. Stop the helper with Ctrl+C.
 The Codex link opens a new local tab with just the recipe and language. Check the settings
 and confirm there. No order starts on page load. The public page cannot submit model turns.
 If discovery is blocked, open [the local page](http://127.0.0.1:8518/) directly.
 
-**Codex · LLM** appears only when the local server confirms a Codex CLI signed in with ChatGPT.
+Live execution requires confirmation from the local server that Codex CLI is signed in with ChatGPT.
 On page load and when the idle window regains focus, the local browser asks its own server
 at `POST /capabilities`. The server runs `codex login status` and returns just a boolean.
 This does not use a model turn or verify remaining quota. After signing in, refocus or reload the tab.
-The static site has neither the button nor the network driver, even if served on localhost.
+The static site has the setup button and recipe link. It ships without the CLI driver.
 The local server sends the simulated order, machine state and offered actions through that CLI.
 Each choice uses one subscription turn, up to six per handoff in the UI. Waiting for heat or coffee
 uses none. Taking over cannot undo usage for an outstanding request. A new handoff starts a new limit.

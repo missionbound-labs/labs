@@ -17,11 +17,10 @@ const installed = JSON.parse(await readFile(join(three, 'package.json'),'utf8'))
 if (installed.version !== JSON.parse(await read('package.json')).dependencies.three)
   throw Error('Run npm ci in Labs first');
 const html = (await read('index.html'))
-  .replace(/<button id="codex"[^>]*>.*?<\/button>/, '')
   .replace('./app.mjs','./app.js')
   .replace('<div class="brand">','<a class="brand" href="../" style="text-decoration:none;color:inherit">')
   .replace('</span></div>', '</span></a>');
-if (html.includes('id="codex"') || !html.includes('id="neural"') || !html.includes('</span></a>')) throw Error('Check Crema markup');
+if (!html.includes('id="codex"') || !html.includes('<dialog id="setup"') || !html.includes('id="neural"') || !html.includes('</span></a>')) throw Error('Check Crema markup');
 await mkdir(out, {recursive:true});
 await copyFile(join(root,'site/index.html'),join(root,'dist/index.html'));
 await write('index.html', html);

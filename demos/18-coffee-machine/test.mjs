@@ -6,7 +6,34 @@ import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
 import {actionIds,actionIdsFor} from './machine.mjs';
 import {languages,strings,t,setLanguage,drinkSummary} from './i18n.mjs';
 import {canUseCodex} from './driver.mjs';
-import {allowDiscovery,discover,localLink,readRecipe,siteOrigin} from './connect.mjs';
+import {allowDiscovery,discover,localLink,readRecipe,siteOrigin,setupPrompt} from './connect.mjs';
+
+test('setup directs visitors to the public source, interactive sign-in and local confirmation',()=>{
+  assert.ok(setupPrompt.includes('https://github.com/missionbound-labs/labs.git'));
+  assert.ok(setupPrompt.includes('codex login status'));
+  assert.ok(setupPrompt.includes('npm run lab:18 -- --connect'));
+  assert.ok(setupPrompt.includes('confirm it locally myself'));
+  for(const key of ['installHelp','installCodex','copySetup','probeHelp','localHelp','previewHelp','codexReady','waitingCodex']){
+    assert.equal(strings[key].length,languages.length);
+  }
+});
+
+test('a helper starting after setup can become ready without sending a recipe or credentials',async()=>{
+  let attempts=0;
+  /** @type {typeof fetch} */
+  const request=async(url,opts)=>{
+    assert.equal(String(url),'http://127.0.0.1:8518/crema-status');
+    assert.equal(opts?.credentials,'omit');
+    assert.equal(opts?.redirect,'error');
+    assert.equal(opts?.body,undefined);
+    attempts++;
+    if(attempts===1)throw Error('not running');
+    return Response.json({crema:1,codex:attempts===3});
+  };
+  assert.equal(await discover(request),false);
+  assert.equal(await discover(request),false);
+  assert.equal(await discover(request),true);
+});
 
 test('Only an opted-in status check accepts the site origin. No cross-origin model endpoint',async()=>{
   assert.ok(allowDiscovery(true,siteOrigin,'/crema-status'));

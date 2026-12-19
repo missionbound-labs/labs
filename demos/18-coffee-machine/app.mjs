@@ -82,7 +82,7 @@ let agent=false,driver='local',epoch=0,history=0,calls=0,last='',timer=0,notice=
 /** @type {ReturnType<typeof createScene> extends Promise<infer R>?R:any} */
 let scene;
 const actor=()=>agent?driver:'human';
-const modes=choose?['local','neural','codex']:['local','neural'];
+const modes=['local','neural','codex'];
 const cupAction=()=>state.cup==='full'?'serve':state.cup==='empty'?'remove_cup':'place_cup';
 // Store semantic messages, so even past events change language without replaying the order.
 const unit=n=>({key:'ml',n});
@@ -143,6 +143,7 @@ function translate(code){
   $('language').value=language;
   document.title=t('title')+' — Mission Bound Labs';
   for(const el of document.querySelectorAll('[data-t]'))el.textContent=t(el.getAttribute('data-t'));
+  $('closeSetup').setAttribute('aria-label',t('close'));
   for(const id of ['language','sound','data','reset','home','scene','weak','strong','less','more','close','milk','targetMilk','recipes']){
     const text=t(id==='recipes'?'drink':id==='targetMilk'?'milk':id);
     $(id).setAttribute('aria-label',text);
@@ -180,12 +181,7 @@ function refresh(){
   $('driver').textContent=agent?t(actor()):'';
   const confirm=driver==='codex'&&!!imported;
   $('orderHint').textContent=t(agent?'running':filled?'complete':confirm?'reviewRecipe':'draft');
-  if(!choose){
-    $('openLocal').href=$('fallback').href=localLink(language,goal);
-    $('openLocal').hidden=agent||linkState!=='linked';
-    $('probeStatus').textContent=linkState?t(linkState):'';
-    $('copyNote').textContent=copyState?t(copyState):'';
-  }
+  refreshConnection();
   const power=on?'power_off':'power_on';
   const items={power:[t(power),power],water:[t('ml',water),'fill_water'],beans:[t('g',beans),'add_beans'],
     cup:[t(cup==='full'?'collect':cup==='empty'?'remove':'place'),cupAction()],
@@ -233,7 +229,7 @@ function refresh(){
   for(const key of modes){
     $(key).setAttribute('aria-pressed',String(driver===key));$(key).disabled=agent||awaitingCheck
   }
-  $('cost').textContent=t(driver==='codex'?'cost':driver==='neural'?'neuralInfo':'offline');
+  $('cost').textContent=t(driver==='codex'?(choose?'cost':'linked'):driver==='neural'?'neuralInfo':'offline');
   $('hand').classList.toggle('stop',agent);
   $('hand').disabled=awaitingCheck||(!agent&&filled);
   const buttonLabel=filled?'inCup':confirm?'confirm':'hand';
@@ -292,6 +288,7 @@ async function step(run){
 }
 $('hand').onclick=()=>{
   if(agent){record('human','resumed');stop('takeover');return}
+  if(driver==='codex'&&(!choose||!ready))return;
   if(complete(state,goal)){message('complete');return}
   agent=true;calls=0;
   record(driver,['orderName','recipe'+goal.ml]);message(['making',...label()]);refresh();schedule(++epoch,600)
@@ -306,26 +303,11 @@ for(const {ml,strength} of recipes){
 $('target').onchange=()=>{goal.strength=+$('target').value;refresh();message(['orderName',...label()])};
 $('targetMilk').onchange=()=>{goal.milk=$('targetMilk').value;refresh();message(['orderName',...label()])};
 $('milk').onchange=()=>manual('milk_'+$('milk').value);
-for(const key of modes)$(key).onclick=()=>{if(!agent){driver=key;refresh()}};
-let probing=false;
-async function checkDriver(){
-  if(!choose||probing||agent)return;
-  probing=true;
-  const enabled=await canUseCodex(location.hostname);
-  probing=false;
-  if(agent)return;
-  $('codex').hidden=!enabled;
-  if(awaitingCheck){
-    awaitingCheck=false;
-    if(enabled)driver='codex';
-    else message('modelError',true);
-    refresh();
-  }else if(!enabled&&driver==='codex'){
-    driver='local';
-    message('modelError',true);
-    refresh();
-  }
-}
+for(const key of modes)$(key).onclick=()=>{
+  if(agent||awaitingCheck)return;
+  if(key==='codex'&&!ready){showSetup();return}
+  driver=key;refresh();
+};
 $('reset').onclick=()=>{
   sound?.reset();events.length=0;
   Object.assign(state,initial());history=0;last='';$('log').replaceChildren();record('machine','initial');
@@ -334,58 +316,98 @@ $('reset').onclick=()=>{
 $('data').onclick=()=>{observe();$('inspect').showModal()};
 $('close').onclick=()=>$('inspect').close();
 $('home').onclick=()=>{scene?.home();flash('viewRestored')};
-// The public site may only discover a helper. All live calls stay in its own tab.
-let linkState='',copyState='',remembered=false,probeId=0;
+// The site can discover readiness only. The local tab owns the CLI and confirmation.
+const publicSite=!choose&&location.origin===siteOrigin;
 const rememberKey='crema-check-local';
+let ready=false,remembered=false,copyState='',linkState='',checking=false,retry=0,generation=0;
 function remember(value){
   remembered=value;
   try{
     if(value)localStorage.setItem(rememberKey,'yes');
     else localStorage.removeItem(rememberKey);
   }catch{}
-  $('forget').hidden=!value;
 }
-async function probe(){
-  if(linkState==='checking'||location.origin!==siteOrigin)return;
-  const id=++probeId;
-  $('probe').disabled=true;
-  $('fallback').hidden=true;
-  linkState='checking';refresh();
-  const ok=await discover();
-  if(id!==probeId)return;
-  if(ok)remember(true);
-  linkState=ok?'linked':'missing';
-  $('probe').disabled=false;
-  $('fallback').hidden=ok;
+function refreshConnection(){
+  const remote=driver==='codex'&&!choose;
+  $('hand').hidden=remote;
+  $('openLocal').hidden=!remote||!ready;
+  $('openLocal').href=$('fallback').href=localLink(language,goal);
+  $('forget').hidden=!publicSite||!remembered||agent;
+  $('probeHelp').textContent=t(choose?'localHelp':publicSite?'probeHelp':'previewHelp');
+  $('probeStatus').textContent=linkState?t(linkState):'';
+  $('copyNote').textContent=copyState?t(copyState):'';
+  $('fallback').hidden=!!choose||(publicSite&&linkState!=='missing');
+  $('probe').hidden=!choose&&!publicSite;
+  $('probe').disabled=checking;
+  $('codex').classList.toggle('ready',ready);
+  $('codex').title=t(ready?'codexReady':'connect');
+  $('codex').setAttribute('aria-haspopup',ready?'false':'dialog');
+}
+async function checkDriver(){
+  if(checking||agent||(!choose&&!publicSite))return;
+  clearTimeout(retry);
+  const id=generation;
+  checking=true;
+  if(!linkState)linkState='checking';
+  refreshConnection();
+  const ok=choose?await canUseCodex(location.hostname):await discover();
+  if(id!==generation)return;
+  checking=false;
+  if(agent){refreshConnection();return}
+  const requested=$('setup').open;
+  ready=ok;
+  linkState=ok?'linked':choose?'waitingCodex':'missing';
+  if(publicSite&&ok)remember(true);
+  if(ok&&(requested||awaitingCheck)){
+    driver='codex';
+    if(requested)$('setup').close();
+  }else if(!ok&&(driver==='codex'||awaitingCheck)){
+    driver='local';message('modelError',true);
+  }
+  awaitingCheck=false;
   refresh();
+  if(!ok&&requested&&!document.hidden){
+    retry=window.setTimeout(()=>{if($('setup').open&&!document.hidden)void checkDriver()},4000);
+  }
+}
+function showSetup(){
+  copyState='';linkState='';
+  refreshConnection();
+  $('setup').showModal();
+  void checkDriver();
 }
 function setupCompanion(){
-  $('companion').hidden=false;
-  const text=$('setupText').querySelector('textarea');
+  const text=$('setupText');
   text.value=setupPrompt;
+  $('closeSetup').onclick=()=>$('setup').close();
+  $('setup').onclose=()=>clearTimeout(retry);
   $('copySetup').onclick=async()=>{
     try{
-      await navigator.clipboard.writeText(setupPrompt);
+      await navigator.clipboard.writeText(text.value);
       copyState='copied';
     }catch{
-      $('setupText').open=true;text.focus();text.select();
+      text.focus();text.select();
       copyState='copyManual';
     }
     $('copyNote').textContent=t(copyState);
   };
+  $('probe').onclick=checkDriver;
   $('forget').onclick=()=>{
-    ++probeId;remember(false);
-    linkState='';$('probe').disabled=false;$('fallback').hidden=true;
+    ++generation;clearTimeout(retry);checking=false;
+    ready=false;remember(false);linkState='';
+    if(driver==='codex')driver='local';
     refresh();
   };
-  if(location.origin!==siteOrigin){
-    $('probe').hidden=true;$('fallback').hidden=false;
-    return
+  if(publicSite){
+    try{remembered=localStorage.getItem(rememberKey)==='yes'}catch{}
+    refreshConnection();
   }
-  $('probe').onclick=probe;
-  try{remembered=localStorage.getItem(rememberKey)==='yes'}catch{}
-  if(remembered){$('forget').hidden=false;void probe()}
-  window.addEventListener('focus',()=>{if(remembered&&!agent)void probe()});
+  const recheck=()=>{
+    if(!document.hidden&&(choose||remembered||$('setup').open))void checkDriver();
+  };
+  window.addEventListener('focus',recheck);
+  document.addEventListener('visibilitychange',recheck);
+  if(choose||remembered)void checkDriver();
 }
 let preferred=choose?'ru':'en';
 try{preferred=localStorage.getItem('crema-language')||preferred}catch{}
@@ -398,10 +420,7 @@ $('language').onchange=()=>{
   window.history.replaceState(null,'',url);
 };
 $('reset').click();
-if(choose){
-  void checkDriver();
-  window.addEventListener('focus',checkDriver);
-}else setupCompanion();
+setupCompanion();
 function tick(now){
   if(update(state,now)){
     const ready=state.cup==='full';

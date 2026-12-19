@@ -52,7 +52,7 @@
 <div class="mode">
 <button data-t="local" id="local" aria-pressed="true"></button>
 <button data-t="neural" id="neural" aria-pressed="false"></button>
-<button id="codex" hidden aria-pressed="false">Codex · LLM</button>
+<button id="codex" dir="ltr" aria-pressed="false" aria-controls="setup">Codex · LLM</button>
 </div>
 <p id="cost"></p>
 <details id="prediction" hidden>
@@ -64,27 +64,29 @@
 <div><strong></strong><small></small></div><bdi></bdi>
 </div>
 <button id="hand" aria-describedby="agentDrink"><i data-icon="agent"></i><span></span></button>
-<div id="companion" hidden>
 <a id="openLocal" hidden target="_blank" rel="noopener noreferrer"><span dir="ltr">Codex · LLM ↗</span><span data-t="openRecipe"></span></a>
-<details id="setup">
-<summary data-t="connect"></summary>
-<p data-t="setupHelp"></p>
-<button id="copySetup" data-t="copySetup"></button>
-<span id="copyNote" role="status"></span>
-<details id="setupText"><summary data-t="showSetup"></summary>
-<textarea readonly dir="ltr" lang="en" rows="7" aria-label="Crema setup prompt"></textarea></details>
-<p data-t="probeHelp"></p>
-<button id="probe" data-t="checkConnection"></button>
 <button id="forget" hidden data-t="forget"></button>
-<p id="probeStatus" role="status"></p>
-<a id="fallback" hidden target="_blank" rel="noopener noreferrer" data-t="localTab"></a>
-</details>
-</div>
 </section>
 <section class="trace"><div class="between"><h2 data-t="trace">Activity</h2><span id="count"></span></div>
 <div id="message" aria-live="polite"></div><ol id="log"></ol></section>
 </aside>
 </main>
+<dialog id="setup" aria-labelledby="setupTitle">
+<div class="between"><h2 id="setupTitle" data-t="connect"></h2><button id="closeSetup" autofocus>×</button></div>
+<p><span data-t="installHelp"></span> <a href="https://github.com/openai/codex#quickstart" target="_blank" rel="noopener noreferrer" data-t="installCodex"></a></p>
+<p data-t="setupHelp"></p>
+<textarea id="setupText" readonly dir="ltr" lang="en" rows="7" aria-label="Crema setup prompt" spellcheck="false"></textarea>
+<div class="setupActions">
+<button id="copySetup" data-t="copySetup"></button>
+<span id="copyNote" role="status"></span>
+</div>
+<p id="probeHelp"></p>
+<p id="probeStatus" role="status"></p>
+<div class="setupActions">
+<button id="probe" data-t="checkConnection"></button>
+<a id="fallback" hidden target="_blank" rel="noopener noreferrer" data-t="localTab"></a>
+</div>
+</dialog>
 <dialog id="inspect"><div class="between"><h2 data-t="inspect">What the agent sees</h2><button id="close">×</button></div>
 <p data-t="explanation"></p>
 <details id="spec"><summary><span data-t="volumeSpec"></span> · <bdi>volume.json</bdi></summary><pre dir="ltr" id="volumeJson"></pre></details>
