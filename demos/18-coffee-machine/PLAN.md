@@ -95,6 +95,63 @@ different drink. Preserve that distinction on screen.
 
 ## Follow-up experiments
 
+### One specification, several interfaces
+
+**Design direction.** A person or a coding agent edits one versioned, implementation-independent
+description of the machine. All interfaces derive their shared behaviour from it. The choice of
+language, file format and transport stays open. The analogy with an interface definition language
+(IDL) is the workflow of describing something once and generating several implementations.
+
+**First test for drift.** Adding a fourth size, 120 ml, to `sizes` in an in-memory copy of
+[machine.mjs](machine.mjs) exposed `size_120` to the agent and the simulator accepted it.
+Code inspection showed that the recipe loop in [app.mjs](app.mjs)
+builds three buttons. The dial in [scene.mjs](scene.mjs) cycles modulo three and clamps drags
+to indices 0 through 2. That is a potential mismatch exposed by a change, not a missing drink
+in today's three-size machine. Check that the fourth size can be reached by click, drag,
+keyboard and agent command, with the same result. Check that the fourth position only affects
+volume. The strength dial still has three positions.
+
+**Describe once**
+
+| In the specification | What depends on it |
+| --- | --- |
+| Stable IDs, typed state, orders, units, ranges and defaults | Validation, initial state, controls, tool arguments and examples |
+| Commands, prerequisites, role and order constraints, refusal reasons | Which actions to offer and which attempts to accept |
+| Transitions, timing, resource changes and completion events | Simulator, observations, traces and animation triggers |
+| Control types, bindings and label keys | GUI widgets, 3D knobs and switches, accessibility and translation checks |
+
+For example, a volume selector binds to `ml`. Each option supplies the amount, recipe label key
+and default strength. A 3D dial can take one click to advance while a tool can choose a value
+directly. Both must reach the same setting. The design can include a parametric 3D template
+to generate detents, markings and hit targets. Bespoke meshes, artwork, translated text and
+device-specific handlers can remain authored assets with checked bindings.
+
+**Generate once, evaluate on every move.** At build time, generate or validate the stable
+catalogue, types, UI bindings, MCP and WebMCP adapters, documentation and test fixtures.
+At runtime, one evaluator interprets the rules with the current state, role and order.
+Use it to produce a hypermedia page and again to decide a submitted command before applying
+its effects. This also covers the full catalogue, which intentionally displays unavailable
+commands. Different views may reveal different choices. For the same authority, state and
+command, the decision and effect must agree across views. The specification leaves the
+choice of the next move to the actor.
+
+**Change procedure**
+
+1. Edit the specification first. Review the semantic change, including any new authority.
+   Decide whether existing clients and saved orders remain compatible. Version incompatible changes.
+2. Validate identifiers, units, references and bindings. Generate all views from the same revision.
+   Fail if a required translation, 3D binding or transition handler is missing.
+3. Run shared scenarios through each adapter. Include independent expected results so a mistake
+   in the specification cannot silently define both the implementation and the expected answer.
+   Exercise the fourth size, the missing cup, wrong milk, takeover and both valid order paths.
+4. Check that generation is repeatable and that committed outputs are current. Release matching
+   artifacts together. Reject or refresh an obsolete action after a state or contract change.
+   Fix drift in the specification or generator and regenerate.
+
+- [ ] Pilot the volume selector end to end before choosing a general specification language.
+  Demonstrate a failing check with one stale dial, then regenerate and show the same order through
+  the dial, GUI and agent page. Keep a human-readable diff of what changed.
+
 ### Two stable tools and WebMCP
 
 - [ ] Keep `list_actions()` and `execute({ action })` stable. Return the current observation
@@ -144,6 +201,8 @@ different drink. Preserve that distinction on screen.
 The scenarios and proposed experiments come from the project design discussion.
 The implementation links above refer to this repository. External references from web search:
 
+- [ONC RPC and rpcgen](https://docs.oracle.com/cd/E37838_01/html/E61058/rpcgenpguide-1.html) and [gRPC and Protocol Buffers](https://grpc.io/docs/what-is-grpc/introduction/) — examples of IDL and stub generation. Neither is a dependency of this plan.
+- [W3C SCXML](https://www.w3.org/TR/scxml/) — an example of specifying states and conditional transitions.
 - [Microsoft Edge WebMCP guide](https://learn.microsoft.com/en-us/microsoft-edge/web-ai/webmcp) — testing flag and origin trial in Edge 159.
 - [WebMCP API changes](https://developer.chrome.com/docs/ai/webmcp/updates) — document-scoped tools and API changes.
 - [WebMCP polyfill changelog](https://github.com/WebMCP-org/npm-packages/blob/main/packages/webmcp-polyfill/CHANGELOG.md) — candidate compatibility layer, not yet tested in Crema.
