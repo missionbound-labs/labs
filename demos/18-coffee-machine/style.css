@@ -103,3 +103,35 @@ html[dir="rtl"]{font-family:"Segoe UI",Arial,sans-serif}
   .tools{gap:4px}.tools button{padding:6px}
 }
 @media(max-width:345px){.brand svg{display:none}.setting b{min-width:59px}}
+
+/* Keep room for translated labels and larger system fonts on phones. */
+@media(max-width:545px){
+  #stage{display:grid;grid-template-rows:minmax(0,1fr) auto 4px;grid-template-columns:100%}
+  #scene{grid-area:1/1}
+  #hint{position:static;grid-area:2/1;padding:5px 12px 8px;line-height:1.35;text-wrap:balance}
+  #deck{flex-wrap:wrap;align-items:stretch;gap:8px;padding:10px}
+  #deck button{flex:1 0 auto;gap:5px;padding:8px 9px;font-size:13px;min-height:46px;line-height:1.25}
+  #deck :is(#power,#water,#beans){flex-basis:22%;min-width:max-content}
+  #deck :is(#cup,#brew){flex-basis:42%;flex-direction:row}
+  .manual{margin:0 10px;padding:10px 0;gap:10px;flex-wrap:wrap}
+  .setting{gap:5px;flex:1 0 auto}
+  .setting span{font-size:12px}
+  .setting button{width:34px;height:34px}
+  .setting div{gap:7px}
+  .setting b{min-width:0}
+  .milk-bar{flex-wrap:wrap;gap:8px;padding:10px 0;margin-inline:10px}
+  #milk,#refill,#targetMilk{padding:8px}
+  #total{font-size:13px}
+  #recipes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:12px}
+  #recipes button{padding:10px 7px;gap:3px;font-size:13px;line-height:1.25;overflow-wrap:normal}
+  #recipes svg{width:35px;height:28px;margin:0}
+  .between{gap:8px;flex-wrap:wrap}
+  .between select{max-width:100%;padding:8px}
+  .mode{flex-wrap:wrap;gap:5px;padding:4px}
+  .mode button{flex:1 0 auto;font-size:13px;min-height:40px;padding:8px 10px;white-space:nowrap}
+  #hand{min-height:44px}
+}
+@media(max-width:355px){
+  #deck button{padding-inline:6px}
+  #deck :is(#cup,#brew){flex-direction:column}
+}
