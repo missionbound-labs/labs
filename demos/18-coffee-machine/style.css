@@ -130,11 +130,10 @@ html[dir="rtl"] main{flex-direction:row-reverse}
 #manualTitle{color:#834720;font-size:19px}
 #orderTitle{color:var(--pine)}
 #manualTitle i,#orderTitle i{width:21px;height:21px}
-#driver[hidden],#hand[hidden],#openLocal[hidden],#forget[hidden],#setup [hidden]{display:none}
+#driver[hidden],#hand[hidden],#forget[hidden],#setup [hidden]{display:none}
 #codex.ready::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#328864;margin-inline-end:4px}
-#openLocal,#setup #copySetup{background:var(--pine);color:white;font-weight:600}
-#openLocal{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:11px;border-radius:11px;text-decoration:none}
-#openLocal:hover,#setup #copySetup:hover{background:#216c58}
+#setup #copySetup{background:var(--pine);color:white;font-weight:600}
+#setup #copySetup:hover{background:#216c58}
 #forget{margin:6px auto 0;font-size:12px;border:0;text-decoration:underline;color:var(--sage)}
 #setup{width:min(550px,94vw);max-height:92dvh;font-size:14px;line-height:1.45;overscroll-behavior:contain}
 #setup p{margin:10px 0;color:#445b50}

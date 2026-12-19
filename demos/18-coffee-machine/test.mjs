@@ -6,13 +6,16 @@ import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
 import {actionIds,actionIdsFor} from './machine.mjs';
 import {languages,strings,t,setLanguage,drinkSummary} from './i18n.mjs';
 import {canUseCodex} from './driver.mjs';
-import {allowDiscovery,discover,localLink,readRecipe,siteOrigin,setupPrompt} from './connect.mjs';
+import {allowDiscovery,discover,localLink,readRecipe,siteOrigin,setupPrompt,websiteDriver} from './connect.mjs';
+import {createLab} from './server.mjs';
+import {websiteOrders} from './orders.mjs';
+import {once} from 'node:events';
 
-test('setup directs visitors to the public source, interactive sign-in and local confirmation',()=>{
+test('setup explains opting in to same-page orders and interactive sign-in',()=>{
   assert.ok(setupPrompt.includes('https://github.com/missionbound-labs/labs.git'));
   assert.ok(setupPrompt.includes('codex login status'));
-  assert.ok(setupPrompt.includes('npm run lab:18 -- --connect'));
-  assert.ok(setupPrompt.includes('confirm it locally myself'));
+  assert.ok(setupPrompt.includes('npm run lab:18 -- --connect --orders'));
+  assert.ok(setupPrompt.includes('confirm the order there myself'));
   for(const key of ['installHelp','installCodex','copySetup','probeHelp','localHelp','previewHelp','codexReady','waitingCodex']){
     assert.equal(strings[key].length,languages.length);
   }
@@ -32,10 +35,11 @@ test('a helper starting after setup can become ready without sending a recipe or
   };
   assert.equal(await discover(request),false);
   assert.equal(await discover(request),false);
-  assert.equal(await discover(request),true);
+  assert.equal(await discover(request),'legacy');
+  assert.equal(await discover(async()=>Response.json({crema:1,codex:true,orders:true})),'direct');
 });
 
-test('Only an opted-in status check accepts the site origin. No cross-origin model endpoint',async()=>{
+test('Status discovery remains separate from order access',async()=>{
   assert.ok(allowDiscovery(true,siteOrigin,'/crema-status'));
   assert.ok(!allowDiscovery(false,siteOrigin,'/crema-status'));
   for(const path of ['/choose','/capabilities','/','/driver.mjs'])assert.ok(!allowDiscovery(true,siteOrigin,path));
@@ -49,7 +53,7 @@ test('Only an opted-in status check accepts the site origin. No cross-origin mod
   assert.ok(!await discover(async()=>{throw Error('No helper')}));
 });
 
-test('Only valid Crema recipe values enter the local tab',()=>{
+test('Only valid Crema recipe values enter the optional local fallback',()=>{
   const drink={ml:120,strength:2,milk:'oat'};
   const link=new URL(localLink('he',drink));
   assert.equal(link.origin,'http://127.0.0.1:8518');
@@ -61,6 +65,98 @@ test('Only valid Crema recipe values enter the local tab',()=>{
     query.set(key,value);
     assert.equal(readRecipe(query),null);
   }
+});
+
+test('Website orders reject free text and stale tickets and stop after six proposals',async()=>{
+  let now=0,calls=0;
+  const service=websiteOrders(async({state})=>{calls++;return state.on?'power_off':'power_on'},()=>now);
+  const state=page(initial()).state,goal={ml:80,milk:'none',strength:2};
+  for(const data of [null,{state,goal,prompt:'text'},{state,goal:{...goal,milk:'unknown'}},
+    {state:{...state,water:-1},goal},{state:{...state,tanks:{...state.tanks,oat:'text'}},goal},
+    {state:{...state,phase:'pouring'},goal},{state:{...state,actions:['brew']},goal}]){
+    assert.equal(service.start(data),null);
+  }
+  const expired=service.start({state,goal});
+  now+=600001;
+  assert.equal(await service.step(expired),null);
+  const first=service.start({state,goal});
+  let ticket=service.start({state,goal});
+  assert.equal(await service.step(first),null);
+  assert.equal(await service.step({...ticket,extra:'text'}),null);
+  for(let i=0;i<6;i++){
+    const result=await service.step(ticket);
+    assert.ok(result);
+    assert.equal(await service.step(ticket),null);
+    ticket={token:result.token};
+  }
+  assert.equal(ticket.token,null);
+  assert.equal(await service.step(ticket),null);
+  assert.equal(calls,6);
+});
+
+test('Website driver stops before any paid step if control returns to the human',async()=>{
+  let requests=0;
+  const driver=websiteDriver(async()=>{
+    requests++;
+    driver.stop();
+    return Response.json({token:'unused'});
+  });
+  await assert.rejects(driver.choose(page(initial()),{ml:80,strength:2,milk:'oat'}));
+  assert.equal(requests,1);
+});
+
+for(const orders of [false,true])test('Loopback website order opt-in = '+orders,async t=>{
+  let calls=0;
+  const server=createLab({connected:true,orders,signedIn:async()=>{},choose:async(screen,goal)=>{
+    calls++;
+    assert.deepEqual(screen,orderPage(machine,goal));
+    return policy(screen,goal);
+  }});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>{server.close();server.closeAllConnections()});
+  const address=server.address();
+  assert.ok(address&&typeof address==='object');
+  const url='http://127.0.0.1:'+address.port;
+  const machine=initial(),goal={ml:120,strength:2,milk:'oat'};
+  machine.tanks.oat=0;
+  machine.ml=120;
+  const data={state:page(machine).state,goal};
+  const send=(path,origin=siteOrigin,body=data,type='application/json')=>fetch(url+path,{
+    method:'POST',headers:{Origin:origin,'Content-Type':type},body:JSON.stringify(body)
+  });
+  for(const path of ['/crema-order','/crema-step']){
+    for(const origin of ['null','https://example.com',siteOrigin+'.example']){
+      const bad=await send(path,origin);
+      assert.equal(bad.status,403);
+      assert.equal(bad.headers.get('access-control-allow-origin'),null);
+    }
+    const preflight=await fetch(url+path,{method:'OPTIONS',headers:{Origin:siteOrigin,'Access-Control-Request-Method':'POST'}});
+    assert.equal(preflight.status,orders?204:403);
+    if(orders)assert.equal(preflight.headers.get('access-control-allow-headers'),'Content-Type');
+  }
+  assert.equal((await send('/choose')).status,403);
+  assert.equal((await send('/crema-order',siteOrigin,data,'text/plain')).status,403);
+  const request=async(path,opts)=>{
+    const res=await fetch(url+new URL(path).pathname,{...opts,headers:{...opts.headers,Origin:siteOrigin}});
+    assert.equal(res.headers.get('access-control-allow-origin'),siteOrigin);
+    return res;
+  };
+  assert.equal(await discover(request),orders?'direct':'legacy');
+  assert.equal(calls,0);
+  if(!orders){assert.equal((await send('/crema-order')).status,403);return}
+  const driver=websiteDriver(request);
+  const actions=[];
+  while(!complete(machine,goal)){
+    const id=await driver.choose(orderPage(machine,goal),goal);
+    actions.push(id);
+    execute(machine,id,0);
+    while(machine.duration)update(machine,machine.since+machine.duration);
+  }
+  assert.deepEqual(actions,['power_on','milk_oat','refill_oat','brew']);
+  assert.equal(machine.tanks.oat,120);
+  await assert.rejects(driver.choose(page(machine),goal));
+  assert.equal(calls,4);
 });
 
 test('Codex requires both a loopback page and positive evidence from its own server',async()=>{

@@ -2,7 +2,7 @@
 import {initial,available,execute,update,policy,complete,blocker,sizes} from './machine.mjs';
 import {t,language,languages,setLanguage,drinkSummary} from './i18n.mjs';
 import {choose,canUseCodex} from './driver.mjs';
-import {discover,localLink,readRecipe,setupPrompt,siteOrigin} from './connect.mjs';
+import {discover,localLink,readRecipe,setupPrompt,siteOrigin,websiteDriver} from './connect.mjs';
 import {createScene} from './scene.mjs';
 import {milkTypes,milkDose,milkCapacity,volume,orderPage} from './machine.mjs';
 import {createSound} from './sound.mjs';
@@ -79,6 +79,8 @@ $('sound').onclick=()=>{
 };
 soundIcon();
 let agent=false,driver='local',epoch=0,history=0,calls=0,last='',timer=0,notice=0;
+/** @type {ReturnType<typeof websiteDriver>|undefined} */
+let onlineOrder;
 /** @type {ReturnType<typeof createScene> extends Promise<infer R>?R:any} */
 let scene;
 const actor=()=>agent?driver:'human';
@@ -179,7 +181,7 @@ function refresh(){
   $('manualTitle').querySelector('span').textContent=t(agent?'machineTitle':'manualTitle');
   $('driver').hidden=!agent;
   $('driver').textContent=agent?t(actor()):'';
-  const confirm=driver==='codex'&&!!imported;
+  const confirm=driver==='codex';
   $('orderHint').textContent=t(agent?'running':filled?'complete':confirm?'reviewRecipe':'draft');
   refreshConnection();
   const power=on?'power_off':'power_on';
@@ -253,6 +255,7 @@ function manual(id){
   }catch(e){flash(e.message,true);message(e.message,true);record('denied',e.message)}
 }
 function stop(note,error=false){
+  onlineOrder?.stop();onlineOrder=undefined;
   epoch++;clearTimeout(timer);agent=false;message(note,error);refresh()
 }
 function schedule(run,delay=1350){
@@ -273,7 +276,7 @@ async function step(run){
     calls++;
     if(live){
       message({key:'choosing',n:calls});
-      id=await choose(screen,goal);
+      id=choose?await choose(screen,goal):await onlineOrder?.choose(screen,goal);
     }else if(driver==='neural')id=rank(weights,screen,goal)[0]?.id;
     else id=policy(screen,goal);
     if(!agent||run!==epoch)return;
@@ -288,8 +291,9 @@ async function step(run){
 }
 $('hand').onclick=()=>{
   if(agent){record('human','resumed');stop('takeover');return}
-  if(driver==='codex'&&(!choose||!ready))return;
+  if(driver==='codex'&&!ready){showSetup();return}
   if(complete(state,goal)){message('complete');return}
+  if(driver==='codex'&&!choose)onlineOrder=websiteDriver();
   agent=true;calls=0;
   record(driver,['orderName','recipe'+goal.ml]);message(['making',...label()]);refresh();schedule(++epoch,600)
 };
@@ -328,15 +332,12 @@ function remember(value){
   }catch{}
 }
 function refreshConnection(){
-  const remote=driver==='codex'&&!choose;
-  $('hand').hidden=remote;
-  $('openLocal').hidden=!remote||!ready;
-  $('openLocal').href=$('fallback').href=localLink(language,goal);
+  $('fallback').href=localLink(language,goal);
   $('forget').hidden=!publicSite||!remembered||agent;
   $('probeHelp').textContent=t(choose?'localHelp':publicSite?'probeHelp':'previewHelp');
   $('probeStatus').textContent=linkState?t(linkState):'';
   $('copyNote').textContent=copyState?t(copyState):'';
-  $('fallback').hidden=!!choose||(publicSite&&linkState!=='missing');
+  $('fallback').hidden=!!choose||(publicSite&&!['missing','legacy'].includes(linkState));
   $('probe').hidden=!choose&&!publicSite;
   $('probe').disabled=checking;
   $('codex').classList.toggle('ready',ready);
@@ -350,13 +351,14 @@ async function checkDriver(){
   checking=true;
   if(!linkState)linkState='checking';
   refreshConnection();
-  const ok=choose?await canUseCodex(location.hostname):await discover();
+  const result=choose?await canUseCodex(location.hostname):await discover();
+  const ok=result===true||result==='direct';
   if(id!==generation)return;
   checking=false;
   if(agent){refreshConnection();return}
   const requested=$('setup').open;
   ready=ok;
-  linkState=ok?'linked':choose?'waitingCodex':'missing';
+  linkState=ok?'linked':choose?'waitingCodex':result==='legacy'?'legacy':'missing';
   if(publicSite&&ok)remember(true);
   if(ok&&(requested||awaitingCheck)){
     driver='codex';

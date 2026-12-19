@@ -1,5 +1,5 @@
 // @ts-check
-// Bundle browser files and the tiny network. No external inference or local server.
+// Bundle the browser UI, tiny network and loopback client. Keep the CLI and server local.
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

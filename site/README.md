@@ -19,7 +19,9 @@ Only this directory should be published. The local CLI integration stays out of 
 The **Codex · LLM** button opens setup when disconnected. Its prompt points to the public repository.
 While the dialog is open, a successful check selects Codex automatically. After a visitor opts in,
 the site can read a readiness flag from the loopback helper started with `npm run lab:18 -- --connect`.
-The link transfers a recipe into a separate local tab. The user must confirm the order there.
+Adding `--orders` explicitly trusts the production origin to start bounded coffee orders.
+Choose Codex and confirm the recipe in the same tab. The helper accepts a simulated state and
+recipe, then returns one action per request. Stop it with Ctrl+C to revoke access.
 
 ## Cloudflare Workers Builds
 

@@ -138,21 +138,30 @@ flowchart LR
 **Codex · LLM** is always visible. Select it to connect or to choose a ready driver.
 If the helper is unavailable, the dialog includes a copyable setup prompt and the
 [official installation guide](https://github.com/openai/codex#quickstart) found via web search.
-Run `npm run lab:18 -- --connect` on the browser's computer for the optional helper on
+Run `npm run lab:18 -- --connect --orders` on the browser's computer for the optional helper on
 127.0.0.1:8518. Allow local network access if prompted. While the dialog is open and
 visible, the page retries four seconds after a failed check. Returning to the tab also
 checks readiness. A successful check closes the dialog and selects Codex.
-Only this mode lets the production site read a readiness flag. The browser remembers a
-successful opt-in for future visits. **Forget local connection** stops these checks. Stop the helper with Ctrl+C.
-The Codex link opens a new local tab with just the recipe and language. Check the settings
-and confirm there. No order starts on page load. The public page cannot submit model turns.
+Select a recipe and press **Confirm order**. Watch the machine and activity log in the same tab.
+The browser remembers a successful connection for future readiness checks. **Forget local connection**
+stops those checks. Stop the helper with Ctrl+C to revoke access. Running with just `--connect`
+shares readiness only. Restart the current helper with both flags to enable website orders.
 If discovery is blocked, open [the local page](http://127.0.0.1:8518/) directly.
+
+Enabling orders trusts code served by the entire `https://missionboundlabs.com` origin
+to start orders using this computer's subscription. Confirmation is a UI action.
+The helper cannot independently verify a click or prevent trusted code from creating more orders.
+The origin check limits other browser origins. It does not authenticate native programs.
+The site can submit only a typed recipe and idle machine snapshot to `POST /crema-order`.
+The helper reconstructs the actions and tracks the order. Each `POST /crema-step` consumes
+a single-use ticket. Tickets stay in memory and expire after ten minutes, six steps, completion,
+or replacement by another order. The local-only `/choose` route stays closed to the website.
 
 Live execution requires confirmation from the local server that Codex CLI is signed in with ChatGPT.
 On page load and when the idle window regains focus, the local browser asks its own server
 at `POST /capabilities`. The server runs `codex login status` and returns just a boolean.
 This does not use a model turn or verify remaining quota. After signing in, refocus or reload the tab.
-The static site has the setup button and recipe link. It ships without the CLI driver.
+The static site includes the browser client. Only the helper runs the CLI.
 The local server sends the simulated order, machine state and offered actions through that CLI.
 Each choice uses one subscription turn, up to six per handoff in the UI. Waiting for heat or coffee
 uses none. Taking over cannot undo usage for an outstanding request. A new handoff starts a new limit.
