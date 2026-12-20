@@ -253,6 +253,6 @@ The implementation links above refer to this repository. External references fro
 - [W3C SCXML](https://www.w3.org/TR/scxml/) — an example of specifying states and conditional transitions.
 - [Microsoft Edge WebMCP guide](https://learn.microsoft.com/en-us/microsoft-edge/web-ai/webmcp) — testing flag and origin trial in Edge 159.
 - [WebMCP API changes](https://developer.chrome.com/docs/ai/webmcp/updates) — document-scoped tools and API changes.
-- [WebMCP polyfill changelog](https://github.com/WebMCP-org/npm-packages/blob/main/packages/webmcp-polyfill/CHANGELOG.md) — candidate compatibility layer, not yet tested in Crema.
+- [WebMCP polyfill changelog](https://github.com/WebMCP-org/npm-packages/blob/main/packages/webmcp-polyfill/CHANGELOG.md) — external reference. Crema implements its own page-scoped subset in [webmcp.mjs](webmcp.mjs) in this repository.
 - [ChatGPT plan usage](https://developers.openai.com/siwc/token-sharing-open-source) — local and remotely hosted app access.
 - [OpenAI key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) — browser credential risks.

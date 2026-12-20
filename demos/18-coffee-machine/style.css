@@ -118,6 +118,27 @@ html[dir="rtl"] main{flex-direction:row-reverse}
 #inspect pre{text-align:left}
 #toolStatus{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600}
 #toolStatus.native{color:var(--pine);background:#d9f2e6}
+.route,.route>div{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.route{justify-content:space-between;font-size:13px;font-weight:600;border-top:1px solid var(--line);padding-top:9px}
+.route button,#readTools{font-size:12px;padding:6px 9px;border-radius:8px}
+.route [aria-pressed=true]{background:#e4f1e8;border-color:#91b8a6;color:var(--pine)}
+#webPath:enabled:before{content:"";background:#428461;width:7px;height:7px;border-radius:50%}
+#webPath.polyfill:before{background:#b27623}
+#toolStatus.polyfill,#webPath.polyfill[aria-pressed=true]{background:#fff1d8;color:#804516;border-color:#d7b079}
+.route>div{gap:4px}
+.route button{padding:6px 7px}
+@container(max-width:365px){.route>div{width:100%}.route button{flex:1 0 auto}}
+#pathHint,#readAnswer{font-size:12px;line-height:1.35;color:#54685c;margin:6px 0 10px}
+#calls{border-radius:10px;background:#193c34;color:#e3f1e6;margin-top:7px;padding:8px 10px;overflow-wrap:anywhere}
+#calls summary{cursor:pointer;font-size:12px}
+#calls summary span{float:inline-end;color:#f1d6a8}
+#lastCall,#callRows{font:12px/1.55 Consolas,monospace}
+#callRows{max-height:235px;overflow:auto;margin-top:6px}
+#callRows details{border-top:1px solid #ffffff35;padding:6px 0}
+#callRows summary{color:#e1efea}
+#callRows pre{padding:6px 0;margin:0;white-space:pre-wrap}
+#callRows .granted{color:#93efb8}
+#readTools[hidden],#calls[hidden]{display:none}
 #toolActions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
 #toolActions button{padding:7px 9px;font:600 12px/1.4 Consolas,monospace}
 #toolActions button:enabled:hover{color:white;background:var(--pine)}

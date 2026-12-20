@@ -6,7 +6,7 @@ import {discover,localLink,readRecipe,setupPrompt,siteOrigin,websiteDriver} from
 import {createScene} from './scene.mjs';
 import {milkTypes,milkDose,milkCapacity,volume,orderPage} from './machine.mjs';
 import {createSound} from './sound.mjs';
-import {cremaTools,registerCrema} from './webmcp.mjs';
+import {cremaTools,registerCrema,pagePolyfill} from './webmcp.mjs';
 import {recipes,order} from './volume.mjs';
 import volumeSpec from './volume.json' with {type:'json'};
 import {rank} from './neural.mjs';
@@ -95,17 +95,50 @@ function render(parts){
 }
 let note='start',hint='hint';
 const events=[];
-const tools=cremaTools({state,goal,busy:()=>agent,apply:id=>{
-  perform(id,'WebMCP');
-  message(['WebMCP',id]);
+let viaBrowser=false,toolsReady=false;
+function traceCall(name,output){
+  const call=output.action?name+'("'+output.action+'")':name+'()';
+  const detail=output.error||output.state.phase+' · actions['+output.actions.length+']';
+  const brew=output.actions.includes('brew');
+  const row=document.createElement('details'),head=document.createElement('summary'),pre=document.createElement('pre');
+  head.textContent=call+' → '+detail+(brew?' · brew ✓':'');
+  head.classList.toggle('granted',brew);
+  const isTool=name==='list_actions'||name==='execute';
+  const path=isTool?(toolStatus==='nativeTools'?'WebMCP · Native':'WebMCP · Polyfill'):'Direct';
+  const args=output.action?{action:output.action}:{};
+  pre.textContent=JSON.stringify(isTool?{path,tool:name,input:args,result:output}:{path,...output},null,2);
+  head.textContent=path+' · '+head.textContent;
+  row.append(head,pre);
+  $('calls').hidden=false;
+  $('lastCall').textContent=call+' → '+(output.error||(brew?'brew ✓':output.state.phase));
+  $('callRows').prepend(row);
+  if($('callRows').children.length>40)$('callRows').lastChild.remove();
+}
+const tools=cremaTools({state,goal,busy:()=>agent,report:traceCall,apply:id=>{
+  const who=agent?driver:'WebMCP';
+  perform(id,who);
+  message([who,id]);
 }});
 let toolStatus='checking';
+function updatePath(){
+  $('directPath').setAttribute('aria-pressed',String(!viaBrowser));
+  $('webPath').setAttribute('aria-pressed',String(viaBrowser));
+  $('directPath').disabled=agent;
+  $('webPath').disabled=agent||!toolsReady;
+  $('webPath').textContent=toolsReady?'WebMCP · '+(toolStatus==='nativeTools'?'Native':'Polyfill'):'WebMCP';
+  $('webPath').classList.toggle('polyfill',toolStatus==='polyfillTools');
+  $('pathHint').textContent=t(viaBrowser?(toolStatus==='polyfillTools'?'viaPolyfill':'viaBrowser')
+    :toolsReady?'viaDirect':toolStatus==='checking'?'checking':'noBrowser');
+  $('readTools').hidden=!toolsReady;
+}
 function observe(){
+  updatePath();
   const screen=orderPage(state,goal);
   const view=tools.observe();
   $('observation').textContent=JSON.stringify(view,null,2);
   $('toolStatus').textContent=t(toolStatus);
   $('toolStatus').classList.toggle('native',toolStatus==='nativeTools');
+  $('toolStatus').classList.toggle('polyfill',toolStatus==='polyfillTools');
   $('toolActions').replaceChildren();
   for(const id of view.actions){
     const button=document.createElement('button');
@@ -272,6 +305,7 @@ function manual(id){
   }catch(e){flash(e.message,true);message(e.message,true);record('denied',e.message)}
 }
 function stop(note,error=false){
+  tools.cancel();
   onlineOrder?.stop();onlineOrder=undefined;
   epoch++;clearTimeout(timer);agent=false;message(note,error);refresh()
 }
@@ -281,15 +315,31 @@ function schedule(run,delay=1350){
 async function step(run){
   if(!agent||run!==epoch)return;
   const live=driver==='codex';
-  if(complete(state,goal)){
-    flash('orderReady');stop(['orderReady',...label(),...(live?['calls',String(calls)]:[])]);
-    return
-  }
   if(state.duration){message(state.phase==='heating'?'waitingHeat':'waitingCup');schedule(run,200);return}
-  if(calls>=(live?6:10)){stop('limit',true);return}
-  const screen=orderPage(state,goal);
+  let screen;
   let id;
+  let browserCall=false;
   try{
+    if(viaBrowser){
+      browserCall=true;
+      const result=await tools.invoke(context,location.origin,undefined,true);
+      if(!agent||run!==epoch)return;
+      screen={state:result.state,actions:result.actions};
+      browserCall=false;
+    }else{
+      screen=orderPage(state,goal);
+      traceCall('orderPage',screen);
+    }
+    if(complete(screen.state,goal)){
+      flash('orderReady');stop(['orderReady',...label(),...(live?['calls',String(calls)]:[])]);
+      return
+    }
+    if(calls>=(live?6:10)){stop('limit',true);return}
+    // Give spectators a moment to read the available moves before the agent acts.
+    if(!live){
+      await new Promise(resolve=>setTimeout(resolve,750));
+      if(!agent||run!==epoch)return;
+    }
     calls++;
     if(live){
       message({key:'choosing',n:calls});
@@ -298,14 +348,24 @@ async function step(run){
     else id=policy(screen,goal);
     if(!agent||run!==epoch)return;
     if(!id||!screen.actions.includes(id)||!orderPage(state,goal).actions.includes(id))throw Error('unavailable');
-    perform(id,driver);message([driver,id]);schedule(run)
+    if(viaBrowser){
+      browserCall=true;
+      await tools.invoke(context,location.origin,id,true);
+      if(!agent||run!==epoch)return;
+    }else{
+      perform(id,driver);message([driver,id]);
+      traceCall('perform',{action:id,...orderPage(state,goal)});
+    }
+    schedule(run,live?1350:950)
   }catch(e){
     if(run===epoch){
-      stop(live?'modelError':'unavailable',true);
-      if(live)void checkDriver();
+      stop(browserCall?'routeFailed':live?'modelError':'unavailable',true);
+      if(live&&!browserCall)void checkDriver();
     }
   }
 }
+$('directPath').onclick=()=>{if(!agent){viaBrowser=false;updatePath()}};
+$('webPath').onclick=()=>{if(!agent&&toolsReady){viaBrowser=true;updatePath()}};
 $('hand').onclick=()=>{
   if(agent){record('human','resumed');stop('takeover');return}
   if(driver==='codex'&&!ready){showSetup();return}
@@ -331,6 +391,7 @@ for(const key of modes)$(key).onclick=()=>{
 };
 $('reset').onclick=()=>{
   sound?.reset();events.length=0;
+  $('calls').hidden=true;$('callRows').replaceChildren();$('readAnswer').textContent='';
   Object.assign(state,initial());history=0;last='';$('log').replaceChildren();record('machine','initial');
   stop('start');flash('hint');scene?.home()
 };
@@ -440,23 +501,24 @@ $('language').onchange=()=>{
 };
 $('reset').click();
 setupCompanion();
-const context=/** @type {any} */(document).modelContext;
+const browserContext=/** @type {any} */(document).modelContext;
+const context=browserContext??pagePolyfill(location.origin);
 const registration=registerCrema(context,tools).then(status=>{
   toolStatus=status;
+  toolsReady=['nativeTools','polyfillTools'].includes(status)&&typeof context.getTools==='function'&&typeof context.executeTool==='function';
+  if(toolsReady&&!agent&&new URLSearchParams(location.search).get('via')==='webmcp')viaBrowser=true;
   observe();
 });
-context?.waitForToolsUntil?.(registration);
+browserContext?.waitForToolsUntil?.(registration);
 
 // Teach the same steps without requiring an extension or a model.
-async function tryTool(id){
-  if(toolStatus==='nativeTools'&&context.getTools&&context.executeTool){
+$('readTools').onclick=()=>void tryTool();
+async function tryTool(id=undefined){
+  $('readAnswer').textContent='';
+  if(toolsReady){
     try{
-      const registered=await context.getTools();
-      const entry=registered.find(tool=>tool.name===tools.act.name&&tool.origin===location.origin);
-      if(!entry)throw Error('tool not found');
-      const output=await context.executeTool(entry,{action:id});
-      const result=typeof output==='string'?JSON.parse(output):output;
-      if(!result.ok)throw Error('action unavailable');
+      const result=await tools.invoke(context,location.origin,id);
+      if(!id)$('readAnswer').textContent=t('readResult',result.actions.length);
     }catch{
       // Never replay a failed browser invocation through the local fallback.
       observe();$('toolHint').textContent=t('toolFailed');

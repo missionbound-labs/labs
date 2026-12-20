@@ -205,12 +205,27 @@ flowchart LR
 
 ## Try WebMCP
 
-Set an **Agent order** on the page, then open **Under the hood**. The status reports whether
-the browser registered both tools. Try the action buttons there or open the WebMCP panel
+Choose an actor and an **Agent interface** separately. For a free walkthrough pick **Rules**,
+**WebMCP** and an oat Doppio. Start the order and expand **Calls**. Each row shows the path
+used at that moment. Expand a row for the observation. Look for the first appearance of
+`brew` and the empty menu after pouring begins. Reset and repeat with **Direct** to compare
+the same actor reading `orderPage` and calling `perform` in the simulator.
+
+The query `?via=webmcp` preselects the browser route without starting the order.
+**Native** means the page registered tools on the browser's `document.modelContext`.
+**Polyfill** means Crema used its own page-scoped implementation of registration,
+discovery and invocation. It leaves the document API untouched. External browser agents
+cannot discover those local tools. A failed native invocation never triggers a local retry.
+While an agent is running the page supplies a one-use turn ID for its own calls. This
+internal field is omitted from the teaching trace. External clients should omit it too.
+
+Open **Under the hood** to read the menu or try a move. With native support you can also
+inspect the WebMCP panel
 in Chrome DevTools. For browser setup see the [Chrome WebMCP guide](https://developer.chrome.com/docs/ai/webmcp)
 and [API updates](https://developer.chrome.com/docs/ai/webmcp/updates) (both found via web search).
 Use HTTPS or loopback. If Chrome requires its testing flag, enable
-`chrome://flags/#enable-webmcp-testing` and relaunch. Browsers without WebMCP keep local controls.
+`chrome://flags/#enable-webmcp-testing` and relaunch. For Edge 159+ see the
+[Microsoft testing guide](https://learn.microsoft.com/en-us/microsoft-edge/web-ai/webmcp) (web search).
 
 1. Run `list_actions` with `{}`. It returns the current goal, machine state and action IDs.
 2. Run `execute` with `{"action":"power_on"}`. The new observation includes the remaining

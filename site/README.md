@@ -4,8 +4,9 @@ The gallery has English, Russian and Hebrew editions. Each card lists the langua
 of the experiment itself. Edit the catalog in `site/gallery.js` and illustrations in `site/art/`.
 Each page includes a short explanation and an expandable exercise. Add its output path
 to `site/lessons.mjs` with four lines per language (takeaway, action, observation and
-design principle). The guide follows the gallery language or the page language on a
-first direct visit. Crema also updates the guide when the machine language changes.
+design principle). The guide defaults to the demo's document language, independent
+of saved gallery preferences. An explicit `?lang=en`, `?lang=ru` or `?lang=he`
+can request a translated guide. Crema updates the guide when the machine language changes.
 
 | Browser experiment | Source in this repository |
 | --- | --- |

@@ -4,7 +4,17 @@ import {recipes} from './volume.mjs';
 // Rows are English, Russian and Hebrew. The simulation and action IDs stay language-neutral.
 export const languages=['en','ru','he'];
 export const strings={
-  nativeTools:['WebMCP · 2 tools registered','WebMCP · зарегистрировано 2 инструмента','WebMCP · נרשמו שני כלים'],
+  path:['Agent interface','Интерфейс агента','ממשק הסוכן'],
+  directPath:['Direct','Напрямую','ישירות'],
+  viaDirect:['The agent reads the available actions directly from the simulator.','Агент читает доступные действия прямо из симулятора.','הסוכן קורא את הפעולות הזמינות ישירות מהסימולטור.'],
+  viaBrowser:['The browser runs list_actions and execute. Watch the calls in Activity.','Браузер вызывает list_actions и execute. Вызовы видны в «Ходе работы».','הדפדפן מפעיל את list_actions ואת execute. אפשר לעקוב ביומן הפעילות.'],
+  noBrowser:['Direct only. This browser does not expose WebMCP calls.','Доступно прямое управление. Браузер не поддерживает вызовы WebMCP.','שליטה ישירה בלבד. קריאות WebMCP אינן זמינות בדפדפן הזה.'],
+  callLog:['Calls','Вызовы','קריאות'],
+  readResult:['WebMCP returned {0} actions.','WebMCP вернул список действий ({0}).','מספר הפעולות שהחזיר WebMCP הוא {0}.'],
+  routeFailed:['WebMCP call failed. The order stopped. Check the current state.','Ошибка вызова WebMCP. Заказ остановлен. Проверьте состояние машины.','קריאת WebMCP נכשלה. ההזמנה נעצרה. בדקו את מצב המכונה.'],
+  nativeTools:['Native WebMCP · 2 tools registered','Нативный WebMCP · зарегистрировано 2 инструмента','WebMCP מובנה · נרשמו שני כלים'],
+  polyfillTools:['WebMCP Polyfill · 2 tools inside Crema only','WebMCP Polyfill · 2 инструмента только внутри Crema','WebMCP Polyfill · שני כלים בתוך Crema בלבד'],
+  viaPolyfill:['Crema runs the same two tools locally. Browser agents cannot discover them through this polyfill.','Оба инструмента работают внутри Crema. Через этот полифил внешний агент их не увидит.','שני הכלים פועלים בתוך Crema. סוכן חיצוני לא יכול לגלות אותם דרך הפוליפיל.'],
   localOnly:['Local controls · WebMCP unavailable','Локальное управление · WebMCP недоступен','שליטה מקומית · WebMCP לא זמין'],
   toolError:['Local controls · WebMCP registration failed','Локальное управление · ошибка регистрации WebMCP','שליטה מקומית · רישום WebMCP נכשל'],
   toolHint:['Try one action for the current order. Watch the list change.','Выберите действие для текущего заказа и проследите, как изменится список.','בחרו פעולה להזמנה הנוכחית וראו כיצד הרשימה משתנה.'],

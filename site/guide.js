@@ -12,8 +12,8 @@
     selected.open = previous?.open || false;
     for (const item of variants) item.hidden = item !== selected;
   }
-  let lang = new URLSearchParams(location.search).get('lang');
-  try { lang ||= localStorage.getItem('labs-language') } catch {}
+  // A saved gallery preference must not override the language of an English-only demo.
+  const lang = new URLSearchParams(location.search).get('lang');
   show(lang || root.lang);
   new MutationObserver(()=>show(root.lang)).observe(root,{attributes:true,attributeFilter:['lang']});
 })();

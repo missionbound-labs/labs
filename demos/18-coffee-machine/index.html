@@ -55,6 +55,14 @@
 <button id="codex" dir="ltr" aria-pressed="false" aria-controls="setup">Codex · LLM</button>
 </div>
 <p id="cost"></p>
+<div class="route">
+  <span id="routeLabel" data-t="path"></span>
+  <div role="group" aria-labelledby="routeLabel">
+    <button id="directPath" data-t="directPath" aria-pressed="true"></button>
+    <button id="webPath" aria-pressed="false" disabled>WebMCP</button>
+  </div>
+</div>
+<p id="pathHint"></p>
 <details id="prediction" hidden>
 <summary id="predictionTitle"></summary>
 <div id="scores"></div>
@@ -67,7 +75,12 @@
 <button id="forget" hidden data-t="forget"></button>
 </section>
 <section class="trace"><div class="between"><h2 data-t="trace">Activity</h2><span id="count"></span></div>
-<div id="message" aria-live="polite"></div><ol id="log"></ol></section>
+<div id="message" aria-live="polite"></div>
+<details id="calls" hidden>
+  <summary><bdi id="lastCall" dir="ltr"></bdi><span data-t="callLog"></span></summary>
+  <div id="callRows" dir="ltr"></div>
+</details>
+<ol id="log"></ol></section>
 </aside>
 </main>
 <dialog id="setup" aria-labelledby="setupTitle">
@@ -89,6 +102,8 @@
 <dialog id="inspect"><div class="between"><h2 data-t="inspect">What the agent sees</h2><button id="close">×</button></div>
 <div id="toolStatus" role="status"></div>
 <p data-t="explanation"></p>
+<button id="readTools" hidden dir="ltr">▶ list_actions({})</button>
+<div id="readAnswer" role="status"></div>
 <div id="toolHint"></div>
 <div id="toolActions" dir="ltr"></div>
 <details id="spec"><summary><span data-t="volumeSpec"></span> · <bdi>volume.json</bdi></summary><pre dir="ltr" id="volumeJson"></pre></details>

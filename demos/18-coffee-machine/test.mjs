@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {initial, available, execute, update, page, policy, complete, sizes, doses} from './machine.mjs';
 import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
 import {actionIds,actionIdsFor} from './machine.mjs';
-import {cremaTools,registerCrema} from './webmcp.mjs';
+import {cremaTools,registerCrema,pagePolyfill} from './webmcp.mjs';
 import {base,example,fit,run,heldOut,wins,liveCourse,modes,inspectEleven} from './transfer-core.mjs';
 
 test('WebMCP checks the live order, ownership and phase on every move',async()=>{
@@ -42,6 +42,56 @@ test('WebMCP checks the live order, ownership and phase on every move',async()=>
   assert.equal((await list.execute()).orderReady,true);
   assert.equal(state.tanks.oat,120);
   assert.equal(state.water,110);
+});
+
+test('Page drivers use real tool results and reject concurrent or late actions',async()=>{
+  const state=initial(),goal={ml:40,milk:'none',strength:2},origin='https://example.test';
+  let busy=true;
+  const trace=[];
+  const tools=cremaTools({state,goal,busy:()=>busy,apply:id=>execute(state,id,0),
+    report:(name,result)=>trace.push([name,result.action])});
+  const context={
+    async getTools(){return [tools.list,tools.act].map(tool=>({...tool,origin}))},
+    async executeTool(tool,input){return JSON.stringify(await tool.execute(input))}
+  };
+  assert.deepEqual((await tools.list.execute()).actions,[]);
+  const read=await tools.invoke(context,origin,undefined,true);
+  assert.deepEqual(read.actions,orderPage(state,goal).actions);
+  assert.equal((await tools.act.execute({action:'power_on'})).error,'agent_busy');
+  const result=await tools.invoke(context,origin,'power_on',true);
+  assert.equal(result.state.phase,'heating');
+  assert.deepEqual(trace.at(-1),['execute','power_on']);
+  await assert.rejects(tools.invoke(context,'https://other.test','power_off',true));
+  await assert.rejects(tools.invoke({...context,async executeTool(tool,input){
+    assert.equal((await tool.execute({...input,action:'fill_water'})).error,'agent_busy');
+    tools.cancel();
+    busy=false;
+    return tool.execute(input);
+  }},origin,'power_off',true));
+  assert.equal(state.water,150);
+  assert.equal(state.on,true);
+  assert.ok((await tools.invoke(context,origin,'power_off')).ok);
+});
+
+test('The scoped polyfill serves the same order without a browser API',async()=>{
+  const state=initial(),goal={ml:80,milk:'oat',strength:3},origin='https://example.test';
+  const context=pagePolyfill(origin);
+  const tools=cremaTools({state,goal,busy:()=>true,apply:id=>execute(state,id,0)});
+  assert.equal(await registerCrema(context,tools),'polyfillTools');
+  const entries=await context.getTools();
+  assert.deepEqual(entries.map(t=>t.name),['list_actions','execute']);
+  await assert.rejects(context.executeTool({...entries[0]}));
+  for(let i=0;i<10;i++){
+    const screen=await tools.invoke(context,origin,undefined,true);
+    assert.deepEqual(screen.actions,orderPage(state,goal).actions);
+    if(screen.orderReady)break;
+    const id=policy(screen,goal);
+    assert.ok(id);
+    await tools.invoke(context,origin,id,true);
+    while(state.duration)update(state,state.since+state.duration);
+  }
+  assert.ok(complete(state,goal));
+  assert.equal(state.tanks.oat,120);
 });
 
 test('WebMCP registers both tools or rolls back to local controls',async()=>{
