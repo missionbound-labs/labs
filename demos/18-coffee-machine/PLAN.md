@@ -18,15 +18,13 @@ and understand who decided that a particular action was available.
 - [x] The full local lab (`npm run lab:18`, port 8018) also offers **Codex · LLM** via the
   operator's signed-in CLI. All drivers get the order and the same order-specific observation.
   The UI allows up to six model requests per handoff. Heating and pouring consume none.
-- [x] **Under the hood** displays the observation as JSON and the last attempted action.
-  The two function names in that display illustrate a contract. Demo 18 currently makes
-  local function calls and registers no MCP or WebMCP tools.
+- [x] **Under the hood** shows the WebMCP observation, interactive actions, registration
+  status and last machine command. See [Try WebMCP](README.md#try-webmcp).
 
 Implementation in this repository — [machine rules](machine.mjs), [handoff and inspection](app.mjs),
 [local model endpoint](server.mjs) and [public build](../../scripts/build-site.mjs).
-The static build keeps the algorithm and neural network. It removes the live driver and its button.
-After explicit setup the public page can show a link to a local tab. That tab receives the recipe
-and requires confirmation before using the local CLI.
+The static build keeps the algorithm and neural network. The separate Codex option requires
+a connected local helper and explicit confirmation. WebMCP does not expose that option.
 
 ## First experiment • A human in the agent's seat
 
@@ -153,13 +151,13 @@ choice of the next move to the actor.
 
 ### Two stable tools and WebMCP
 
-- [ ] Keep `list_actions()` and `execute({ action })` stable. Return the current observation
+- [x] Keep `list_actions()` and `execute({ action })` stable. Return the current observation
   and next choices after a move. During heating or pouring, show when to refresh without
   spending repeated model calls. One action may combine several internal operations.
 - [ ] Compare that pair with a fixed tool per machine command and, separately, with dynamic
   registration. Measure tool discovery, calls, elapsed time and any **reported** cached tokens.
   Whether changing tools affects prompt caching depends on the client and provider.
-- [ ] Let a human exercise the same registered tools through a small GUI. For native WebMCP,
+- [x] Let a human exercise the same registered tools through a small GUI. For native WebMCP,
   check `document.modelContext`, registration, discovery and execution on the running browser.
   Report **Native WebMCP**, **Polyfill** or **Local calls** accurately. Keep a working local path
   when native support is absent. A polyfill alone cannot guarantee that an external agent sees tools.

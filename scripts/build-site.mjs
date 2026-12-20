@@ -30,7 +30,7 @@ for(const file of ['index.html','gallery.css','gallery.js','guide.css','guide.js
   await cp(join(root,'site',file),join(dist,file),{recursive:true});
 }
 await write('index.html', html);
-for (const name of ['app','machine','scene','sound','i18n','volume','neural','connect',
+for (const name of ['app','machine','scene','sound','i18n','volume','neural','connect','webmcp',
   'transfer-ui','transfer-core','training','cafe','cafe-art','cafe-ui']) {
   const code = (await read(name+'.mjs')).replaceAll(".mjs'", ".js'");
   if (code.includes('/choose') || code.includes('node:')) throw Error('Unexpected server dependency');

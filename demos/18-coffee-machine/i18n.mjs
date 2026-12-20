@@ -4,6 +4,12 @@ import {recipes} from './volume.mjs';
 // Rows are English, Russian and Hebrew. The simulation and action IDs stay language-neutral.
 export const languages=['en','ru','he'];
 export const strings={
+  nativeTools:['WebMCP · 2 tools registered','WebMCP · зарегистрировано 2 инструмента','WebMCP · נרשמו שני כלים'],
+  localOnly:['Local controls · WebMCP unavailable','Локальное управление · WebMCP недоступен','שליטה מקומית · WebMCP לא זמין'],
+  toolError:['Local controls · WebMCP registration failed','Локальное управление · ошибка регистрации WebMCP','שליטה מקומית · רישום WebMCP נכשל'],
+  toolHint:['Try one action for the current order. Watch the list change.','Выберите действие для текущего заказа и проследите, как изменится список.','בחרו פעולה להזמנה הנוכחית וראו כיצד הרשימה משתנה.'],
+  toolBusy:['An agent has control. Take over to try an action.','Машиной управляет агент. Верните управление, чтобы попробовать действие.','המכונה בשליטת הסוכן. קחו שליטה כדי לנסות פעולה.'],
+  toolFailed:['Check the current state before trying again.','Проверьте текущее состояние перед повторной попыткой.','בדקו את המצב הנוכחי לפני ניסיון נוסף.'],
   title:['Crema · 3D coffee machine','Crema · Кофемашина','Crema · מכונת קפה'],
   language:['Language','Язык','שפה'],
   sound:['Sound','Звук','צליל'],

@@ -116,6 +116,13 @@ html[dir="rtl"] main{flex-direction:row-reverse}
 [dir="rtl"] .brand span{border:0;border-right:1px solid #ccd1c7;padding:0 18px 0 0;margin:0 10px 0 0}
 .setting div,.brand,#stage canvas,#inspect h3,li em{direction:ltr}
 #inspect pre{text-align:left}
+#toolStatus{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600}
+#toolStatus.native{color:var(--pine);background:#d9f2e6}
+#toolActions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+#toolActions button{padding:7px 9px;font:600 12px/1.4 Consolas,monospace}
+#toolActions button:enabled:hover{color:white;background:var(--pine)}
+#inspect pre{overflow-wrap:anywhere}
+#inspect .between{position:sticky;top:-21px;background:var(--paper);padding:6px 0}
 [dir="rtl"] #inspect h3{text-align:right}
 @media(max-width:545px){
   .tools #data span{display:none}.tools #data i{display:inline-flex}

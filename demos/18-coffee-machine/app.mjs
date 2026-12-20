@@ -6,6 +6,7 @@ import {discover,localLink,readRecipe,setupPrompt,siteOrigin,websiteDriver} from
 import {createScene} from './scene.mjs';
 import {milkTypes,milkDose,milkCapacity,volume,orderPage} from './machine.mjs';
 import {createSound} from './sound.mjs';
+import {cremaTools,registerCrema} from './webmcp.mjs';
 import {recipes,order} from './volume.mjs';
 import volumeSpec from './volume.json' with {type:'json'};
 import {rank} from './neural.mjs';
@@ -94,9 +95,25 @@ function render(parts){
 }
 let note='start',hint='hint';
 const events=[];
+const tools=cremaTools({state,goal,busy:()=>agent,apply:id=>{
+  perform(id,'WebMCP');
+  message(['WebMCP',id]);
+}});
+let toolStatus='checking';
 function observe(){
   const screen=orderPage(state,goal);
-  $('observation').textContent=JSON.stringify({goal,...screen},null,2);
+  const view=tools.observe();
+  $('observation').textContent=JSON.stringify(view,null,2);
+  $('toolStatus').textContent=t(toolStatus);
+  $('toolStatus').classList.toggle('native',toolStatus==='nativeTools');
+  $('toolActions').replaceChildren();
+  for(const id of view.actions){
+    const button=document.createElement('button');
+    button.type='button';button.textContent=id;button.title=t(id);
+    button.onclick=()=>void tryTool(id);
+    $('toolActions').append(button);
+  }
+  $('toolHint').textContent=t(view.agentBusy?'toolBusy':view.actions.length?'toolHint':'waitingCup');
   $('last').textContent=last||t('empty');
   $('prediction').hidden=driver!=='neural';
   if(driver!=='neural')return;
@@ -320,7 +337,7 @@ $('reset').onclick=()=>{
 $('data').onclick=()=>{observe();$('inspect').showModal()};
 $('close').onclick=()=>$('inspect').close();
 $('home').onclick=()=>{scene?.home();flash('viewRestored')};
-// The site can discover readiness only. The local tab owns the CLI and confirmation.
+// Only the separate, user-confirmed Codex flow can start a local model order.
 const publicSite=!choose&&location.origin===siteOrigin;
 const rememberKey='crema-check-local';
 let ready=false,remembered=false,copyState='',linkState='',checking=false,retry=0,generation=0;
@@ -423,6 +440,31 @@ $('language').onchange=()=>{
 };
 $('reset').click();
 setupCompanion();
+const context=/** @type {any} */(document).modelContext;
+const registration=registerCrema(context,tools).then(status=>{
+  toolStatus=status;
+  observe();
+});
+context?.waitForToolsUntil?.(registration);
+
+// Teach the same steps without requiring an extension or a model.
+async function tryTool(id){
+  if(toolStatus==='nativeTools'&&context.getTools&&context.executeTool){
+    try{
+      const registered=await context.getTools();
+      const entry=registered.find(tool=>tool.name===tools.act.name&&tool.origin===location.origin);
+      if(!entry)throw Error('tool not found');
+      const output=await context.executeTool(entry,{action:id});
+      const result=typeof output==='string'?JSON.parse(output):output;
+      if(!result.ok)throw Error('action unavailable');
+    }catch{
+      // Never replay a failed browser invocation through the local fallback.
+      observe();$('toolHint').textContent=t('toolFailed');
+    }
+  }else{
+    if(!agent&&tools.observe().actions.includes(id))manual(id);
+  }
+}
 function tick(now){
   if(update(state,now)){
     const ready=state.cup==='full';

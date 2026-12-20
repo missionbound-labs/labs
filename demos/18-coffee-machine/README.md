@@ -203,6 +203,29 @@ flowchart LR
     State --> View[3D scene and controls]
 ```
 
+## Try WebMCP
+
+Set an **Agent order** on the page, then open **Under the hood**. The status reports whether
+the browser registered both tools. Try the action buttons there or open the WebMCP panel
+in Chrome DevTools. For browser setup see the [Chrome WebMCP guide](https://developer.chrome.com/docs/ai/webmcp)
+and [API updates](https://developer.chrome.com/docs/ai/webmcp/updates) (both found via web search).
+Use HTTPS or loopback. If Chrome requires its testing flag, enable
+`chrome://flags/#enable-webmcp-testing` and relaunch. Browsers without WebMCP keep local controls.
+
+1. Run `list_actions` with `{}`. It returns the current goal, machine state and action IDs.
+2. Run `execute` with `{"action":"power_on"}`. The new observation includes the remaining
+   heating time in `refreshAfterMs`. Wait, then read again.
+3. For the default Doppio, send `size_80` and `strength_3` one at a time using the same
+   argument shape. Pick `brew` when it appears. Watch the 3D machine and activity log.
+4. Try repeating `brew` during pouring. It returns `ok:false` and the current observation.
+   Check again after the indicated delay, including the frothing phase for a milk order.
+   Stop at `orderReady:true`. The customer can collect the cup.
+
+Both tool names stay fixed. [The adapter](webmcp.mjs) checks each move against the live order,
+including changes made by a human. While a built-in agent owns the machine, `agentBusy` is true
+and the external action list is empty. These tools operate only on this tab's simulation.
+They cannot change the order, start Codex, edit the scene or reset the machine.
+
 ## Optional live model
 
 **Codex · LLM** is always visible. Select it to connect or to choose a ready driver.
@@ -243,7 +266,7 @@ The same action can be available, disappear and return. During a pour the action
 A driver can propose one exposed action at a time. The machine checks again at execution.
 The driver never needs mesh editing, arbitrary JavaScript or access to the renderer.
 The observation and command interface is implemented locally in [machine.mjs](machine.mjs).
-There is no MCP transport in this example.
+WebMCP exposes the actions through the browser document. There is no standalone MCP server.
 
 The browser owns simulation state. A visitor who controls that browser can change it.
 The loopback server is for one trusted local operator. It can use that operator's subscription.

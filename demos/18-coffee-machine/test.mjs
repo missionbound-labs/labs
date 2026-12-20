@@ -5,7 +5,61 @@ import assert from 'node:assert/strict';
 import {initial, available, execute, update, page, policy, complete, sizes, doses} from './machine.mjs';
 import {orderPage,volume,milkDose,milkCapacity} from './machine.mjs';
 import {actionIds,actionIdsFor} from './machine.mjs';
+import {cremaTools,registerCrema} from './webmcp.mjs';
 import {base,example,fit,run,heldOut,wins,liveCourse,modes,inspectEleven} from './transfer-core.mjs';
+
+test('WebMCP checks the live order, ownership and phase on every move',async()=>{
+  const state=initial(),goal={ml:40,milk:'none',strength:2};
+  let now=100,busy=false;
+  const {list,act}=cremaTools({state,goal,now:()=>now,busy:()=>busy,apply:id=>execute(state,id,now)});
+  const move=action=>act.execute({action});
+  for(const input of [null,[],{},'brew',{action:1},{action:'power_on',goal},{action:'codex'},{action:'brew'}]){
+    assert.equal((await act.execute(input)).ok,false);
+    assert.deepEqual(state,initial());
+  }
+  const first=await list.execute();
+  first.state.tanks.oat=0;first.goal.ml=120;
+  assert.equal(state.tanks.oat,180);assert.equal(goal.ml,40);
+  busy=true;
+  assert.deepEqual((await list.execute()).actions,[]);
+  assert.equal((await move('power_on')).error,'agent_busy');
+  assert.equal(state.on,false);
+  busy=false;
+  assert.equal((await move('power_on')).refreshAfterMs,3200);
+  assert.equal((await move('power_on')).ok,false);
+  now+=3200;update(state,now);
+  assert.ok((await list.execute()).actions.includes('brew'));
+  goal.milk='oat';
+  assert.equal((await move('brew')).ok,false);
+  assert.equal((await move('milk_soy')).ok,false);
+  assert.ok((await move('milk_oat')).actions.includes('brew'));
+  const brewing=await move('brew');
+  assert.deepEqual(brewing.actions,[]);
+  assert.equal((await move('brew')).ok,false);
+  now+=brewing.refreshAfterMs;update(state,now);
+  assert.equal((await list.execute()).refreshAfterMs,2800);
+  now+=2800;update(state,now);
+  assert.equal((await list.execute()).orderReady,true);
+  assert.equal(state.tanks.oat,120);
+  assert.equal(state.water,110);
+});
+
+test('WebMCP registers both tools or rolls back to local controls',async()=>{
+  const tools=cremaTools({state:initial(),goal:{ml:40,strength:2},busy:()=>false,apply:()=>{}});
+  assert.equal(await registerCrema(undefined,tools),'localOnly');
+  const registered=new Set();
+  const context={async registerTool(tool,{signal}){
+    registered.add(tool.name);
+    signal.addEventListener('abort',()=>registered.delete(tool.name));
+  }};
+  assert.equal(await registerCrema({async registerTool(tool,opts){
+    if(tool===tools.act)throw Error('unsupported');
+    await context.registerTool(tool,opts);
+  }},tools),'toolError');
+  assert.equal(registered.size,0);
+  assert.equal(await registerCrema(context,tools),'nativeTools');
+  assert.deepEqual([...registered],['list_actions','execute']);
+});
 
 test('Lesson 11 exposes the power loop and two separate, reproducible interventions',()=>{
   const {lessons,passes}=inspectEleven(),counter=inspectEleven(80);
