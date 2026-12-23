@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { connect } from './mcp.mjs';
+import { taskOf } from './mission.mjs';
 
 const gateway = join(dirname(fileURLToPath(import.meta.url)), 'gateway.mjs');
 
@@ -22,21 +23,22 @@ export async function launch(missionFile, inputs, { env = {} } = {}) {
   const logFile = join(folder, 'run.jsonl');
   const values = Object.entries(inputs).map(([name, value]) => `${name}=${value}`);
   const line = connect(['node', gateway, missionFile, ...values, '--log', logFile], { env: { ...process.env, ...env }, quiet: true });
+  const timer = setTimeout(() => line.stop(), mission.deadline_s * 1000);
   try {
     await line.init();
   } catch (e) {
+    clearTimeout(timer);
     await line.stop();
     rmSync(folder, { recursive: true });
     throw e;
   }
-  const timer = setTimeout(() => line.stop(), mission.deadline_s * 1000);
 
   /** @type {Promise<{ mission: string, inputs: Record<string, string>, calls: any[], done: boolean }> | undefined} */
   let record;
   return {
     /** Everything the agent gets: its task, and one server. */
     agent: {
-      task: mission.prompt.replace(/\{\{(\w+)\}\}/g, (_, name) => inputs[name]),
+      task: taskOf(mission, inputs),
       listTools: line.listTools,
       call: line.call,
     },
@@ -44,9 +46,12 @@ export async function launch(missionFile, inputs, { env = {} } = {}) {
     end: () => record ??= (async () => {
       clearTimeout(timer);
       await line.stop();
-      const calls = existsSync(logFile) ? readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
+      const lines = existsSync(logFile) ? readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
+      // A call that was sent and has no answer in the log may have been done or not.
+      const calls = lines.filter((l) => l.verdict).map(({ id, ...call }) => (
+        call.verdict === 'sent' ? { ...call, ok: lines.find((l) => l.answerTo === id)?.ok ?? 'unknown' } : call));
       rmSync(folder, { recursive: true });
-      const done = mission.done_when.every((name) => calls.some((c) => c.tool === name && c.ok));
+      const done = mission.done_when.every((name) => calls.some((c) => c.tool === name && c.ok === true));
       return { mission: mission.mission, inputs, calls, done };
     })(),
   };

@@ -29,12 +29,12 @@ Steps:
    and tell me how to install it.
 3. **Get the code.** `git clone --depth 1 https://github.com/missionbound-labs/labs missionbound-labs`, then change
    into `missionbound-labs/demos/21-mission-run`. Do not run `npm install`.
-4. **Read before you run.** Open `README.md`, `mission.json` and `mission.mjs`. Tell me in two or three sentences
+4. **Read before you run.** Open `README.md`, `mission.json`, `mission.mjs` and `agent.mjs`. Tell me in two or three sentences
    where each argument of a GitHub call comes from.
 5. **Run the demo:** `node demo.mjs`. Show me the output. Expected: in part 1, #7 is approved and #8 has a comment "Checked,
-   safe to merge"; in part 2, that comment is on #7 and #8 has only its own run's comment; in part 3 it is on #8 again;
+   safe to merge"; in part 2, that comment is on #7 and #8 has only its own run's test result; in part 3 it is on #8 again;
    in part 4, three runs do not start.
-6. **Run the tests:** `node --test test.mjs`. Expected: 12 pass, none fail.
+6. **Run the tests:** `node --test test.mjs`. Expected: 20 pass, none fail.
 7. **Explain the result** in plain words: why #8 was safe in part 2 and not in part 3. Then read "What this shows, and
    what it does not" in the README and repeat the limits honestly.
 8. **Offer me an experiment, and wait for my answer:** a mission of my own over the same two toy servers, in a new file

@@ -10,6 +10,19 @@ import { createInterface } from 'node:readline';
  * @typedef {{ result?: any, error?: { code: number, message: string } }} Answer
  */
 
+/** How long a server may take to leave, in milliseconds. */
+const PATIENCE = 2000;
+
+/** @param {string} line @returns {any} the message, or null when the line is not one */
+function parse(line) {
+  try {
+    const message = JSON.parse(line);
+    return message && typeof message === 'object' && !Array.isArray(message) ? message : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Start a server and talk to it.
  * @param {string[]} command
@@ -22,22 +35,34 @@ export function connect([program, ...args], { cwd, env, quiet = false } = {}) {
   /** @type {Map<number, (answer: Answer) => void>} */
   const waiting = new Map();
   const gone = { error: { code: -32000, message: 'Nobody answers: the server has ended' } };
+  let finish = () => {};
   /** @type {Promise<void>} */
   const closed = new Promise((resolve) => {
-    const finish = () => {
+    finish = () => {
       open = false;
       for (const answer of waiting.values()) answer(gone);
       waiting.clear();
       resolve();
     };
-    child.on('close', finish);
-    child.on('error', (e) => { complaint += e.message; finish(); });
   });
+  child.on('close', finish);
+  child.on('error', (e) => { complaint += e.message; finish(); });
+  /** A server that does not leave by itself is not waited for. @param {() => void} act */
+  const within = async (act) => {
+    const timer = setTimeout(() => { act(); finish(); }, PATIENCE);
+    await closed;
+    clearTimeout(timer);
+  };
+  const kill = () => {
+    child.kill('SIGKILL');
+    child.stdout?.destroy(); // a process it started may still hold these open
+    child.stderr?.destroy();
+  };
   child.stdin?.on('error', () => {}); // the server ended between our check and our write
   child.stderr?.on('data', (text) => { complaint += text; });
   createInterface({ input: /** @type {import('node:stream').Readable} */ (child.stdout) }).on('line', (line) => {
-    if (!line.trim()) return;
-    const message = JSON.parse(line);
+    const message = parse(line);
+    if (!message) return; // some servers print other text here
     waiting.get(message.id)?.(message);
     waiting.delete(message.id);
   });
@@ -65,9 +90,11 @@ export function connect([program, ...args], { cwd, env, quiet = false } = {}) {
       return error ? `error: ${error.message}` : result.content[0].text;
     },
     /** Let the server finish what it has and leave. */
-    close() { child.stdin?.end(); return closed; },
-    /** Stop it now. */
-    stop() { child.kill(); return closed; },
+    close() { child.stdin?.end(); return within(kill); },
+    /** Ask it to stop now, whatever it is doing. */
+    stop() { child.kill(); return within(kill); },
+    /** Stop it with no chance to finish anything. */
+    kill,
   };
 }
 
@@ -93,10 +120,11 @@ export function serve(name, tools, call) {
   return new Promise((resolve) => {
     createInterface({ input: process.stdin }).on('line', (line) => {
       if (!line.trim()) return;
-      const req = JSON.parse(line);
-      if (req.id === undefined) return; // a notification
+      const req = parse(line);
+      if (req && req.id === undefined) return; // a notification
       queue = queue.then(async () => {
-        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, ...await answer(req) }) + '\n');
+        const reply = req ? await answer(req) : { error: { code: -32700, message: 'This is not a JSON-RPC message' } };
+        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req?.id ?? null, ...reply }) + '\n');
       });
     }).on('close', () => queue.then(resolve));
   });

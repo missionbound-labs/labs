@@ -31,6 +31,26 @@ function onlyKnown(where, value, known) {
 }
 
 /**
+ * A value for an argument, in the type the server wants. Throws when it cannot be one.
+ * @param {any} schema the argument, as the server describes it @param {any} value
+ */
+function typed(schema, value) {
+  const { type } = schema;
+  const wantsNumber = type === 'number' || type === 'integer';
+  const v = wantsNumber && typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : value;
+  const fits = type === 'integer' ? Number.isInteger(v) : ['string', 'number', 'boolean'].includes(type) && typeof v === type;
+  if (!fits) throw new Error(`${JSON.stringify(value)} cannot be a value of type ${type}`);
+  if (schema.enum && !schema.enum.includes(v)) throw new Error(`${JSON.stringify(value)} is not one of: ${schema.enum.join(', ')}`);
+  return v;
+}
+
+/** The task of one run: the prompt with its values. @param {Mission} mission @param {Record<string, string>} inputs */
+export const taskOf = (mission, inputs) => mission.prompt.replace(/\{\{(.*?)\}\}/g, (_, name) => {
+  if (!Object.hasOwn(inputs, name)) throw new Error(`prompt: the mission has no input "${name}"`);
+  return inputs[name];
+});
+
+/**
  * The values of one run, checked. @param {Mission} mission @param {Record<string, string>} given
  * @returns {Record<string, string>}
  */
@@ -50,7 +70,9 @@ export function checkInputs(mission, given) {
  */
 export function openRun(mission, given, upstream) {
   onlyKnown('mission', mission, FIELDS.mission);
+  if (!(mission.deadline_s > 0)) throw new Error('deadline_s: a number of seconds is needed');
   const inputs = checkInputs(mission, given);
+  taskOf(mission, inputs);
   /** @type {Map<string, { shown: Tool, lower: (args: any) => Decision }>} */
   const tools = new Map();
   for (const tool of mission.tools) {
@@ -76,7 +98,8 @@ function narrow(tool, inputs, upstream) {
   const { properties = {}, required = [] } = target.inputSchema;
   const { fixed = {}, from_run = {}, ask_agent = {} } = tool;
 
-  // Each upstream argument has exactly one source, and none is left for the agent to discover.
+  // No argument has two sources, and no required one is without any. An optional argument without a
+  // source is never sent.
   const sources = [fixed, from_run, ask_agent].flatMap((s) => Object.keys(s));
   for (const arg of sources) {
     if (!Object.hasOwn(properties, arg)) throw new Error(`${tool.name}: ${tool.from} has no argument "${arg}"`);
@@ -84,19 +107,26 @@ function narrow(tool, inputs, upstream) {
   }
   for (const arg of required) if (!sources.includes(arg)) throw new Error(`${tool.name}: nobody gives "${arg}"`);
 
-  /** @param {string} arg @param {string} value */
-  const typed = (arg, value) => (properties[arg].type === 'number' ? Number(value) : value);
+  /** The same check, before the start, with the place of the mistake. @param {string} arg @param {any} value */
+  const pin = (arg, value) => {
+    try { return typed(properties[arg], value); } catch (e) { throw new Error(`${tool.name}.${arg}: ${/** @type {Error} */ (e).message}`); }
+  };
   /** @type {Record<string, any>} */
-  const pinned = { ...fixed };
+  const pinned = Object.fromEntries(Object.entries(fixed).map(([arg, value]) => [arg, pin(arg, value)]));
   for (const [arg, input] of Object.entries(from_run)) {
     if (!Object.hasOwn(inputs, input)) throw new Error(`${tool.name}: the mission has no input "${input}"`);
-    pinned[arg] = typed(arg, inputs[input]);
+    pinned[arg] = pin(arg, inputs[input]);
   }
 
   const questions = Object.entries(ask_agent);
   const names = questions.map(([, q]) => q.as);
   if (new Set(names).size !== names.length) throw new Error(`${tool.name}: asks the agent twice under one name`);
-  for (const [arg, q] of questions) onlyKnown(`${tool.name}.${arg}`, q, FIELDS.question);
+  for (const [arg, q] of questions) {
+    onlyKnown(`${tool.name}.${arg}`, q, FIELDS.question);
+    if (typeof q.as !== 'string' || !/^\w+$/.test(q.as)) throw new Error(`${tool.name}.${arg}: "as" must name it for the agent`);
+    if (q.one_of !== undefined && !(Array.isArray(q.one_of) && q.one_of.length)) throw new Error(`${tool.name}.${arg}: "one_of" must be a list`);
+    for (const choice of q.one_of ?? []) pin(arg, choice);
+  }
 
   return {
     shown: {
@@ -118,7 +148,11 @@ function narrow(tool, inputs, upstream) {
         const value = Object.hasOwn(args, q.as) ? args[q.as] : undefined;
         if (typeof value !== 'string' || value === '') return { verdict: 'refused', why: `${tool.name} needs a text "${q.as}"` };
         if (q.one_of && !q.one_of.includes(value)) return { verdict: 'refused', why: `"${q.as}" must be one of: ${q.one_of.join(', ')}` };
-        call.arguments[arg] = typed(arg, value);
+        try {
+          call.arguments[arg] = typed(properties[arg], value);
+        } catch (e) {
+          return { verdict: 'refused', why: `"${q.as}": ${/** @type {Error} */ (e).message}` };
+        }
       }
       return { verdict: 'send', call };
     },

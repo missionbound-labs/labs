@@ -21,11 +21,25 @@ async function main() {
   if (!file) throw new Error('usage: node gateway.mjs mission.json name=value... [--log file]');
   /** @type {import('./mission.mjs').Mission} */
   const mission = JSON.parse(readFileSync(file, 'utf8'));
-  const given = Object.fromEntries(values.map((v) => [v.split('=')[0], v.slice(v.indexOf('=') + 1)]));
+  /** @type {Record<string, string>} */
+  const given = {};
+  for (const pair of values) {
+    const [, name, value] = pair.match(/^(\w+)=(.*)$/s) ?? [];
+    if (name === undefined) throw new Error(`"${pair}" is not name=value`);
+    if (Object.hasOwn(given, name)) throw new Error(`two values for "${name}"`);
+    given[name] = value;
+  }
 
   // The servers belong to the gateway: the agent never learns how to reach them.
   const cwd = dirname(resolve(file));
   const servers = Object.fromEntries(Object.entries(mission.servers).map(([name, command]) => [name, connect(command, { cwd })]));
+  // The end of a run stops the servers too. A server that is busy gets no time to finish.
+  const stop = () => {
+    for (const s of Object.values(servers)) s.kill();
+    process.exit(1);
+  };
+  process.on('SIGTERM', stop);
+  process.stdin.on('end', () => setTimeout(stop, 5000).unref()); // the agent has gone and a server hangs
   const close = () => Promise.all(Object.values(servers).map((s) => s.close()));
   /** @type {ReturnType<typeof openRun>} */
   let run;
@@ -42,6 +56,7 @@ async function main() {
     throw e;
   }
 
+  let calls = 0;
   /** @param {object} entry */
   const log = (entry) => { if (logFile) appendFileSync(logFile, JSON.stringify(entry) + '\n'); };
   await serve(mission.mission, run.tools, async (tool, asked) => {
@@ -55,8 +70,11 @@ async function main() {
       return { error: { code: -32602, message: decision.why } };
     }
     const { server, name, arguments: sent } = decision.call;
+    // Written before the call leaves. If the answer never comes, the log still says that it was sent.
+    const id = ++calls;
+    log({ id, tool, asked, verdict: 'sent', to: `${server}/${name}`, sent });
     const answer = await servers[server].request('tools/call', { name, arguments: sent });
-    log({ tool, asked, verdict: 'sent', to: `${server}/${name}`, sent, ok: !answer.error && !answer.result.isError });
+    log({ answerTo: id, ok: !answer.error && !answer.result.isError });
     return answer.error ? { error: answer.error } : { result: answer.result };
   });
   await close();
