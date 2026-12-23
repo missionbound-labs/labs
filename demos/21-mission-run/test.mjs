@@ -319,9 +319,12 @@ for (const [given, crossed] of /** @type {const} */ ([['pinned', false], ['asked
   });
 }
 
-test('the page: an ended run answers nothing, and the other goes on', () => {
+test('the page: an ended run has no tools and answers nothing, and the other goes on', async () => {
   const { runs: [seven, eight], written } = openRoom({ mission: load(), note: true });
+  assert.equal((await seven.listTools()).length, 3);
   seven.end();
+  assert.deepEqual(await seven.listTools(), []);
+  assert.equal((await eight.listTools()).length, 3);
   assert.match(seven.call('comment_pr', { text: 'late' }).answer, /Nobody answers/);
   assert.equal(eight.call('comment_pr', { text: 'fine' }).ok, true);
   assert.deepEqual(written.map((w) => w.by), [8]);

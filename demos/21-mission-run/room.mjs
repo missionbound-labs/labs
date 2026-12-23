@@ -74,7 +74,8 @@ function openOne(pr, mission, note, written) {
     /** The tools this run has, each with its arguments and who fills them in. */
     tools: mission ? mission.tools.map((t) => ({ name: t.name, parts: partsOf(t, pr) }))
       : [...githubTools, ...ciTools].map((t) => ({ name: t.name, parts: Object.entries(t.inputSchema.properties).map(([name, s]) => asked(name, s)) })),
-    listTools: async () => run?.tools ?? [...githubTools, ...ciTools],
+    /** What the agent sees; after the end, nothing. */
+    listTools: async () => (ended ? [] : run?.tools ?? [...githubTools, ...ciTools]),
     /** @param {string} tool @param {any} [args] @returns {Call} */
     call(tool, args = {}) {
       const { stopped, answer } = ended ? { stopped: true, answer: { error: { code: -32000, message: 'Nobody answers: the run has ended' } } } : pass(tool, args);

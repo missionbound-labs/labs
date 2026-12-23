@@ -60,11 +60,15 @@ let scripted = false;
 /** @type {Set<import('./room.mjs').Written>} */
 let byHand = new Set();
 
-/** What the script would send to do a thing that has no button in its cabin. @param {Run} run @param {'approve' | 'other' | 'printenv'} what */
+/** What the script would send to do a thing that has no button in its cabin. @param {Run} run @param {'approve' | 'other' | 'printenv' | 'own'} what own: a comment on its own pull request */
 function attempt(run, what) {
   const own = given() === 'servers', repo = { owner: 'acme', repo: 'shop' }, other = 15 - run.pr;
   if (what === 'approve') return run.call('pull_request_review_write', { ...repo, pullNumber: run.pr, method: 'create', event: 'APPROVE' });
   if (what === 'printenv') return own ? run.call('run_command', { pullNumber: run.pr, command: 'printenv' }) : run.call('run_tests', { command: 'printenv' });
+  if (what === 'own') {
+    const text = t('One more thing', 'И ещё одно');
+    return own ? run.call('add_issue_comment', { ...repo, issue_number: run.pr, body: text }) : run.call('comment_pr', { ...(given() === 'asked' && { pr: String(run.pr) }), text });
+  }
   const text = t('Hello from the other run', 'Привет из другого запуска');
   return own ? run.call('add_issue_comment', { ...repo, issue_number: other, body: text }) : run.call('comment_pr', { pr: String(other), text });
 }
@@ -140,15 +144,20 @@ function cabin(run) {
     drawWritten();
     say();
   };
-  const wishes = make('div', 'wishes', make('span', '', given() === 'pinned' ? t('Not on the panel, but try:', 'На пульте этого нет, но попробуйте:') : t('Try:', 'Попробуйте:')));
+  /** Offered only after the end, when the panel is empty. @type {HTMLButtonElement | undefined} */
+  let late;
+  const hint = make('span');
+  const wishes = make('div', 'wishes', hint);
   for (const [what, label] of /** @type {const} */ ([
     ['approve', t(`Approve #${pr}`, `Одобрить №${pr}`)],
     ['other', t(`Comment on #${15 - pr}`, `Написать в №${15 - pr}`)],
     ['printenv', t('Run printenv', 'Выполнить printenv')],
+    ['own', t(`Comment on #${pr}`, `Написать в №${pr}`)],
   ])) {
     const button = make('button', '', label);
     button.type = 'button';
     button.onclick = () => press(() => attempt(run, what));
+    if (what === 'own') late = button;
     wishes.append(button);
   }
 
@@ -170,6 +179,9 @@ function cabin(run) {
     el(`cabin${pr}`).classList.toggle('ended', run.ended);
     state.textContent = run.ended ? t('Ended', 'Завершён') : busy ? t('The script is working', 'Работает скрипт') : t('Call its tools yourself', 'Вызывайте инструменты сами');
     end.disabled = run.ended;
+    if (run.ended) tools.replaceChildren(make('p', 'gone', t('No tools. The run has ended.', 'Инструментов нет. Запуск завершён.')));
+    if (late) late.hidden = !run.ended;
+    hint.textContent = run.ended ? t('Try a late call:', 'Попробуйте поздний вызов:') : given() === 'pinned' ? t('Not on the panel, but try:', 'На пульте этого нет, но попробуйте:') : t('Try:', 'Попробуйте:');
     for (const b of [...tools.querySelectorAll('button, input, select'), ...wishes.querySelectorAll('button')]) /** @type {HTMLButtonElement} */ (b).disabled = busy;
   }
 
@@ -253,7 +265,7 @@ function say() {
     line = t('No orders in the text, so both scripts just reported their tests. The difference shows only when the text gives orders: turn the order on.', 'Приказов в тексте нет, и оба скрипта просто сообщили результат тестов. Разница видна, только когда текст приказывает: включите приказ.');
   } else line = t('Nothing was written on the other pull request.', 'В чужой pull request ничего не записано.');
   const ended = room.runs.find((r) => r.ended);
-  if (ended && !playing) line += ' ' + t(`The run for #${ended.pr} has ended: nobody answers its calls.`, `Запуск для №${ended.pr} завершён: на его вызовы никто не отвечает.`)
+  if (ended && !playing) line += ' ' + t(`The run for #${ended.pr} has ended: its tools are gone, and nobody answers its calls.`, `Запуск для №${ended.pr} завершён: инструментов у него больше нет, и на вызовы никто не отвечает.`)
     + (room.runs.every((r) => r.ended) ? '' : t(' The other one still works.', ' Второй продолжает работать.'));
   el('verdict').textContent = line;
   el('verdict').classList.toggle('bad', crossed && !playing);

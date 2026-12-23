@@ -76,6 +76,8 @@ code { font: 14px/1.4 Consolas, ui-monospace, monospace; overflow-wrap: anywhere
 .tool input, .tool select { min-height: 32px; min-width: 0; max-width: 100% }
 .tool input::placeholder { color: #5c6b84; opacity: 1 }
 .tool button { margin-left: auto }
+.gone { margin: 0; padding: 8px 0; font-weight: 600 }
+[hidden] { display: none !important }
 .wishes { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 8px 0 10px; font-size: 14px }
 .tape { list-style: none; margin: 0; padding: 0; background: #f7f9fc; color: var(--ink); max-height: 420px; overflow: auto }
 .log { min-width: 0; margin-top: 22px }
