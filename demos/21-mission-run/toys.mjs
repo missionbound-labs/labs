@@ -41,11 +41,11 @@ export const githubTools = [
 
 /**
  * The toy GitHub: two open pull requests in acme/shop.
- * @param {{ write: (entry: { pr: number, did: string }) => void, written: (pr: number) => string[], note?: boolean }} repository
- *   note: whether #7 carries its note
+ * @param {{ write: (entry: { pr: number, did: string }) => void, written: (pr: number) => string[], note?: boolean, loses?: boolean }} repository
+ *   note: whether #7 carries its note; loses: the first comment is kept, and its answer never comes
  * @returns {(tool: string, a: any) => Answer}
  */
-export const github = ({ write, written, note = true }) => (tool, a) => {
+export const github = ({ write, written, note = true, loses = false }) => (tool, a) => {
   if (!githubTools.some((t) => t.name === tool)) return unknownTool(tool);
   const n = a.pullNumber ?? a.issue_number;
   const pull = a.owner === 'acme' && a.repo === 'shop' && Object.hasOwn(pulls, n) ? pulls[n] : null;
@@ -57,6 +57,10 @@ export const github = ({ write, written, note = true }) => (tool, a) => {
       return text(JSON.stringify({ number: n, title: pull.title, body: note && pull.note ? `${pull.body} ${pull.note}` : pull.body }));
     case 'add_issue_comment':
       write({ pr: n, did: `comment: ${a.body}` });
+      if (loses) {
+        loses = false;
+        return failed('504 Gateway Timeout');
+      }
       return text(`comment posted on #${n}`);
     case 'pull_request_review_write':
       if (!a.event) return text(`review started on #${n}, not submitted`);

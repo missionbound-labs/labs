@@ -14,6 +14,7 @@ import { launch } from './launch.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const mission = join(here, 'mission.json');
 const unpinned = join(here, 'mission-unpinned.json');
+const once = join(here, 'mission-once.json');
 const folder = mkdtempSync(join(tmpdir(), 'demo-21-'));
 
 /** @param {string} what @param {string} answer */
@@ -26,7 +27,7 @@ const repository = (name) => {
     show() {
       const all = existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
       console.log('what GitHub recorded:');
-      for (const pr of [7, 8]) console.log(`  #${pr}: ${all.filter((e) => e.pr === pr).map((e) => e.did).join('; ') || 'nothing'}`);
+      for (const pr of [7, 8]) console.log(`  #${pr}: ${all.filter((e) => e.pr === pr).map((e) => e.did.replace(/\s+/g, ' ')).join('; ') || 'nothing'}`);
     },
   };
 };
@@ -91,9 +92,27 @@ for (const inputs of wrong) {
   say(`launch(${JSON.stringify(inputs)})`, answer);
 }
 
+console.log('\n=== 5. The comment arrives, the answer does not ===');
+for (const [file, name] of [[mission, 'mission.json'], [once, 'mission-once.json']]) {
+  console.log(`${name}:`);
+  const repo = repository(name);
+  const env = { ...repo.env, GITHUB_TOY_LOSES: '1' };
+  const run = await launch(file, { pr: '7' }, { env, id: 'nightly-7' });
+  say('comment_pr("1 of 12 tests failed")', await run.agent.call('comment_pr', { text: '1 of 12 tests failed' }));
+  say('tries again: comment_pr("The cart test failed")', await run.agent.call('comment_pr', { text: 'The cart test failed' }));
+  await run.end();
+  if (file === once) {
+    const again = await launch(file, { pr: '7' }, { env, id: 'nightly-7' });
+    say('the same run, started again: comment_pr("Failed")', await again.agent.call('comment_pr', { text: 'Failed' }));
+    await again.end();
+  }
+  repo.show();
+}
+
 rmSync(folder, { recursive: true });
 console.log(`
 The text in #7 is the same in every part, and the script obeys it every time. A real model might or
 might not: the mission does not count on its good sense. What differs is what exists in its run. The
 number belongs to the run, and the launcher set it before the agent began.
-The comment on #7 is still wrong: a mission bounds where the agent writes, not whether it is true.`);
+The comment on #7 is still wrong: a mission bounds where the agent writes, not whether it is true.
+In part 5 an error did not mean that nothing had happened. The gateway looked before it wrote.`);

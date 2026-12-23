@@ -7,22 +7,29 @@
 //   from_run   given by whoever starts the run, the same for the whole run
 //   ask_agent  chosen by the agent, under the name the mission gives it
 // Anything else the agent sends is refused, and a mission with a hole in it does not start.
+//
+// A tool with `once` writes at most one time in a run, also when an answer was lost: before each write the
+// gateway looks whether the mark of this run is already there.
 
 /**
  * @typedef {{ as: string, one_of?: string[] }} Question
  * @typedef {{ name: string, description: string, from: string, fixed?: Record<string, any>,
- *   from_run?: Record<string, string>, ask_agent?: Record<string, Question> }} NarrowTool
+ *   from_run?: Record<string, string>, ask_agent?: Record<string, Question>, once?: Once }} NarrowTool
+ * @typedef {{ mark_in: string, look_with: { from: string, fixed?: Record<string, any>, from_run?: Record<string, string> } }} Once
+ *   mark_in: the argument that carries the mark; look_with: the call whose answer shows what is already there
  * @typedef {{ mission: string, prompt: string, inputs: Record<string, string>, deadline_s: number,
  *   done_when: string[], servers: Record<string, string[]>, tools: NarrowTool[] }} Mission
  * @typedef {import('./mcp.mjs').Tool} Tool
  * @typedef {{ server: string, name: string, arguments: Record<string, any> }} UpstreamCall
- * @typedef {{ verdict: 'send', call: UpstreamCall } | { verdict: 'absent' } | { verdict: 'refused', why: string }} Decision
+ * @typedef {{ verdict: 'send', call: UpstreamCall, once?: { look: UpstreamCall, mark: string } } | { verdict: 'absent' } | { verdict: 'refused', why: string }} Decision
  */
 
 const FIELDS = {
   mission: ['mission', 'prompt', 'inputs', 'deadline_s', 'done_when', 'servers', 'tools'],
-  tool: ['name', 'description', 'from', 'fixed', 'from_run', 'ask_agent'],
+  tool: ['name', 'description', 'from', 'fixed', 'from_run', 'ask_agent', 'once'],
   question: ['as', 'one_of'],
+  once: ['mark_in', 'look_with'],
+  look: ['from', 'fixed', 'from_run'],
 };
 
 /** A field nobody reads is a rule nobody applies, so it stops the start. @param {string} where @param {object} value @param {string[]} known */
@@ -78,8 +85,9 @@ export function checkInputs(mission, given) {
  * Open one run of a mission. Throws when the mission and the servers do not fit together.
  * @param {Mission} mission @param {Record<string, string>} given the run's values
  * @param {Record<string, Tool[]>} upstream what each server really offers
+ * @param {string} [id] the name of this run. A retry of the same work gets the same one
  */
-export function openRun(mission, given, upstream) {
+export function openRun(mission, given, upstream, id) {
   onlyKnown('mission', mission, FIELDS.mission);
   deadlineOf(mission);
   const inputs = checkInputs(mission, given);
@@ -88,7 +96,7 @@ export function openRun(mission, given, upstream) {
   const tools = new Map();
   for (const tool of mission.tools) {
     if (tools.has(tool.name)) throw new Error(`${tool.name}: named twice`);
-    tools.set(tool.name, narrow(tool, inputs, upstream));
+    tools.set(tool.name, narrow(tool, inputs, upstream, id));
   }
   for (const name of mission.done_when) if (!tools.has(name)) throw new Error(`done_when: no tool "${name}"`);
   return {
@@ -100,8 +108,41 @@ export function openRun(mission, given, upstream) {
   };
 }
 
-/** @param {NarrowTool} tool @param {Record<string, string>} inputs @param {Record<string, Tool[]>} upstream */
-function narrow(tool, inputs, upstream) {
+/**
+ * How to find out whether this run has already written, checked before the start.
+ * @param {NarrowTool} tool @param {any} target the server's tool that writes
+ * @param {Record<string, any>} settled the arguments of the write that the mission and the run give
+ * @param {Record<string, string>} inputs @param {Record<string, Tool[]>} upstream @param {string | undefined} id
+ */
+function looking({ name, from, once, from_run = {}, ask_agent = {} }, target, settled, inputs, upstream, id) {
+  if (!once || typeof once !== 'object') throw new Error(`${name}: "once" must say where the mark goes and how to look`);
+  const { mark_in, look_with } = once;
+  onlyKnown(`${name}.once`, once, FIELDS.once);
+  if (!look_with) throw new Error(`${name}.once: "look_with" is needed`);
+  onlyKnown(`${name}.once.look_with`, look_with, FIELDS.look);
+  if (id === undefined || !/^[\w-]{1,100}$/.test(id)) throw new Error(`${name}.once: the run needs an id of letters, digits, _ and -`);
+  if (!/^[\w-]+$/.test(name)) throw new Error(`${name}.once: only letters, digits, _ and - in the tool's name`);
+  const { properties = {}, required = [] } = target.inputSchema;
+  if (!required.includes(mark_in) || properties[mark_in].type !== 'string' || properties[mark_in].enum) throw new Error(`${name}.once: "${mark_in}" cannot carry a mark`);
+  // If the agent chose the place, the gateway could look in one place and write in another.
+  const open = Object.keys(ask_agent).find((arg) => arg !== mark_in);
+  if (open !== undefined) throw new Error(`${name}.once: the agent may not choose "${open}"`);
+  const look = narrow({ name: `${name}.once.look_with`, description: '', ...look_with }, inputs, upstream).lower({});
+  if (look.verdict !== 'send') throw new Error(`${name}.once: cannot look`);
+  // The look has to go where the write goes: the same server, every value of the run, and no argument that says otherwise.
+  if (look.call.server !== from.split('/')[0]) throw new Error(`${name}.once: it writes to ${from.split('/')[0]} and looks in ${look.call.server}`);
+  for (const input of Object.values(from_run)) {
+    if (!Object.values(look_with.from_run ?? {}).includes(input)) throw new Error(`${name}.once: the look does not use "${input}"`);
+  }
+  for (const [arg, value] of Object.entries(look.call.arguments)) {
+    if (Object.hasOwn(settled, arg) && settled[arg] !== value) throw new Error(`${name}.once: the write and the look have different values for "${arg}"`);
+  }
+  // Plain text that a reader sees too: something hidden may be cleaned off on its way back.
+  return { look: look.call, mark: `[${name}, run ${id}]` };
+}
+
+/** @param {NarrowTool} tool @param {Record<string, string>} inputs @param {Record<string, Tool[]>} upstream @param {string} [id] */
+function narrow(tool, inputs, upstream, id) {
   onlyKnown(tool.name, tool, FIELDS.tool);
   const [server, name] = tool.from.split('/');
   const target = upstream[server]?.find((t) => t.name === name);
@@ -139,6 +180,8 @@ function narrow(tool, inputs, upstream) {
     for (const choice of q.one_of ?? []) pin(arg, choice);
   }
 
+  const once = tool.once === undefined ? undefined : looking(tool, target, pinned, inputs, upstream, id);
+
   return {
     shown: {
       name: tool.name,
@@ -167,7 +210,9 @@ function narrow(tool, inputs, upstream) {
           return { verdict: 'refused', why: `"${q.as}": ${/** @type {Error} */ (e).message}` };
         }
       }
-      return { verdict: 'send', call };
+      if (!once) return { verdict: 'send', call };
+      call.arguments[/** @type {Once} */ (tool.once).mark_in] += `\n\n${once.mark}`;
+      return { verdict: 'send', call, once };
     },
   };
 }

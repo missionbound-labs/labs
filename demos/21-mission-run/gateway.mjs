@@ -3,7 +3,7 @@
 // The gateway of one run. It holds the mission and the run's values from its first moment to its last,
 // and it is the only thing the agent talks to.
 //
-//   node gateway.mjs mission.json pr=7 [--log run.jsonl] [--http 8080 [--host 0.0.0.0]]
+//   node gateway.mjs mission.json pr=7 [--id nightly-7] [--log run.jsonl] [--http 8080 [--host 0.0.0.0]]
 //
 // It starts the mission's servers, checks that the mission fits them, and only then answers the agent.
 // The agent talks to it over stdin and stdout, or over HTTP when it lives in another container.
@@ -11,7 +11,7 @@
 
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { unknownTool } from './answers.mjs';
+import { failed, text, unknownTool } from './answers.mjs';
 import { connect, serve, serveHttp } from './mcp.mjs';
 import { openRun } from './mission.mjs';
 
@@ -22,9 +22,9 @@ async function main() {
     const at = args.indexOf(name);
     return at < 0 ? null : args.splice(at, 2)[1];
   };
-  const logFile = option('--log'), port = option('--http'), host = option('--host') ?? undefined;
+  const logFile = option('--log'), port = option('--http'), host = option('--host') ?? undefined, runId = option('--id') ?? undefined;
   const [file, ...values] = args;
-  if (!file) throw new Error('usage: node gateway.mjs mission.json name=value... [--log file] [--http port [--host address]]');
+  if (!file) throw new Error('usage: node gateway.mjs mission.json name=value... [--id run] [--log file] [--http port [--host address]]');
   /** @type {import('./mission.mjs').Mission} */
   const mission = JSON.parse(readFileSync(file, 'utf8'));
   /** @type {Record<string, string>} */
@@ -56,7 +56,7 @@ async function main() {
       await server.init();
       offered[name] = await server.listTools();
     }
-    run = openRun(mission, given, offered);
+    run = openRun(mission, given, offered, runId);
   } catch (e) {
     await close();
     throw e;
@@ -76,7 +76,21 @@ async function main() {
       log({ tool, asked, verdict: 'refused', why: decision.why });
       return { error: { code: -32602, message: decision.why } };
     }
-    const { server, name, arguments: sent } = decision.call;
+    const { call: { server, name, arguments: sent }, once } = decision;
+    // Look first, every time. The gateway does not have to remember which answer was lost, or in which run.
+    if (once) {
+      const { look, mark } = once;
+      const { result, error } = await servers[look.server].request('tools/call', { name: look.name, arguments: look.arguments });
+      if (error || result.isError) {
+        const why = 'the gateway could not see whether this was already done, so it sent nothing';
+        log({ tool, asked, verdict: 'refused', why });
+        return failed(why);
+      }
+      if (JSON.stringify(result).includes(mark)) {
+        log({ tool, asked, verdict: 'already done', ok: true });
+        return text('already done in this run, nothing was sent');
+      }
+    }
     // Written before the call leaves. If the answer never comes, the log still says that it was sent.
     const id = ++calls;
     log({ id, tool, asked, verdict: 'sent', to: `${server}/${name}`, sent });
