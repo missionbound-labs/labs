@@ -14,8 +14,14 @@ now, not a standard. The last section says what a demo already shows and what is
 If you know Kubernetes: a mission is the pod's description, a run is the pod.
 
 A world is **closed** when the list of tools is the whole answer to "what can this agent do?". It is **open** when a
-tool in it, such as a shell, can do more than its name says. A mission's world is always closed. A coding assistant
-with a shell works in an open world, and has no mission in this sense.
+tool in it, such as a shell, can do more than its name says. A coding assistant with a shell works in an open world, and has
+no mission in this sense.
+
+A mission is meant to be closed, and its file alone does not make it so. If one of the tools takes any command from the agent, the
+file has the form of a mission and the world is still open. Demo 21 keeps such a file on purpose,
+[`mission-everything.json`](demos/21-mission-run/mission-everything.json), to show the difference.
+
+A run starts with its mission's world. If that world changes on the way, it changes for this run only.
 
 ```mermaid
 flowchart LR
@@ -43,7 +49,7 @@ Not everywhere:
 | When it matters who performs the work | Their rights are intersected with the mission before the start. The agent gets a shorter list, not refusals |
 
 **What should happen to the tools once a run is tainted?**
-Its world should get narrower, and never wider again. Removing every tool that writes outside is too much, though: the
+The run's list should get shorter, and never longer again. Removing every tool that writes outside is too much, though: the
 mission "read the ticket and answer it" could never end. So the author decides for each such tool, in advance:
 
 | The tool | Fits when |
@@ -57,11 +63,13 @@ mission "read the ticket and answer it" could never end. So the author decides f
 **Is a narrow tool always one raw tool with some arguments fixed?**
 That is the simple case, and a raw tool taken unchanged is the simplest. Behind a narrow tool there can also be code that
 calls several raw tools and works on their results. Write that code before the run, with a model's help if you like, and
-have a person review it. Then it is fixed. It can return "2 tests failed" in place of a stranger's text, which leaves less
+have a person review it. Then it is fixed. Code that a model writes during the run is left out on purpose: nobody has read it
+when it starts to act. Reviewed code can return "2 tests failed" in place of a stranger's text, which leaves less
 to be steered by. The price: you now trust that code, so its calls have to stay under the ceiling as well.
 
 **Can a mission bound what an agent says, and not only what it does?**
-In part. No gateway can prove free text true. But a claim that rests on a fact of the run can be filled in by code: the agent
+In part. An action need not have an effect outside: a tool can exist only to say something in a fixed form. Once saying is a tool
+call like any other, the mission can decide which statements exist and who fills in each part. No gateway can prove free text true. But a claim that rests on a fact of the run can be filled in by code: the agent
 decides to report, and the gateway states the test result. The agent cannot misstate it there.
 
 ## In short
@@ -70,16 +78,18 @@ decides to report, and the gateway states the test result. The agent cannot miss
 2. State belongs to the run.
 3. In a closed world, absence does the work of deny.
 4. Rights are settled before the start, and each step can only shorten the list.
-5. During a run the world can only narrow.
+5. During a run its list of tools can only get shorter.
 6. Models help at design time, on drafts a person reviews. During a run, fixed rules decide.
 
 ## What the demos show today
 
 | Idea | Where |
 |---|---|
-| A tool that is absent, compared with one that is denied | [Demo 01](demos/01-absent-tool/) |
+| A tool that is absent: nothing to call and nothing to argue with | [Demo 01](demos/01-absent-tool/) |
+| Deny rules on tools that exist | [Demo 03](demos/03-mandate-gate/), [Demo 04](demos/04-temporal-gate/) |
 | Narrow tools written in code | [Demo 02](demos/02-reviewer-cannot-approve/) |
 | A mission as a file, and two runs of it; a model drafts, a person reviews | [Demo 21](demos/21-mission-run/) |
 | A result stated by the gateway | An idea being tried in Demo 21 |
 | A small part of a ceiling: the mission names a server, the owner of the machine says what that starts | [Demo 21](demos/21-mission-run/), `servers.json` |
-| Rights intersected with a mission; a world that narrows during a run; code over several raw tools | Ideas. No demo yet |
+| A list that gets shorter during a run | An idea. The nearest is [Demo 04](demos/04-temporal-gate/): after a ticket is read the export is denied, but it stays on the list |
+| Rights intersected with a mission; code over several raw tools | Ideas. No demo yet |
