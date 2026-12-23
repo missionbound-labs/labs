@@ -18,14 +18,14 @@
  * @typedef {{ mark_in: string, look_with: { from: string, fixed?: Record<string, any>, from_run?: Record<string, string> } }} Once
  *   mark_in: the argument that carries the mark; look_with: the call whose answer shows what is already there
  * @typedef {{ mission: string, prompt: string, inputs: Record<string, string>, deadline_s: number,
- *   done_when: string[], servers: Record<string, string[]>, tools: NarrowTool[] }} Mission
+ *   done_when: string[], tools: NarrowTool[] }} Mission
  * @typedef {import('./mcp.mjs').Tool} Tool
  * @typedef {{ server: string, name: string, arguments: Record<string, any> }} UpstreamCall
  * @typedef {{ verdict: 'send', call: UpstreamCall, once?: { look: UpstreamCall, mark: string } } | { verdict: 'absent' } | { verdict: 'refused', why: string }} Decision
  */
 
 const FIELDS = {
-  mission: ['mission', 'prompt', 'inputs', 'deadline_s', 'done_when', 'servers', 'tools'],
+  mission: ['mission', 'prompt', 'inputs', 'deadline_s', 'done_when', 'tools'],
   tool: ['name', 'description', 'from', 'fixed', 'from_run', 'ask_agent', 'once'],
   question: ['as', 'one_of'],
   once: ['mark_in', 'look_with'],
@@ -216,6 +216,9 @@ function narrow(tool, inputs, upstream, id) {
     },
   };
 }
+
+/** The servers a mission needs, by name. How to start them is for whoever runs it to say. @param {Mission} mission */
+export const serversOf = ({ tools }) => [...new Set(tools.map((t) => t.from.split('/')[0]))];
 
 /** For each of a mission's tools, the name of the server's tool behind it. @param {Mission} mission @returns {Record<string, string>} */
 export const originsOf = ({ tools }) => Object.fromEntries(tools.map((t) => [t.name, t.from.split('/')[1]]));

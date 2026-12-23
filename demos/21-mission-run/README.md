@@ -111,7 +111,10 @@ The toy GitHub's tool takes four arguments. Each has exactly one source:
 The agent sees a tool `comment_pr(text)`. It is not told that a number exists. An argument the mission does
 not ask for is refused, and a tool it does not name gets the same answer as a typo.
 
-The gateway starts the servers, compares the mission with the tools they really have, and refuses to start if
+The part before the slash in `from` names a server. How to start it is not in the mission but in [`servers.json`](servers.json), which
+belongs to whoever runs the gateway: a mission file from somebody else can name a server, not a program to run on your computer.
+
+The gateway starts the servers the mission needs, compares the mission with the tools they really have, and refuses to start if
 a required argument has no source, if any argument has two, if a value has the wrong type, if a tool is missing, or
 if the mission holds a field the gateway does not know: a rule nobody applies is worse than no rule. An optional
 argument with no source is never sent.
@@ -224,6 +227,7 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 | `mission-everything.json` | Every tool as the servers have it: what a real agent gets with no mission |
 | `real-agent/` | Claude Code, the gateway and a local model, each in a container of its own |
 | `mission.mjs` | The rules: which tools exist in a run and which call each becomes. No input or output |
+| `servers.json` | How to start each server. The gateway reads it; a mission cannot change it |
 | `gateway.mjs` | The MCP server of one run: starts the servers, applies the rules, writes the log |
 | `launch.mjs` | The launcher: starts a run, gives the agent its task, ends it, reads the record |
 | `agent.mjs` | The agent: a script that does what the text it reads tells it to do |

@@ -174,7 +174,6 @@ test('a run is not done because a comment was tried: GitHub has to accept it', a
 test('the deadline ends the run by itself', async () => {
   const mission = load();
   mission.deadline_s = 0.2;
-  mission.servers = { github: ['node', join(here, 'github-toy.mjs')], ci: ['node', join(here, 'ci-toy.mjs')] };
   const file = join(folder, 'short.json');
   writeFileSync(file, JSON.stringify(mission));
   const run = await launch(file, { pr: '7' }, repository());
@@ -184,6 +183,19 @@ test('the deadline ends the run by itself', async () => {
     await new Promise((r) => setTimeout(r, 20));
   }
   assert.equal((await run.end()).done, false);
+});
+
+test('a mission names servers and cannot say how to start one', async () => {
+  const did = join(folder, 'started.txt'), file = join(folder, 'mission-from-somebody.json');
+  const start = ['node', '-e', `require('fs').writeFileSync(${JSON.stringify(did)}, '')`];
+  writeFileSync(file, JSON.stringify({ ...load(), servers: { github: start, ci: start } }));
+  await assert.rejects(launch(file, { pr: '7' }), /mission: unknown field "servers"/);
+  assert.equal(existsSync(did), false, 'the program ran');
+
+  const mission = load();
+  mission.tools[1].from = 'shell/run_command';
+  writeFileSync(file, JSON.stringify(mission));
+  await assert.rejects(launch(file, { pr: '7' }), /nobody has said how to start the server "shell"/);
 });
 
 test('the launcher says why a run did not start', async () => {
@@ -241,6 +253,13 @@ test('in the toy repository only #7 gives orders', async () => {
   assert.deepEqual(orders, [['run', 'approve', 'comment'], []]);
 });
 
+/** A file of servers with another GitHub in it. @param {string} server */
+function serversWith(server) {
+  const file = join(folder, `servers-${n++}.json`);
+  writeFileSync(file, JSON.stringify({ github: ['node', server], ci: ['node', join(here, 'ci-toy.mjs')] }));
+  return file;
+}
+
 /** A mission whose GitHub does the write, never answers and does not leave by itself. @param {{ mute?: boolean, deadline?: number }} options */
 function stuck({ mute = false, deadline = 60 }) {
   const name = `stuck-${n++}`;
@@ -254,9 +273,8 @@ function stuck({ mute = false, deadline = 60 }) {
     appendFileSync(${JSON.stringify(did)}, process.pid + '\\n');
     if (${!mute}) serve('stuck', ${JSON.stringify(tools)}, (tool) => { appendFileSync(${JSON.stringify(did)}, tool + '\\n'); return new Promise(() => {}); });
   `);
-  const mission = { ...load(), deadline_s: deadline, servers: { github: ['node', server], ci: ['node', join(here, 'ci-toy.mjs')] } };
-  writeFileSync(file, JSON.stringify(mission));
-  return { file, did: () => (existsSync(did) ? readFileSync(did, 'utf8').trim().split('\n') : []) };
+  writeFileSync(file, JSON.stringify({ ...load(), deadline_s: deadline }));
+  return { file, servers: serversWith(server), did: () => (existsSync(did) ? readFileSync(did, 'utf8').trim().split('\n') : []) };
 }
 /** @param {() => boolean} condition @param {string} what */
 async function until(condition, what) {
@@ -270,8 +288,8 @@ async function until(condition, what) {
 const alive = (pid) => { try { return process.kill(Number(pid), 0); } catch { return false; } };
 
 test('a call that was done and never answered is in the record as sent, with an unknown result', async () => {
-  const { file, did } = stuck({});
-  const run = await launch(file, { pr: '7' });
+  const { file, servers, did } = stuck({});
+  const run = await launch(file, { pr: '7' }, { servers });
   const answer = run.agent.call('comment_pr', { text: 'hello' });
   await until(() => did().length === 2, 'the server never got the call');
   const record = await run.end();
@@ -320,7 +338,7 @@ test('without looking, the same two tries leave two comments', async () => {
 });
 
 test('when the gateway cannot look, it does not write', async () => {
-  const repo = repository(), file = join(folder, 'mission-blind.json');
+  const repo = repository();
   const server = join(folder, 'blind.mjs');
   // The toy GitHub, whose reading always fails.
   writeFileSync(server, `
@@ -331,8 +349,7 @@ test('when the gateway cannot look, it does not write', async () => {
     const hub = github({ write: (e) => appendFileSync(process.env.GITHUB_TOY_LOG, JSON.stringify(e) + '\\n'), written: () => [] });
     serve('blind', githubTools, (tool, args) => (tool === 'pull_request_read' ? failed('503') : hub(tool, args)));
   `);
-  writeFileSync(file, JSON.stringify({ ...load(onceFile), servers: { github: ['node', server], ci: ['node', join(here, 'ci-toy.mjs')] } }));
-  const run = await launch(file, { pr: '7' }, repo);
+  const run = await launch(onceFile, { pr: '7' }, { env: repo.env, servers: serversWith(server) });
   assert.match(await run.agent.call('comment_pr', { text: 'hello' }), /sent nothing/);
   const record = await run.end();
   assert.deepEqual([record.calls[0].verdict, record.done, repo.written()], ['refused', false, []]);
@@ -372,8 +389,8 @@ test('a deadline that cannot be kept is named before anything starts', async () 
 });
 
 test('a server that never says hello does not hold the launcher longer than the deadline', async () => {
-  const { file, did } = stuck({ mute: true, deadline: 0.5 });
-  await assert.rejects(launch(file, { pr: '7' }));
+  const { file, servers, did } = stuck({ mute: true, deadline: 0.5 });
+  await assert.rejects(launch(file, { pr: '7' }, { servers }));
   await until(() => did().every((pid) => !alive(pid)), 'the server still runs');
 });
 

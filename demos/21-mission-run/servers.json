@@ -1,0 +1,4 @@
+{
+  "github": ["node", "github-toy.mjs"],
+  "ci": ["node", "ci-toy.mjs"]
+}
