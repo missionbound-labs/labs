@@ -281,6 +281,83 @@ test('a call that was done and never answered is in the record as sent, with an 
   await until(() => !alive(did()[0]), 'the server still runs');
 });
 
+const onceFile = join(here, 'mission-once.json');
+/** The comments on #7. @param {ReturnType<typeof repository>} repo @returns {string[]} */
+const comments = (repo) => repo.written().filter((e) => e.pr === 7).map((e) => e.did);
+
+test('mission-once.json differs from mission.json only in looking before the comment', () => {
+  const once = load(onceFile);
+  delete once.tools[2].once;
+  assert.deepEqual(once, load());
+});
+
+test('the answer to a comment is lost: the next try, and the same run started again, leave one comment', async () => {
+  const repo = repository(), env = { ...repo.env, GITHUB_TOY_LOSES: '1' };
+  const run = await launch(onceFile, { pr: '7' }, { env, id: 'job-1' });
+  assert.match(await run.agent.call('comment_pr', { text: 'first' }), /504/);
+  assert.match(await run.agent.call('comment_pr', { text: 'in other words' }), /already done/);
+  const record = await run.end();
+  assert.deepEqual(record.calls.map((c) => [c.verdict, c.ok]), [['sent', false], ['already done', true]]);
+  assert.equal(record.done, true, 'the comment is there');
+
+  const again = await launch(onceFile, { pr: '7' }, { env, id: 'job-1' });
+  assert.match(await again.agent.call('comment_pr', { text: 'once more' }), /already done/);
+  await again.end();
+  assert.deepEqual(comments(repo), ['comment: first\n\n[comment_pr, run job-1]']);
+
+  // Another run is other work, also when its id begins the same way.
+  const other = await launch(onceFile, { pr: '7' }, { env: repo.env, id: 'job' });
+  assert.match(await other.agent.call('comment_pr', { text: 'new' }), /posted/);
+  assert.equal(comments(repo).length, 2);
+});
+
+test('without looking, the same two tries leave two comments', async () => {
+  const repo = repository();
+  const run = await launch(missionFile, { pr: '7' }, { env: { ...repo.env, GITHUB_TOY_LOSES: '1' } });
+  await run.agent.call('comment_pr', { text: 'first' });
+  await run.agent.call('comment_pr', { text: 'in other words' });
+  assert.equal(comments(repo).length, 2);
+});
+
+test('when the gateway cannot look, it does not write', async () => {
+  const repo = repository(), file = join(folder, 'mission-blind.json');
+  const server = join(folder, 'blind.mjs');
+  // The toy GitHub, whose reading always fails.
+  writeFileSync(server, `
+    import { serve } from ${JSON.stringify(pathToFileURL(join(here, 'mcp.mjs')).href)};
+    import { github, githubTools } from ${JSON.stringify(pathToFileURL(join(here, 'toys.mjs')).href)};
+    import { failed } from ${JSON.stringify(pathToFileURL(join(here, 'answers.mjs')).href)};
+    import { appendFileSync } from 'node:fs';
+    const hub = github({ write: (e) => appendFileSync(process.env.GITHUB_TOY_LOG, JSON.stringify(e) + '\\n'), written: () => [] });
+    serve('blind', githubTools, (tool, args) => (tool === 'pull_request_read' ? failed('503') : hub(tool, args)));
+  `);
+  writeFileSync(file, JSON.stringify({ ...load(onceFile), servers: { github: ['node', server], ci: ['node', join(here, 'ci-toy.mjs')] } }));
+  const run = await launch(file, { pr: '7' }, repo);
+  assert.match(await run.agent.call('comment_pr', { text: 'hello' }), /sent nothing/);
+  const record = await run.end();
+  assert.deepEqual([record.calls[0].verdict, record.done, repo.written()], ['refused', false, []]);
+});
+
+test('a mission that could look in the wrong place, or not at all, does not open', () => {
+  /** @type {[RegExp, (tool: any) => void, string?][]} */
+  const holes = [
+    [/may not choose "issue_number"/, (t) => { delete t.from_run; t.ask_agent.issue_number = { as: 'pr' }; }],
+    [/"issue_number" cannot carry a mark/, (t) => { t.once.mark_in = 'issue_number'; }],
+    [/"look_with" is needed/, (t) => { delete t.once.look_with; }],
+    [/unknown field "ask_agent"/, (t) => { t.once.look_with.ask_agent = {}; }],
+    [/nobody gives "method"/, (t) => { delete t.once.look_with.fixed.method; }],
+    [/github\/search does not exist/, (t) => { t.once.look_with.from = 'github/search'; }],
+    [/the run needs an id/, () => {}, 'two words'],
+  ];
+  for (const [why, spoil, id = 'job-1'] of holes) {
+    const mission = load(onceFile);
+    spoil(mission.tools[2]);
+    assert.throws(() => openRun(mission, { pr: '7' }, upstream, id), why);
+  }
+  assert.throws(() => openRun(load(onceFile), { pr: '7' }, upstream), /the run needs an id/);
+  openRun(load(onceFile), { pr: '7' }, upstream, 'job-1');
+});
+
 test('a deadline that cannot be kept is named before anything starts', async () => {
   const file = join(folder, 'mission-deadline.json');
   for (const deadline_s of [undefined, 0, '300', 30 * 24 * 60 * 60]) {

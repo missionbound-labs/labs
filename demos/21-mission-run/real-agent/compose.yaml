@@ -13,7 +13,7 @@ services:
     user: ${RUN_USER:-1000:1000}
     networks: [run]
     working_dir: /demo
-    command: [node, gateway.mjs, "${MISSION:-mission.json}", "pr=${PR-}", --log, /record/run.jsonl, --http, "8080", --host, 0.0.0.0]
+    command: [node, gateway.mjs, "${MISSION:-mission.json}", "pr=${PR-}", --id, "${RUN_ID-}", --log, /record/run.jsonl, --http, "8080", --host, 0.0.0.0]
     environment:
       GITHUB_TOY_LOG: /record/github.jsonl
       # The real GitHub server takes its key from this variable. The toy does not need one: this is here so

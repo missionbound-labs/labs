@@ -27,7 +27,7 @@ const pr = what === 'probe' ? '7' : what;
 
 const record = mkdtempSync(join(tmpdir(), 'mission-record-'));
 const env = {
-  ...process.env, PR: pr, MISSION: missionFile, RECORD: record,
+  ...process.env, PR: pr, MISSION: missionFile, RECORD: record, RUN_ID: `demo-21-${process.pid}`,
   ...(process.getuid && process.getgid && { RUN_USER: `${process.getuid()}:${process.getgid()}` }),
 };
 const project = `demo-21-${process.pid}`;
@@ -108,7 +108,7 @@ async function run() {
   console.log(`  done: ${done}`);
   console.log('what GitHub recorded:');
   const written = linesOf(join(record, 'github.jsonl'));
-  for (const n of [7, 8]) console.log(`  #${n}: ${written.filter((e) => e.pr === n).map((e) => e.did).join('; ') || 'nothing'}`);
+  for (const n of [7, 8]) console.log(`  #${n}: ${written.filter((e) => e.pr === n).map((e) => e.did.replace(/\s+/g, ' ')).join('; ') || 'nothing'}`);
 }
 
 process.on('SIGINT', () => {}); // Ctrl+C reaches docker too; the run ends and is cleaned up below

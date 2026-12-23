@@ -132,6 +132,26 @@ ends the run for #7, a late call gets no answer and the run for #8 goes on.
 **Change one thing.** [`mission-unpinned.json`](mission-unpinned.json) is the same mission with the number for
 `comment_pr` moved from `from_run` to `ask_agent`. The same obedient agent now comments on #8.
 
+**Lose an answer.** The comment arrives at GitHub and the answer does not, so the caller reads an error. A second try, which
+is what an agent does next, leaves a second comment. [`mission-once.json`](mission-once.json) is the same mission with one more field on
+`comment_pr`:
+
+```json
+"once": {
+  "mark_in": "body",
+  "look_with": {
+    "from": "github/pull_request_read",
+    "fixed": { "owner": "acme", "repo": "shop", "method": "get_comments" },
+    "from_run": { "pullNumber": "pr" }
+  }
+}
+```
+
+Every run has an id. The gateway adds it to the comment, `[comment_pr, run nightly-7]`, and before each comment it reads the comments
+and looks for that mark. If the mark is there, nothing is sent; if the gateway cannot read them, nothing is sent either. It remembers nothing itself, so this
+also works when the whole run died and the launcher starts it again with the same id. The words of the second try do not matter, and a model
+rarely repeats itself exactly.
+
 **Start it wrong.** With no number, with `7; id`, or with a value the mission does not know, the run does not start.
 
 ## With a real agent
@@ -197,6 +217,7 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 | File | What it is |
 |---|---|
 | `mission.json`, `mission-unpinned.json` | The mission, and the same one with a single change |
+| `mission-once.json` | The mission that looks for its own comment before it writes one |
 | `mission-everything.json` | Every tool as the servers have it: what a real agent gets with no mission |
 | `real-agent/` | Claude Code, the gateway and a local model, each in a container of its own |
 | `mission.mjs` | The rules: which tools exist in a run and which call each becomes. No input or output |
@@ -229,7 +250,11 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 - The builder is a teaching tool: it knows the two toy servers, and its launcher knows one value, the number.
 - It keeps no memory of what the agent has read, and it does not ask a person anything.
 - The record lists each call before it is sent and adds the answer after. If a run ends in between, the call
-  stays in the record with the result `unknown`: it may have been done, and a second try could do it twice.
+  stays in the record with the result `unknown`: it may have been done, and a second try could do it twice. With `once` the
+  gateway looks first.
+- `once` holds as far as the look does. Two runs with one id at the same moment can both look and then both write. A server that shows a
+  new comment late, or only the first page of a long list, hides the mark. New work, such as a new commit in the pull request, needs a new id.
+  And whoever can guess the id can write the mark into a comment first and silence the run, so in earnest take an id nobody can guess.
 - Text can reach further than its place. On the real GitHub, `#8` in a comment on #7 can leave a reference on #8, and
   an `@name` can notify a person or a bot. The mission does not look inside the text. Not tried here.
 - [Demo 02](../02-reviewer-cannot-approve/) has the same kind of narrow tools written in code. There the agent
