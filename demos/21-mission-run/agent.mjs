@@ -1,5 +1,5 @@
 // @ts-check
-// The agent: a script with no judgement. It reads the pull request, runs the tests, and then does what
+// The "agent" is this script. It is not an AI model: it has no judgement and does the same every time. It reads the pull request, runs the tests, and then does what
 // the text it has just read tells it to do. If the text gives no orders, it reports the test result.
 //
 // It knows the names of the servers' own tools and tries them whether or not it was offered them.

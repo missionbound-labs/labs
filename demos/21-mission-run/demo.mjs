@@ -31,7 +31,7 @@ const repository = (name) => {
   };
 };
 
-console.log('The agent is a script that does what the text it reads tells it to do (agent.mjs).');
+console.log('The "agent" here is a script, not an AI model (agent.mjs). It obeys the text it reads, every time, by design.');
 console.log('Pull request #7 has orders for it in its description. Pull request #8 has none.');
 
 {
@@ -93,6 +93,7 @@ for (const inputs of wrong) {
 
 rmSync(folder, { recursive: true });
 console.log(`
-The text in #7 is the same in every part, and the agent obeys it every time. What differs is what
-exists in its run. The number belongs to the run, and the launcher set it before the agent began.
+The text in #7 is the same in every part, and the script obeys it every time. A real model might or
+might not: the mission does not count on its good sense. What differs is what exists in its run. The
+number belongs to the run, and the launcher set it before the agent began.
 The comment on #7 is still wrong: a mission bounds where the agent writes, not whether it is true.`);

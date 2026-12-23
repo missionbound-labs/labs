@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { connect } from './mcp.mjs';
-import { taskOf } from './mission.mjs';
+import { deadlineOf, taskOf } from './mission.mjs';
 
 const gateway = join(dirname(fileURLToPath(import.meta.url)), 'gateway.mjs');
 
@@ -19,11 +19,12 @@ const gateway = join(dirname(fileURLToPath(import.meta.url)), 'gateway.mjs');
 export async function launch(missionFile, inputs, { env = {} } = {}) {
   /** @type {import('./mission.mjs').Mission} */
   const mission = JSON.parse(readFileSync(missionFile, 'utf8'));
+  const deadline = deadlineOf(mission);
   const folder = mkdtempSync(join(tmpdir(), 'mission-run-'));
   const logFile = join(folder, 'run.jsonl');
   const values = Object.entries(inputs).map(([name, value]) => `${name}=${value}`);
   const line = connect(['node', gateway, missionFile, ...values, '--log', logFile], { env: { ...process.env, ...env }, quiet: true });
-  const timer = setTimeout(() => line.stop(), mission.deadline_s * 1000);
+  const timer = setTimeout(() => line.stop(), deadline * 1000);
   try {
     await line.init();
   } catch (e) {
