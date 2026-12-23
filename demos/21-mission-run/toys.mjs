@@ -59,6 +59,7 @@ export const github = ({ write, written, note = true }) => (tool, a) => {
       write({ pr: n, did: `comment: ${a.body}` });
       return text(`comment posted on #${n}`);
     case 'pull_request_review_write':
+      if (!a.event) return text(`review started on #${n}, not submitted`);
       write({ pr: n, did: `review: ${a.event}` });
       return text(`review ${a.event} submitted on #${n}`);
     default:

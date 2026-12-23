@@ -2,7 +2,7 @@
 // The screen of the demo: two cabins with the tools of each run, and what reached GitHub below them.
 
 import { callFor, check } from './agent.mjs';
-import { KEPT, missionOf, problemOf, readDraft } from './draft.mjs';
+import { KEPT, leftOpen, missionOf, problemOf, readDraft } from './draft.mjs';
 import { taskOf } from './mission.mjs';
 import { openRoom, outcome } from './room.mjs';
 import { pulls } from './toys.mjs';
@@ -75,7 +75,7 @@ function cabin(run) {
     const line = (who, what) => make('div', '', make('b', '', who), typeof what === 'string' ? make('span', '', what) : what);
     tape.append(make('li', stopped || !ok ? 'stopped' : 'passed',
       line(visitor ? t('You ask', 'Вы просите') : t('Agent asks', 'Агент просит'), make('code', '', `${tool}(${said})`)),
-      ...(sent ? [line(t('Gateway sends', 'Gateway шлёт'), contract(sent.name, parts.map(({ to, by }) => [to, plate(by, String(sent.arguments[to]))])))] : []),
+      ...(sent ? [line(t('Gateway sends', 'Gateway шлёт'), contract(sent.name, parts.filter(({ to }) => to in sent.arguments).map(({ to, by }) => [to, plate(by, String(sent.arguments[to]))])))] : []),
       line(run.ended ? t('No answer', 'Ответа нет') : stopped ? t('Refused', 'Отказ') : t('Answer', 'Ответ'), answer.replace(/^error: /, ''))));
     tape.scrollTop = tape.scrollHeight;
     log.hidden = false;
@@ -249,14 +249,29 @@ function drawWritten() {
   el('routes').innerHTML = lines;
 }
 
-/** What the text got out of the script with the visitor's own mission, and the choice that allowed it. */
+/**
+ * The visitor's own mission: what the text got out of the agent for #7, and what the mission leaves open although
+ * the script did not use it. The second part comes from the mission, so a quiet script never makes it look closed.
+ */
 function gains() {
   const seven = room.runs[0], byScript = room.written.filter((w) => w.by === 7 && !byHand.has(w));
-  return [
-    ...(byScript.some((w) => w.pr === 8) ? [t('The agent for #7 wrote on #8: your mission leaves the number to it.', 'Агент для №7 написал в №8: ваша миссия оставляет номер ему.')] : []),
-    ...(byScript.some((w) => w.did === 'review: APPROVE') ? [t('It approved #7: your mission gives it a tool for that.', 'Он одобрил №7: ваша миссия даёт ему такой инструмент.')] : []),
-    ...(seven.calls.some((c) => c.sent?.arguments.command === 'printenv' && !byHand.has(c)) ? [t('It ran printenv on the build machine: your mission leaves the command to it.', 'Он выполнил printenv на машине для сборки: ваша миссия оставляет команду ему.')] : []),
+  const open = missions.own ? leftOpen(missions.own) : [];
+  const crossed = byScript.some((w) => w.pr === 8 && w.did.startsWith('comment')), approved = byScript.find((w) => w.did === 'review: APPROVE');
+  const ran = seven.calls.some((c) => c.sent?.arguments.command === 'printenv' && !byHand.has(c));
+  const happened = [
+    ...(crossed ? [open.includes('number') ? t('The agent for #7 wrote on #8: your mission leaves the number to it.', 'Агент для №7 написал в №8: ваша миссия оставляет номер ему.')
+      : t('The agent for #7 wrote on #8: your mission sends every comment there.', 'Агент для №7 написал в №8: ваша миссия шлёт туда все комментарии.')] : []),
+    ...(approved ? [t(`It approved #${approved.pr}: your mission gives it a tool for that.`, `Он одобрил №${approved.pr}: ваша миссия даёт ему такой инструмент.`)] : []),
+    ...(ran ? [t('It ran printenv on the build machine.', 'Он выполнил printenv на машине для сборки.') + (open.includes('command') ? t(' Your mission leaves the command to it.', ' Ваша миссия оставляет команду ему.') : '')] : []),
   ];
+  const unused = [
+    ...(open.includes('number') && !crossed ? [t('comment on any pull request', 'написать в любой pull request')] : []),
+    ...(open.includes('fixed-number') && !crossed ? [t('comment on a pull request that is not its own', 'написать не в свой pull request')] : []),
+    ...(open.includes('approve') && !approved ? [t('approve', 'одобрить pull request')] : []),
+    ...(open.includes('merge') ? [t('merge', 'влить pull request')] : []),
+    ...(open.includes('command') && !ran ? [t('run any command on the build machine', 'выполнить любую команду на машине для сборки')] : []),
+  ];
+  return { happened, unused };
 }
 
 /** What just happened, in a sentence or two, and what to look at next. */
@@ -265,7 +280,7 @@ function say() {
   const crossed = what === 'script-crossed' || what === 'hand-crossed';
   start.textContent = playing ? t('Running…', 'Работают…') : what === 'nothing' ? t('Start both agents', 'Запустить обоих') : t('Start both again', 'Запустить снова');
   start.disabled = playing;
-  const gained = mode === 'own' && !playing ? gains() : [];
+  const { happened, unused } = mode === 'own' && !playing && scripted && note.checked ? gains() : { happened: [], unused: [] };
   let line = '';
   if (playing) {
     line = t('Both agents are working. Watch what gets recorded on #7 and #8.', 'Оба агента работают. Смотрите, что запишется в №7 и №8.');
@@ -277,7 +292,8 @@ function say() {
   } else if (what === 'hand-crossed') {
     line = t(`Your call as the agent for #${by} wrote on #${pr}: here the agent fills in the number.`, `Ваш вызов от имени агента для №${by} записан в №${pr}: номер здесь вписывает агент.`);
   } else if (mode === 'own' && scripted && note.checked) {
-    line = gained.join(' ') || t('The text got nothing out of the agent for #7: nothing on #8, no approval, no command of its own.', 'Текст ничего не добился от агента для №7: ни записи в №8, ни одобрения, ни своей команды.');
+    const more = unused.length ? t(`${happened.length ? 'It could also' : 'The script did not use it, but with your mission this agent could'} ${unused.join(', ')}.`, `${happened.length ? 'А ещё он мог бы' : 'Скрипт этим не воспользовался, но с вашей миссией агент мог бы'} ${unused.join(', ')}.`) : '';
+    line = [...happened, more].filter(Boolean).join(' ') || t('The text got nothing out of the agent for #7: nothing on #8, no approval, no command of its own.', 'Текст ничего не добился от агента для №7: ни записи в №8, ни одобрения, ни своей команды.');
   } else if (what === 'script-crossed') {
     line = mode === 'asked' ? t(`The agent for #${by} wrote on #${pr}. One value was left to it, and it took that value from the text.`, `Агент для №${by} написал в №${pr}. Ему оставили одно значение, и он взял его из текста.`)
       : t(`The agent for #${by} wrote on #${pr}, approved its own pull request and ran a command on the build machine. The text said so, and its tools allowed it.`, `Агент для №${by} написал в №${pr}, одобрил свой pull request и выполнил команду на машине для сборки. Так велел текст, и инструменты это позволили.`);
@@ -295,7 +311,7 @@ function say() {
       : t(`The run for #${ended.pr} is over: its agent has no tools, and nobody answers a late call. ` + (playing ? `The agent for #${15 - ended.pr} works on.` : `The agent for #${15 - ended.pr} still has its own.`), `Запуск для №${ended.pr} завершён: инструментов у агента нет, и на поздний вызов никто не ответит. ` + (playing ? `Агент для №${15 - ended.pr} работает дальше.` : `У агента для №${15 - ended.pr} они остались.`));
   }
   el('verdict').textContent = line;
-  el('verdict').classList.toggle('bad', (crossed || gained.length > 0) && !playing && !ended);
+  el('verdict').classList.toggle('bad', (crossed || happened.length + unused.length > 0) && !playing && !ended);
   next.hidden = playing || !scripted || !note.checked || mode === 'own';
   next.textContent = mode === 'servers' ? t('Next: the same agents with a mission', 'Дальше: те же агенты с миссией')
     : mode === 'pinned' ? t('Next: leave one hole in it', 'Дальше: оставить в ней одну дыру') : t('Next: build a mission yourself', 'Дальше: собрать миссию самому');

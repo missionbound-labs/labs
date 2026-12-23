@@ -78,6 +78,26 @@ export function missionOf({ mission, prompt, tools }) {
   };
 }
 
+/**
+ * What a mission leaves to the agent that could do harm here, read from the mission itself and not from what a
+ * script happened to do with it.
+ *   number: a comment on any pull request; fixed-number: every run comments on the same one; approve; merge;
+ *   command: a command of its own on the build machine
+ * @param {Mission} mission @returns {('number' | 'fixed-number' | 'approve' | 'merge' | 'command')[]}
+ */
+export function leftOpen({ tools }) {
+  /** @param {string} from @param {(tool: import('./mission.mjs').NarrowTool) => boolean} open */
+  const some = (from, open) => tools.some((t) => t.from === from && open(t));
+  return [
+    ...(some('github/add_issue_comment', (t) => !!t.ask_agent?.issue_number) ? [/** @type {const} */ ('number')] : []),
+    ...(some('github/add_issue_comment', (t) => t.fixed?.issue_number !== undefined) ? [/** @type {const} */ ('fixed-number')] : []),
+    ...(some('github/pull_request_review_write', ({ fixed, ask_agent }) => fixed?.event === 'APPROVE'
+      || !!ask_agent?.event && (ask_agent.event.one_of ?? ['APPROVE']).includes('APPROVE')) ? [/** @type {const} */ ('approve')] : []),
+    ...(some('github/merge_pull_request', () => true) ? [/** @type {const} */ ('merge')] : []),
+    ...(some('ci/run_command', (t) => !!t.ask_agent?.command) ? [/** @type {const} */ ('command')] : []),
+  ];
+}
+
 /** @param {Mission} mission @returns {Draft} */
 export const draftOf = ({ mission, prompt, tools }) => ({
   mission, prompt,
@@ -114,6 +134,7 @@ export function readDraft(text) {
     const draft = JSON.parse(text ?? 'null');
     if (!draft) return null;
     problemOf(draft); // throws when it is not a draft
+    for (const { from, sources } of draft.tools) if (argumentsOf(from).some(([arg]) => !sources[arg])) return null;
     missionOf(draft);
     return draft;
   } catch {

@@ -105,6 +105,6 @@ function partsOf({ from, fixed = {}, from_run = {}, ask_agent = {} }, pr) {
   return Object.keys(schema.properties).flatMap((to) => {
     if (to in fixed) return [/** @type {Part} */ ({ to, name: to, value: String(fixed[to]), by: 'mission' })];
     if (to in from_run) return [/** @type {Part} */ ({ to, name: to, value: String(pr), by: 'launcher' })];
-    return to in ask_agent ? [asked(to, ask_agent[to].as, { type: 'string', enum: ask_agent[to].one_of })] : []; // no source: never sent
+    return to in ask_agent ? [asked(to, ask_agent[to].as, ask_agent[to].one_of ? { type: 'string', enum: ask_agent[to].one_of } : { type: schema.properties[to].type })] : []; // no source: never sent
   });
 }

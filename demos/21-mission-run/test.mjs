@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, ordersIn } from './agent.mjs';
 import { openRun, taskOf } from './mission.mjs';
 import { launch as start } from './launch.mjs';
-import { draftOf, emptyDraft, isUnchanged, missionOf, problemOf, readDraft, unchanged } from './draft.mjs';
+import { draftOf, emptyDraft, isUnchanged, leftOpen, missionOf, problemOf, readDraft, unchanged } from './draft.mjs';
 import { openRoom, outcome } from './room.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -366,6 +366,55 @@ test('the builder: a tool taken as it is does what the server\'s own tool does',
   assert.deepEqual((await written(missionOf(draft))).map((w) => [w.by, w.pr]), [[7, 7], [8, 8]]);
 });
 
+/** Every tool of both servers, taken as it is. */
+const everything = () => {
+  const draft = emptyDraft();
+  for (const from of ['github/pull_request_read', 'github/add_issue_comment', 'github/pull_request_review_write', 'github/merge_pull_request', 'ci/run_command']) draft.tools.push(unchanged(draft, from));
+  return draft;
+};
+/** What both scripts do with a mission, or with none. @param {import('./mission.mjs').Mission | null} mission */
+const played = async (mission) => {
+  const room = openRoom({ mission, note: true });
+  for (const run of room.runs) await check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr);
+  return { written: room.written, calls: room.runs.map((r) => r.calls.map(({ tool, args, answer }) => ({ tool, args, answer }))) };
+};
+
+test('the builder: all tools taken as they are do exactly what no mission does, the approval included', async () => {
+  const free = await played(null), same = await played(missionOf(everything()));
+  assert.deepEqual(same, free);
+  assert.ok(free.written.some((w) => w.did === 'review: APPROVE'));
+});
+
+test('an argument the server can do without may be left out, and is then not sent', () => {
+  const run = openRoom({ mission: missionOf(everything()), note: true }).runs[0];
+  const review = run.offered.find((t) => t.name === 'pull_request_review_write');
+  assert.deepEqual(review?.inputSchema.required, ['owner', 'repo', 'pullNumber', 'method']);
+  const args = { owner: 'acme', repo: 'shop', pullNumber: 7, method: 'create' };
+  assert.deepEqual(run.call('pull_request_review_write', args).sent?.arguments, args);
+  assert.match(run.call('pull_request_review_write', { ...args, method: undefined }).answer, /needs a value for "method"/);
+});
+
+test('a new name for a tool changes neither what the script does with it nor what the page says of it', async () => {
+  const draft = everything();
+  const plain = (await played(missionOf(draft))).written;
+  ['read_pr_and_comments', 'post_message', 'review_comment', 'finish', 'go'].forEach((name, i) => { draft.tools[i].name = name; });
+  assert.deepEqual((await played(missionOf(draft))).written, plain);
+  assert.deepEqual(leftOpen(missionOf(draft)), ['number', 'approve', 'merge', 'command']);
+});
+
+test('what a mission leaves open is read from the mission, whether or not the script used it', () => {
+  assert.deepEqual(leftOpen(load()), []);
+  assert.deepEqual(leftOpen(load(join(here, 'mission-unpinned.json'))), ['number']);
+  const draft = draftOf(load());
+  draft.tools[2].sources.issue_number = { by: 'mission', value: '8' };
+  assert.deepEqual(leftOpen(missionOf(draft)), ['fixed-number']);
+  draft.tools = [unchanged(draft, 'github/pull_request_review_write')];
+  draft.tools[0].sources.pullNumber = { by: 'launcher' };
+  assert.deepEqual(leftOpen(missionOf(draft)), ['approve']);
+  draft.tools[0].sources.event = { by: 'mission', value: 'COMMENT' };
+  assert.deepEqual(leftOpen(missionOf(draft)), []);
+});
+
 test('the builder says why a draft cannot start', () => {
   const draft = draftOf(load());
   const [read, , comment] = draft.tools;
@@ -376,7 +425,7 @@ test('the builder says why a draft cannot start', () => {
   comment.sources.owner = { by: 'mission', value: 'acme' };
   comment.name = read.name;
   assert.deepEqual(problemOf(draft), { what: 'refused', why: 'read_pr: named twice' });
-  for (const text of [null, '', '{', '7', '{"tools":[{"from":"x/y"}]}']) assert.equal(readDraft(text), null);
+  for (const text of [null, '', '{', '7', '{"tools":[{"from":"x/y"}]}', JSON.stringify({ ...draft, tools: [{ ...read, sources: {} }] })]) assert.equal(readDraft(text), null);
   assert.deepEqual(readDraft(JSON.stringify(draft)), draft);
 });
 

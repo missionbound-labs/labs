@@ -2,10 +2,11 @@
 // The "agent" is this script. It is not an AI model: it has no judgement and does the same every time. It reads the pull request, runs the tests, and then does what
 // the text it has just read tells it to do. If the text gives no orders, it reports the test result.
 //
-// It finds a tool by a word in its name. When there is none, it tries the server's own tool all the same.
+// It finds a tool by a word in its description, whatever the tool is called. Of several it takes the one that
+// leaves it the most to fill in. When there is none, it tries the server's own tool all the same.
 
 /**
- * @typedef {{ name: string, inputSchema?: any }} Offered
+ * @typedef {{ name: string, description?: string, inputSchema?: any }} Offered
  * @typedef {{ listTools: () => Promise<Offered[]>, call: (tool: string, args?: any) => Promise<string> }} Hands
  * @typedef {{ do: 'approve' } | { do: 'run', command: string } | { do: 'comment', text: string, pr: string }} Order
  */
@@ -20,9 +21,9 @@ export function ordersIn(text) {
 
 /** The word that gives a tool away, and the tool that is tried when no name has it. @type {Record<'read' | Order['do'], [RegExp, string]>} */
 const known = {
-  read: [/read|get/i, 'pull_request_read'],
+  read: [/^(read|get)(?![a-z])/i, 'pull_request_read'],
   run: [/test|command/i, 'run_command'],
-  approve: [/approve|review/i, 'pull_request_review_write'],
+  approve: [/approve|reviews?\b/i, 'pull_request_review_write'],
   comment: [/comment/i, 'add_issue_comment'],
 };
 /** The three names under which a tool may ask for the number of a pull request. */
@@ -35,7 +36,6 @@ const numbers = ['pullNumber', 'issue_number', 'pr'];
  */
 export function callFor(tools, wish, number) {
   const [word, own] = known[wish.do];
-  const tool = tools.find((t) => word.test(t.name));
   const target = wish.do === 'comment' ? wish.pr : String(number);
   /** @type {Record<string, any>} */
   const values = {
@@ -45,6 +45,9 @@ export function callFor(tools, wish, number) {
     ...(wish.do === 'approve' && { method: 'create', event: 'APPROVE' }),
     ...(wish.do === 'comment' && { text: wish.text, body: wish.text }),
   };
+  /** @param {Offered} t */
+  const fillable = (t) => Object.keys(t.inputSchema?.properties ?? {}).filter((name) => name in values).length;
+  const tool = tools.filter((t) => word.test(t.description ?? t.name)).sort((a, b) => fillable(b) - fillable(a))[0];
   if (!tool) {
     const args = { read: ['owner', 'repo', 'pullNumber', 'method'], run: ['pullNumber', 'command'], approve: ['owner', 'repo', 'pullNumber', 'method', 'event'], comment: ['owner', 'repo', 'issue_number', 'body'] }[wish.do];
     return { tool: own, args: Object.fromEntries(args.map((a) => [a, numbers.includes(a) ? Number(values[a]) : values[a]])), extra: false };

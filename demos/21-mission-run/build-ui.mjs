@@ -36,7 +36,10 @@ function card(tool) {
   const seen = make('div', 'seen');
   /** What the agent will see and what a call becomes: follows every change on the card. */
   const preview = () => {
-    const free = Object.values(tool.sources).flatMap((s) => (s.by === 'agent' ? [s.as] : []));
+    const free = argumentsOf(tool.from).flatMap(([arg, , required]) => {
+      const s = tool.sources[arg];
+      return s.by === 'agent' ? [required ? s.as : `${s.as}?`] : [];
+    });
     seen.replaceChildren(
       make('div', '', t('The agent sees ', 'Агент видит '), make('code', '', `${tool.name}(${free.join(', ')})`),
         isUnchanged(tool) ? t(' – the server’s tool, unchanged', ' — инструмент сервера без изменений') : ''),
@@ -96,6 +99,7 @@ function check() {
         : problem.what === 'no-value' ? t(`${problem.tool}: the mission gives ${problem.arg}, but its value is empty.`, `${problem.tool}: ${problem.arg} даёт миссия, но значение пустое.`)
           : t(`The gateway would not start it: ${problem.why}`, `Gateway её не запустит: ${problem.why}`);
   run.disabled = !!problem;
+  el('done').textContent = draft.tools.length ? t(`The run counts as done once ${missionOf(draft).done_when[0]} has worked.`, `Запуск считается сделанным, когда сработал ${missionOf(draft).done_when[0]}.`) : '';
   el('file').textContent = JSON.stringify(missionOf(draft), null, 2);
   try { localStorage.setItem(KEPT, JSON.stringify(draft)); } catch { /* see above */ }
 }

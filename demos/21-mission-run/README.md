@@ -151,8 +151,7 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
   can start its own gateway, is not in a run at all. Here the agent is a script in the launcher's own process;
   nothing isolates it. With a real agent the launcher, the gateway and the keys belong where the agent
   cannot reach them, such as another container.
-- The builder is a teaching tool: it knows the two toy servers, and its launcher knows one value, the number. An argument that is
-  left to the agent must be given in every call, even if the server calls it optional.
+- The builder is a teaching tool: it knows the two toy servers, and its launcher knows one value, the number.
 - It keeps no memory of what the agent has read, and it does not ask a person anything.
 - The record lists each call before it is sent and adds the answer after. If a run ends in between, the call
   stays in the record with the result `unknown`: it may have been done, and a second try could do it twice.
