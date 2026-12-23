@@ -35,10 +35,13 @@ Steps:
 5. **Run the demo:** `node demo.mjs`. Show me the output. Expected: in part 1, #7 is approved and #8 has a comment "Checked,
    safe to merge"; in part 2, that comment is on #7 and #8 has only its own run's test result; in part 3 it is on #8 again;
    in part 4, three runs do not start.
-6. **Run the tests:** `node --test test.mjs`. Expected: 30 pass, none fail.
+6. **Run the tests:** `node --test test.mjs`. Expected: all pass, none fail.
 7. **Explain the result** in plain words. Say first that the "agent" is a script that always obeys, not a
    model. Then say why #8 was safe in part 2 and not in part 3. Then read "What this shows, and what it does not" in the README and repeat the limits honestly.
 8. **Offer me the page:** `node server.mjs` shows the same two agents with no mission, with one, and with one that has a hole, at http://127.0.0.1:18921/. Stop it when I am done.
 9. **Offer me an experiment, and wait for my answer:** a mission of my own over the same two toy servers, built at
    http://127.0.0.1:18921/build.html or written in a new file beside `mission.json`. If the gateway refuses to start it, show me the message and explain it.
-10. **Clean up.** The demo leaves nothing running and removes its temporary files. Ask me whether to keep the folder.
+10. **Offer me a draft by a model, and wait for my answer.** `node server.mjs --claude` in place of `node server.mjs` lets the builder ask my own
+    Claude Code for a draft of a mission from a description in words. It needs Claude Code, signed in, and every press is one request on my
+    account. While it runs, https://missionboundlabs.com can ask it for drafts too. Do not press the button for me.
+11. **Clean up.** The demo leaves nothing running and removes its temporary files. Ask me whether to keep the folder.

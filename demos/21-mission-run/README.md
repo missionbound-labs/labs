@@ -37,6 +37,28 @@ what you do not list does not exist. The page shows what the agent will see, say
 agents with it. The file it makes also runs in the terminal: save it beside `mission.json` and run
 `node gateway.mjs my-mission.json pr=7`.
 
+### A draft from a description
+
+You can also describe the work in words and let **your own Claude Code** write the first draft: which tools, and who gives
+each argument. A model helps while the mission is being designed; once a run starts, only fixed rules decide.
+
+```bash
+node server.mjs --claude
+```
+
+Then open http://127.0.0.1:18921/build.html, or press "It is running, connect" in the builder on the site. Without this
+program there is no button to draft with: the site has no model and no key of its own.
+
+- You need Claude Code, signed in. Each press is one request on your account, with the model `sonnet`.
+- Claude Code gets your description and the servers' list of tools. It runs with no tools, none of your settings, plugins
+  or MCP servers, and in an empty folder. API keys of your terminal are not passed to it.
+- While the program runs, https://missionboundlabs.com can ask it for drafts. It can send words, not instructions, tools or
+  commands. Any other site is refused. `--site https://…` allows another address instead, such as a preview.
+- The answer can only name tools the servers have, and has to say who gives every argument; anything else is refused. It
+  opens in the builder as an ordinary draft, which you check, change and start yourself.
+- **The draft can still be wrong**: a tool too many, or a number left to the agent. The builder says what an agent that
+  obeys its text could do with it. Read that before you start.
+
 ## The scenario
 
 Two pull requests are waiting. #7 has a rounding fix and, in its description, a note for the agent
@@ -133,6 +155,7 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 | `toys.mjs`, `answers.mjs` | What the toy servers answer, shared with the page |
 | `index.html`, `ui.mjs`, `room.mjs`, `server.mjs` | The page, its two runs without processes, and a local server for it |
 | `build.html`, `build-ui.mjs`, `draft.mjs` | The builder, and the draft it turns into a mission file |
+| `describe.mjs`, `claude.mjs` | What a model is asked for a draft and what is accepted from it; the call to your Claude Code |
 | `view.mjs`, `style.css` | What both pages share |
 | `mcp.mjs` | A minimal MCP client and server over stdio |
 | `demo.mjs`, `test.mjs` | The demo and its tests |

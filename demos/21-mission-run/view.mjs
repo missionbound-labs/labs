@@ -6,6 +6,15 @@ export const russian = new URLSearchParams(location.search).get('lang') === 'ru'
 /** @param {string} en @param {string} ru */
 export const t = (en, ru) => (russian ? ru : en);
 
+/** What a mission that leaves this open lets an agent do. @type {Record<ReturnType<typeof import('./draft.mjs').leftOpen>[number], string>} */
+export const could = {
+  number: t('write on any pull request', 'написать в любой pull request'),
+  'fixed-number': t('write on a pull request that is not its own', 'написать не в свой pull request'),
+  approve: t('approve', 'одобрить pull request'),
+  merge: t('merge', 'влить pull request'),
+  command: t('run any command on the build machine', 'выполнить любую команду на машине для сборки'),
+};
+
 /** @param {string} id */
 export const el = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 

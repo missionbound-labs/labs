@@ -43,7 +43,7 @@ export function unchanged(draft, from) {
   return { name, description: origin.description, from, sources: Object.fromEntries(argumentsOf(from).map(([arg]) => [arg, { by: 'agent', as: arg }])) };
 }
 /** @param {DraftTool} tool */
-export const isUnchanged = ({ name, from, sources }) => name === originOf(from).name
+export const isUnchanged = ({ name, description, from, sources }) => name === originOf(from).name && description === originOf(from).description
   && Object.entries(sources).every(([arg, s]) => s.by === 'agent' && s.as === arg);
 
 /** @param {Draft} draft @returns {Mission} */

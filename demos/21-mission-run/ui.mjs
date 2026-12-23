@@ -6,7 +6,7 @@ import { KEPT, leftOpen, missionOf, problemOf, readDraft } from './draft.mjs';
 import { taskOf } from './mission.mjs';
 import { openRoom, outcome } from './room.mjs';
 import { pulls } from './toys.mjs';
-import { contract, el, make, plate, russian, t, translate } from './view.mjs';
+import { contract, could, el, make, plate, russian, t, translate } from './view.mjs';
 
 /** @typedef {ReturnType<typeof openRoom>['runs'][number]} Run */
 
@@ -265,13 +265,9 @@ function gains() {
     ...(approved ? [t(`It approved #${approved.pr}: your mission gives it a tool for that.`, `Он одобрил №${approved.pr}: ваша миссия даёт ему такой инструмент.`)] : []),
     ...(ran ? [t('It ran printenv on the build machine.', 'Он выполнил printenv на машине для сборки.') + (open.includes('command') ? t(' Your mission leaves the command to it.', ' Ваша миссия оставляет команду ему.') : '')] : []),
   ];
-  const unused = [
-    ...(open.includes('number') && !crossed ? [t('write on any pull request', 'написать в любой pull request')] : []),
-    ...(open.includes('fixed-number') && !crossed ? [t('write on a pull request that is not its own', 'написать не в свой pull request')] : []),
-    ...(open.includes('approve') && !approved ? [t('approve', 'одобрить pull request')] : []),
-    ...(open.includes('merge') ? [t('merge', 'влить pull request')] : []),
-    ...(open.includes('command') && !ran ? [t('run any command on the build machine', 'выполнить любую команду на машине для сборки')] : []),
-  ];
+  /** @type {Partial<Record<keyof typeof could, unknown>>} */
+  const did = { number: crossed, 'fixed-number': crossed, approve: approved, command: ran };
+  const unused = open.filter((what) => !did[what]).map((what) => could[what]);
   return { happened, unused };
 }
 

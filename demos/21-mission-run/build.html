@@ -26,6 +26,19 @@
   </section>
   <section id="draft">
     <h2 data-ru="Ваша миссия">Your mission</h2>
+    <form id="describe" hidden>
+      <label class="wide"><span data-ru="Опишите работу своими словами">Describe the work in your own words</span><textarea id="words" rows="3" maxlength="2000" required></textarea></label>
+      <div class="told"><p id="heard" role="status" data-ru="Описание и список инструментов уйдут вашему Claude Code: один запрос с вашего аккаунта. Черновик появится ниже, менять и запускать его будете вы.">The description and the list of tools go to your Claude Code: one request on your account. The draft appears below, for you to change and start.</p><button class="primary" id="propose" data-ru="Составить черновик">Draft a mission</button></div>
+      <button type="button" id="back" hidden data-ru="Вернуть мою прежнюю миссию">Put my previous mission back</button>
+    </form>
+    <details id="connect"><summary data-ru="Пусть черновик составит ваш Claude Code">Let your own Claude Code write the draft</summary>
+      <p data-ru="Вы описываете работу словами, Claude Code предлагает инструменты и аргументы, а вы проверяете и меняете. Эта страница обращается к Claude Code на вашем компьютере, с вашим аккаунтом, через маленькую программу этого демо. Нужны Node.js 20+ и Claude Code с выполненным входом:">You describe the work, Claude Code proposes the tools and their arguments, and you check and change them. This page reaches Claude Code on your computer, on your account, through a small program of this demo. You need Node.js 20+ and Claude Code, signed in:</p>
+      <pre tabindex="0">git clone --depth 1 https://github.com/missionbound-labs/labs.git
+cd labs/demos/21-mission-run
+node server.mjs --claude</pre>
+      <button type="button" id="look" data-ru="Программа запущена, подключиться">It is running, connect</button>
+      <p id="found" role="status"></p>
+    </details>
     <div class="cabin">
       <label class="wide"><span data-ru="Имя">Name</span><input id="name" autocomplete="off" spellcheck="false"></label>
       <label class="wide"><span data-ru="Задача для агента. {{pr}} — номер, который даст система запуска">Task for the agent. {{pr}} is the number the launcher gives</span><textarea id="prompt" rows="2"></textarea></label>
@@ -36,7 +49,7 @@
         <button type="button" id="example" data-ru="Взять миссию этого демо">Use the mission of this demo</button>
       </div>
     </div>
-    <div class="told"><p id="verdict" role="status"></p><button class="primary" id="run" type="button" data-ru="Запустить двух агентов">Start two agents with it</button></div>
+    <div class="told"><div><p id="verdict" role="status"></p><p id="open"></p></div><button class="primary" id="run" type="button" data-ru="Запустить двух агентов">Start two agents with it</button></div>
     <details><summary data-ru="Файл миссии. Его же читает gateway в терминальной версии">The mission file, the same one the gateway of the terminal version reads</summary>
       <pre id="file" tabindex="0"></pre><button type="button" id="save" data-ru="Скачать">Download</button></details>
   </section>
