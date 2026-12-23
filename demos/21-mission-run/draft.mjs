@@ -52,7 +52,6 @@ export function missionOf({ mission, prompt, tools }) {
   return {
     mission, prompt, inputs, deadline_s: 300,
     done_when: (comments.length ? comments.slice(0, 1) : tools.slice(-1)).map((t) => t.name),
-    servers: { github: ['node', 'github-toy.mjs'], ci: ['node', 'ci-toy.mjs'] },
     tools: tools.map(({ name, description, from, sources }) => {
       const schemas = Object.fromEntries(argumentsOf(from).map(([arg, schema]) => [arg, schema]));
       /** @type {Record<string, any>} */

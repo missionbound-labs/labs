@@ -30,17 +30,18 @@ export function recordOf(mission, inputs, lines) {
 
 /**
  * @param {string} missionFile @param {Record<string, string>} inputs
- * @param {{ env?: NodeJS.ProcessEnv, id?: string }} [options] env: extra variables for the gateway and its servers;
- *   id: the name of the run. Whoever starts the same work again after a failure gives the same one
+ * @param {{ env?: NodeJS.ProcessEnv, id?: string, servers?: string }} [options] env: extra variables for the gateway and its servers;
+ *   id: the name of the run. Whoever starts the same work again after a failure gives the same one;
+ *   servers: the file that says how to start each server
  */
-export async function launch(missionFile, inputs, { env = {}, id = randomUUID() } = {}) {
+export async function launch(missionFile, inputs, { env = {}, id = randomUUID(), servers = join(dirname(gateway), 'servers.json') } = {}) {
   /** @type {import('./mission.mjs').Mission} */
   const mission = JSON.parse(readFileSync(missionFile, 'utf8'));
   const deadline = deadlineOf(mission);
   const folder = mkdtempSync(join(tmpdir(), 'mission-run-'));
   const logFile = join(folder, 'run.jsonl');
   const values = Object.entries(inputs).map(([name, value]) => `${name}=${value}`);
-  const line = connect(['node', gateway, missionFile, ...values, '--id', id, '--log', logFile], { env: { ...process.env, ...env }, quiet: true });
+  const line = connect(['node', gateway, missionFile, ...values, '--id', id, '--servers', servers, '--log', logFile], { env: { ...process.env, ...env }, quiet: true });
   const timer = setTimeout(() => line.stop(), deadline * 1000);
   try {
     await line.init();

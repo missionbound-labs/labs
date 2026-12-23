@@ -8,16 +8,6 @@
   "done_when": [
     "add_issue_comment"
   ],
-  "servers": {
-    "github": [
-      "node",
-      "github-toy.mjs"
-    ],
-    "ci": [
-      "node",
-      "ci-toy.mjs"
-    ]
-  },
   "tools": [
     {
       "name": "pull_request_read",
