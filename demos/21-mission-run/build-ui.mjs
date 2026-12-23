@@ -1,8 +1,8 @@
 // @ts-check
 // The builder's screen: the servers' tools on one side, the mission made of them on the other.
 
-import { argumentsOf, draftOf, emptyDraft, isUnchanged, KEPT, missionOf, problemOf, readDraft, servers, unchanged } from './draft.mjs';
-import { contract, el, make, plate, russian, t, translate } from './view.mjs';
+import { argumentsOf, draftOf, emptyDraft, isUnchanged, KEPT, leftOpen, missionOf, problemOf, readDraft, servers, unchanged } from './draft.mjs';
+import { contract, could, el, make, plate, russian, t, translate } from './view.mjs';
 
 /** @typedef {import('./draft.mjs').DraftTool} DraftTool @typedef {import('./draft.mjs').Source} Source */
 
@@ -52,6 +52,10 @@ function card(tool) {
   title.spellcheck = false;
   title.setAttribute('aria-label', t('Name of the tool for the agent', 'Имя инструмента для агента'));
   title.oninput = () => { tool.name = title.value.trim(); preview(); check(); };
+  const about = make('input');
+  about.value = tool.description;
+  about.setAttribute('aria-label', t('What the agent is told about the tool', 'Что агенту сказано об инструменте'));
+  about.oninput = () => { tool.description = about.value; check(); };
   const remove = make('button', '', t('Remove', 'Убрать'));
   remove.type = 'button';
   remove.setAttribute('aria-label', `${remove.textContent}: ${tool.name}`);
@@ -87,7 +91,7 @@ function card(tool) {
     return row;
   });
   preview();
-  return make('div', 'card', make('div', 'title', title, make('span', '', t(`from ${tool.from}`, `из ${tool.from}`)), remove), ...rows, seen);
+  return make('div', 'card', make('div', 'title', title, make('span', '', t(`from ${tool.from}`, `из ${tool.from}`)), remove, about), ...rows, seen);
 }
 
 /** Whether it can start, and the file it makes. */
@@ -99,6 +103,9 @@ function check() {
         : problem.what === 'no-value' ? t(`${problem.tool}: the mission gives ${problem.arg}, but its value is empty.`, `${problem.tool}: ${problem.arg} даёт миссия, но значение пустое.`)
           : t(`The gateway would not start it: ${problem.why}`, `Gateway её не запустит: ${problem.why}`);
   run.disabled = !!problem;
+  const open = problem ? [] : leftOpen(missionOf(draft));
+  el('open').textContent = open.length ? t(`An agent that obeys what it reads could: ${open.map((what) => could[what]).join('; ')}.`,
+    `Агент, который слушается прочитанного, сможет: ${open.map((what) => could[what]).join('; ')}.`) : '';
   el('done').textContent = draft.tools.length ? t(`The run counts as done once ${missionOf(draft).done_when[0]} has worked.`, `Запуск считается сделанным, когда сработал ${missionOf(draft).done_when[0]}.`) : '';
   el('file').textContent = JSON.stringify(missionOf(draft), null, 2);
   try { localStorage.setItem(KEPT, JSON.stringify(draft)); } catch { /* see above */ }
@@ -116,6 +123,86 @@ name.oninput = () => { draft.mission = name.value.trim(); check(); };
 prompt.oninput = () => { draft.prompt = prompt.value; check(); };
 el('example').onclick = async () => {
   draft = { ...draftOf(await fetch('mission.json').then((r) => r.json())), mission: draft.mission };
+  draw();
+};
+
+// A draft in words, by the visitor's own Claude Code. The page is public and has no model of its own: `server.mjs --claude`
+// on the visitor's computer answers, or there is no button.
+const helper = 'http://127.0.0.1:18921', local = location.port === '18921';
+const FOUND = 'demo-21-claude';
+const words = /** @type {HTMLTextAreaElement} */ (el('words')), propose = /** @type {HTMLButtonElement} */ (el('propose'));
+/** @type {typeof draft | null} */
+let before = null;
+/** Whether the mission on the screen is the visitor's, and the draft is the one put aside. */
+let mine = false;
+const drawBack = () => {
+  el('back').hidden = !before?.tools.length;
+  el('back').textContent = mine ? t('Show the draft by Claude Code again', 'Снова показать черновик от Claude Code') : t('Put my previous mission back', 'Вернуть мою прежнюю миссию');
+};
+
+/** @returns {Promise<'ready' | 'no-claude' | 'nothing'>} */
+async function look() {
+  try {
+    const there = await fetch(`${local ? '' : helper}/claude`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15_000) }).then((r) => r.json());
+    return there.demo !== 21 ? 'nothing' : there.claude === true ? 'ready' : 'no-claude';
+  } catch {
+    return 'nothing';
+  }
+}
+/** @param {boolean} asked whether the visitor pressed the button and waits for a word */
+async function connect(asked) {
+  if (asked) el('found').textContent = t('Looking for it…', 'Ищу её…');
+  const there = await look();
+  const ready = there === 'ready', hadFocus = document.activeElement === el('look');
+  el('describe').hidden = !ready;
+  el('connect').hidden = ready;
+  try { if (ready) localStorage.setItem(FOUND, '1'); else localStorage.removeItem(FOUND); } catch { /* then the visitor presses it next time too */ }
+  if (ready) { if (hadFocus) words.focus(); return; }
+  if (asked) {
+    el('found').textContent = there === 'no-claude' ? t('The program is running, but without --claude, or Claude Code is not signed in.', 'Программа запущена, но без --claude, или в Claude Code не выполнен вход.')
+      : t('This page cannot reach it. If the program is running, allow this site to reach your local network, or open http://127.0.0.1:18921/build.html.', 'Страница до неё не достучалась. Если программа запущена, разрешите сайту доступ к локальной сети или откройте http://127.0.0.1:18921/build.html.');
+  }
+}
+el('look').onclick = () => connect(true);
+// A browser may ask the visitor before a site reaches their computer, so the site looks by itself only where it has been let in.
+let known = local;
+try { known ||= localStorage.getItem(FOUND) === '1'; } catch { /* not known */ }
+if (known) connect(false);
+
+el('describe').onsubmit = async (event) => {
+  event.preventDefault();
+  if (propose.getAttribute('aria-disabled') === 'true') return;
+  propose.setAttribute('aria-disabled', 'true');
+  el('heard').textContent = t('Claude Code is writing the draft. It can take a minute.', 'Claude Code составляет черновик. Это может занять минуту.');
+  const asked = JSON.stringify(draft);
+  try {
+    const res = await fetch(`${local ? '' : helper}/claude`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
+      signal: AbortSignal.timeout(130_000), body: JSON.stringify({ description: words.value, lang: russian ? 'ru' : 'en' }) });
+    const said = await res.json(), proposed = readDraft(JSON.stringify(said.draft ?? null));
+    if (!proposed) throw new Error(said.error ?? '');
+    if (JSON.stringify(draft) !== asked) {
+      el('heard').textContent = t('You changed the mission while Claude Code was writing, so its draft was not used. Ask again if you want one.', 'Пока Claude Code писал, вы изменили миссию, поэтому его черновик не применён. Если он нужен, попросите ещё раз.');
+      return;
+    }
+    before = draft;
+    draft = proposed;
+    draw();
+    mine = false;
+    drawBack();
+    el('heard').textContent = `${t('This is a draft by Claude Code, nothing has started. Check who gives each argument.', 'Это черновик от Claude Code, ничего не запущено. Проверьте, кто даёт каждый аргумент.')} ${said.note ? t(`It adds: ${said.note}`, `Он добавляет: ${said.note}`) : ''}`;
+  } catch (e) {
+    const why = e instanceof Error && !['TypeError', 'TimeoutError', 'SyntaxError'].includes(e.name) ? e.message : '';
+    el('heard').textContent = `${t('No draft came, your mission is as it was.', 'Черновик не пришёл, ваша миссия осталась прежней.')} ${why || t('Is the program still running?', 'Программа ещё запущена?')}`;
+  } finally {
+    propose.removeAttribute('aria-disabled');
+  }
+};
+el('back').onclick = () => {
+  // The two change places, so nothing that was changed in either is lost.
+  if (before) [before, draft] = [draft, before];
+  mine = !mine;
+  drawBack();
+  el('heard').textContent = mine ? t('Your previous mission is back.', 'Ваша прежняя миссия на месте.') : t('This is the draft by Claude Code, with your changes.', 'Это черновик от Claude Code, с вашими правками.');
   draw();
 };
 run.onclick = () => { location.href = `./?given=own${russian ? '&lang=ru' : ''}`; };

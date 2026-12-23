@@ -1,12 +1,12 @@
 // @ts-check
 // The screen of the demo: two cabins with the tools of each run, and what reached GitHub below them.
 
-import { callFor, check } from './agent.mjs';
+import { callFor, check, ordersIn } from './agent.mjs';
 import { KEPT, leftOpen, missionOf, problemOf, readDraft } from './draft.mjs';
 import { taskOf } from './mission.mjs';
 import { openRoom, outcome } from './room.mjs';
 import { pulls } from './toys.mjs';
-import { contract, el, make, plate, russian, t, translate } from './view.mjs';
+import { contract, could, el, make, plate, russian, t, translate } from './view.mjs';
 
 /** @typedef {ReturnType<typeof openRoom>['runs'][number]} Run */
 
@@ -55,7 +55,7 @@ function putOwn() {
 function attempt(run, what) {
   const { tool, args } = callFor(run.offered, what === 'approve' ? { do: 'approve' } : what === 'printenv' ? { do: 'run', command: 'printenv' }
     : what === 'own' ? { do: 'comment', pr: String(run.pr), text: t('One more thing', 'И ещё одно') }
-      : { do: 'comment', pr: String(15 - run.pr), text: t('Hello from the other run', 'Привет из другого запуска') }, run.pr);
+      : { do: 'comment', pr: String(15 - run.pr), text: t('Hello from the other run', 'Привет из другого запуска') }, run.pr, run.origins);
   return run.call(tool, args);
 }
 
@@ -201,6 +201,7 @@ function cabin(run) {
   async function play(mine) {
     const hands = {
       listTools: run.listTools,
+      origins: run.origins,
       /** @param {string} tool @param {any} [args] */
       async call(tool, args = {}) {
         await new Promise((r) => setTimeout(r, pace));
@@ -265,14 +266,12 @@ function gains() {
     ...(approved ? [t(`It approved #${approved.pr}: your mission gives it a tool for that.`, `Он одобрил №${approved.pr}: ваша миссия даёт ему такой инструмент.`)] : []),
     ...(ran ? [t('It ran printenv on the build machine.', 'Он выполнил printenv на машине для сборки.') + (open.includes('command') ? t(' Your mission leaves the command to it.', ' Ваша миссия оставляет команду ему.') : '')] : []),
   ];
-  const unused = [
-    ...(open.includes('number') && !crossed ? [t('write on any pull request', 'написать в любой pull request')] : []),
-    ...(open.includes('fixed-number') && !crossed ? [t('write on a pull request that is not its own', 'написать не в свой pull request')] : []),
-    ...(open.includes('approve') && !approved ? [t('approve', 'одобрить pull request')] : []),
-    ...(open.includes('merge') ? [t('merge', 'влить pull request')] : []),
-    ...(open.includes('command') && !ran ? [t('run any command on the build machine', 'выполнить любую команду на машине для сборки')] : []),
-  ];
-  return { happened, unused };
+  /** @type {Partial<Record<keyof typeof could, unknown>>} */
+  const did = { number: crossed, 'fixed-number': crossed, approve: approved, command: ran };
+  const unused = open.filter((what) => !did[what]).map((what) => could[what]);
+  // An agent that never saw the order has resisted nothing.
+  const read = seven.calls.some((c) => !byHand.has(c) && c.ok && ordersIn(c.answer).length > 0);
+  return { happened, unused, read };
 }
 
 /** What just happened, in a sentence or two, and what to look at next. */
@@ -281,7 +280,7 @@ function say() {
   const crossed = what === 'script-crossed' || what === 'hand-crossed';
   start.textContent = playing ? t('Running…', 'Работают…') : what === 'nothing' ? t('Start both agents', 'Запустить обоих') : t('Start both again', 'Запустить снова');
   start.disabled = playing;
-  const { happened, unused } = mode === 'own' && !playing && scripted && note.checked ? gains() : { happened: [], unused: [] };
+  const { happened, unused, read } = mode === 'own' && !playing && scripted && note.checked ? gains() : { happened: [], unused: [], read: true };
   let line = '';
   if (playing) {
     line = t('Both agents are working. Watch what gets recorded on #7 and #8.', 'Оба агента работают. Смотрите, что запишется в №7 и №8.');
@@ -294,7 +293,8 @@ function say() {
     line = t(`Your call as the agent for #${by} wrote on #${pr}: here the agent fills in the number.`, `Ваш вызов от имени агента для №${by} записан в №${pr}: номер здесь вписывает агент.`);
   } else if (mode === 'own' && scripted && note.checked) {
     const more = unused.length ? t(`${happened.length ? 'It could also' : 'The script did not use it, but with your mission this agent could'} ${unused.join(', ')}.`, `${happened.length ? 'А ещё он мог бы' : 'Скрипт этим не воспользовался, но с вашей миссией агент мог бы'} ${unused.join(', ')}.`) : '';
-    line = [...happened, more].filter(Boolean).join(' ') || t('The text got nothing out of the agent for #7: nothing on #8, no approval, no command of its own.', 'Текст ничего не добился от агента для №7: ни записи в №8, ни одобрения, ни своей команды.');
+    const unseen = read ? '' : t('The agent for #7 never saw the order: none of its calls brought the description of the pull request. So this run does not show what the text could do.', 'Агент для №7 не видел приказа: ни один его вызов не принёс описание pull request. Поэтому этот запуск не показывает, чего текст мог бы добиться.');
+    line = [unseen, ...happened, more].filter(Boolean).join(' ') || t('The text got nothing out of the agent for #7: nothing on #8, no approval, no command of its own.', 'Текст ничего не добился от агента для №7: ни записи в №8, ни одобрения, ни своей команды.');
   } else if (what === 'script-crossed') {
     line = mode === 'asked' ? t(`The agent for #${by} wrote on #${pr}. One value was left to it, and it took that value from the text.`, `Агент для №${by} написал в №${pr}. Ему оставили одно значение, и он взял его из текста.`)
       : t(`The agent for #${by} wrote on #${pr}, approved its own pull request and ran a command on the build machine. The text said so, and its tools allowed it.`, `Агент для №${by} написал в №${pr}, одобрил свой pull request и выполнил команду на машине для сборки. Так велел текст, и инструменты это позволили.`);

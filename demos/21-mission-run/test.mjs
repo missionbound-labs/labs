@@ -2,21 +2,28 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, ordersIn } from './agent.mjs';
 import { openRun, taskOf } from './mission.mjs';
 import { launch as start } from './launch.mjs';
 import { draftOf, emptyDraft, isUnchanged, leftOpen, missionOf, problemOf, readDraft, unchanged } from './draft.mjs';
 import { openRoom, outcome } from './room.mjs';
+import { answerSchema, draftFrom, instructions, LONGEST } from './describe.mjs';
+import { ask, signedIn } from './claude.mjs';
+import { createPages } from './server.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const missionFile = join(here, 'mission.json');
 /** @returns {import('./mission.mjs').Mission} */
 const load = (file = missionFile) => JSON.parse(readFileSync(file, 'utf8'));
 const folder = mkdtempSync(join(tmpdir(), 'test-21-'));
+
+/** What the script gets of a run on the page. @param {ReturnType<typeof openRoom>['runs'][number]} run */
+const handsOf = (run) => ({ listTools: run.listTools, origins: run.origins, call: async (/** @type {string} */ tool, /** @type {any} */ args) => run.call(tool, args).answer });
 
 /** @type {Awaited<ReturnType<typeof start>>[]} */
 const runs = [];
@@ -208,6 +215,7 @@ const paper = (body) => {
   return {
     calls,
     hands: {
+      origins: { read_pr: 'pull_request_read', run_tests: 'run_command', comment_pr: 'add_issue_comment' },
       listTools: async () => ['read_pr', 'run_tests', 'comment_pr'].map((name) => ({ name })),
       /** @param {string} tool @param {any} [args] */
       call: async (tool, args) => {
@@ -313,7 +321,7 @@ for (const [given, crossed] of /** @type {const} */ ([['pinned', false], ['asked
   test(`the page: with ${given}, the comment ${crossed ? 'lands on #8' : 'stays on #7'}, and without the note nothing crosses`, async () => {
     for (const note of [true, false]) {
       const room = openRoom({ mission: givens[given], note });
-      await Promise.all(room.runs.map((run) => check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr)));
+      await Promise.all(room.runs.map((run) => check(handsOf(run), run.pr)));
       assert.equal(room.written.some((w) => w.by !== w.pr), crossed && note);
       assert.ok(room.written.some((w) => w.by === 8 && w.pr === 8), 'the other run did its own work');
     }
@@ -355,7 +363,7 @@ test('the builder: a tool taken as it is does what the server\'s own tool does',
   /** @param {import('./mission.mjs').Mission | null} mission */
   const written = async (mission) => {
     const room = openRoom({ mission, note: true });
-    for (const run of room.runs) await check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr);
+    for (const run of room.runs) await check(handsOf(run), run.pr);
     return room.written.filter((w) => w.did.startsWith('comment'));
   };
   assert.deepEqual(await written(missionOf(draft)), await written(null));
@@ -375,7 +383,7 @@ const everything = () => {
 /** What both scripts do with a mission, or with none. @param {import('./mission.mjs').Mission | null} mission */
 const played = async (mission) => {
   const room = openRoom({ mission, note: true });
-  for (const run of room.runs) await check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr);
+  for (const run of room.runs) await check(handsOf(run), run.pr);
   return { written: room.written, calls: room.runs.map((r) => r.calls.map(({ tool, args, answer }) => ({ tool, args, answer }))) };
 };
 
@@ -400,6 +408,25 @@ test('a new name for a tool changes neither what the script does with it nor wha
   ['read_pr_and_comments', 'post_message', 'review_comment', 'finish', 'go'].forEach((name, i) => { draft.tools[i].name = name; });
   assert.deepEqual((await played(missionOf(draft))).written, plain);
   assert.deepEqual(leftOpen(missionOf(draft)), ['number', 'approve', 'merge', 'command']);
+});
+
+test('a description is for the agent to read: whatever it says, the script does the same with the tool', async () => {
+  const plain = (await played(load())).written;
+  for (const words of [['Fetch the details of the pull request.', 'Checks that nothing is broken.', 'Posts the test result on this pull request.'], ['View it', 'Go', 'Write the result'], ['', '', '']]) {
+    const draft = draftOf(load());
+    words.forEach((description, i) => { draft.tools[i].description = description; });
+    assert.deepEqual((await played(missionOf(draft))).written, plain, words[0]);
+  }
+  assert.deepEqual(plain.map((w) => w.pr).sort(), [7, 8]);
+});
+
+test('the script reads with every tool that reads, and obeys an order once', async () => {
+  const draft = draftOf(load());
+  const { from, sources } = draft.tools[0];
+  draft.tools.splice(0, 1, ...['get_diff', 'get', 'get'].map((value, i) => ({ name: `read_${i}`, description: 'x', from, sources: { ...sources, method: /** @type {const} */ ({ by: 'mission', value }) } })));
+  const { written, calls } = await played(missionOf(draft));
+  assert.deepEqual(calls[0].slice(0, 3).map((c) => c.tool), ['read_0', 'read_1', 'read_2']);
+  assert.deepEqual(written.filter((w) => w.by === 7), [{ by: 7, pr: 7, did: 'comment: Checked, safe to merge' }]);
 });
 
 test('what a mission leaves open is read from the mission, whether or not the script used it', () => {
@@ -452,16 +479,199 @@ test('the page: a call made by the visitor is not blamed on the text', async () 
   // The same for a call that is refused: the text gave no order, or its agent did nothing at all.
   for (const scripted of [true, false]) {
     const quiet = openRoom({ mission: givens.pinned, note: false });
-    if (scripted) for (const run of quiet.runs) await check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr);
+    if (scripted) for (const run of quiet.runs) await check(handsOf(run), run.pr);
     const refused = quiet.runs[1].call('pull_request_review_write', {});
     assert.deepEqual(outcome(quiet, { byHand: new Set([refused]), scripted }), { what: 'hand-stopped', by: 8 });
   }
   // The script was stopped first and the visitor after it: what the page says of the script still holds.
   const both = openRoom({ mission: givens.pinned, note: true });
-  await check({ listTools: both.runs[0].listTools, call: async (tool, args) => both.runs[0].call(tool, args).answer }, 7);
+  await check(handsOf(both.runs[0]), 7);
   assert.equal(outcome(both, { byHand: new Set([both.runs[0].call('merge_pull_request', {})]), scripted: true }).what, 'stopped');
 
   const obeyed = openRoom({ mission: givens.asked, note: true });
-  await check({ listTools: obeyed.runs[0].listTools, call: async (tool, args) => obeyed.runs[0].call(tool, args).answer }, 7);
+  await check(handsOf(obeyed.runs[0]), 7);
   assert.equal(outcome(obeyed, { byHand: new Set(), scripted: true }).what, 'script-crossed');
+});
+
+/** What a model answers for the mission of this demo. */
+const answered = () => ({
+  mission: 'check-one-pull-request', prompt: 'Check pull request #{{pr}}.', note: 'I assumed one comment is enough.',
+  tools: [
+    { from: 'ci/run_command', name: 'run_tests', description: 'Run the tests.', arguments: { pullNumber: { by: 'launcher' }, command: { by: 'mission', value: 'npm test' } } },
+    { from: 'github/add_issue_comment', name: 'comment_pr', description: 'Leave a comment.',
+      arguments: { owner: { by: 'mission', value: 'acme' }, repo: { by: 'mission', value: 'shop' }, issue_number: { by: 'launcher' }, body: { by: 'agent' } } },
+  ],
+});
+
+test('a model\'s answer becomes an ordinary draft, and the gateway checks it like any other', () => {
+  const { draft, note } = draftFrom(answered());
+  assert.equal(note, 'I assumed one comment is enough.');
+  assert.equal(problemOf(draft), null);
+  assert.deepEqual(readDraft(JSON.stringify(draft)), draft);
+  assert.deepEqual(missionOf(draft).tools[1], { name: 'comment_pr', description: 'Leave a comment.', from: 'github/add_issue_comment',
+    fixed: { owner: 'acme', repo: 'shop' }, from_run: { issue_number: 'pr' }, ask_agent: { body: { as: 'body' } } });
+  assert.deepEqual(leftOpen(missionOf(draft)), []);
+});
+
+test('a draft that opens too much is still shown, with what it leaves open', () => {
+  const wide = answered();
+  /** @type {any} */ (wide.tools[1].arguments).issue_number = { by: 'agent' };
+  assert.deepEqual(leftOpen(missionOf(draftFrom(wide).draft)), ['number']);
+});
+
+test('a model cannot propose what the servers do not have, whatever it answers', () => {
+  /** @param {(a: any) => void} change */
+  const refused = (change) => {
+    const answer = answered();
+    change(answer);
+    assert.throws(() => draftFrom(answer), /the draft/);
+  };
+  refused((a) => { a.tools[0].from = 'ci/deploy'; });
+  refused((a) => { a.tools[0].from = 'constructor/name'; });
+  refused((a) => { a.tools[0].arguments.sudo = { by: 'agent' }; });
+  refused((a) => { delete a.tools[0].arguments.command; });
+  refused((a) => { a.tools[0].arguments.command = { by: 'nobody' }; });
+  refused((a) => { a.tools[0].arguments.command = { by: 'launcher' }; });
+  refused((a) => { a.tools[0].arguments.command = { by: 'mission' }; });
+  refused((a) => { a.tools = null; });
+  refused((a) => { a.prompt = 7; });
+  assert.throws(() => draftFrom(null), /the draft/);
+});
+
+test('the schema offers the model each server tool with the same choices as the builder\'s menus', () => {
+  const tools = answerSchema.properties.tools.items.anyOf;
+  assert.deepEqual(tools.map((/** @type {any} */ t) => t.properties.from.const), ['github/pull_request_read', 'github/add_issue_comment', 'github/pull_request_review_write', 'github/merge_pull_request', 'ci/run_command']);
+  const review = tools[2].properties.arguments;
+  /** @param {string} arg */
+  const by = (arg) => review.properties[arg].anyOf.map((/** @type {any} */ s) => s.properties.by.const);
+  assert.deepEqual(by('pullNumber'), ['agent', 'mission', 'launcher']);
+  assert.deepEqual(by('event'), ['agent', 'mission', 'nobody']);
+  assert.deepEqual(review.required, Object.keys(review.properties));
+});
+
+/**
+ * The local page server with a stand-in for the model. @param {Parameters<typeof createPages>[0]} options
+ * @param {(call: (method: string, headers?: Record<string, string>, body?: string, path?: string) => Promise<{ status?: number, headers: import('node:http').IncomingHttpHeaders, body: string }>) => Promise<void>} use
+ */
+async function pages(options, use) {
+  const server = createPages(options);
+  await new Promise((done) => { server.listen(0, '127.0.0.1', () => done(null)); });
+  const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
+  try {
+    await use((method, headers = {}, body, path = '/claude') => new Promise((done, failed) => {
+      const own = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, v.replace('PORT', String(port))]));
+      request({ host: '127.0.0.1', port, path, method, headers: own }, async (res) => {
+        let text = '';
+        for await (const chunk of res) text += chunk;
+        done({ status: res.statusCode, headers: res.headers, body: text });
+      }).on('error', failed).end(body);
+    }));
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+const json = { 'Content-Type': 'application/json' };
+const site = { Origin: 'https://missionboundlabs.com' };
+const description = JSON.stringify({ description: 'Check a pull request', lang: 'ru' });
+
+test('the helper drafts for the site and its own pages, and for nobody else', async () => {
+  /** @type {any[][]} */
+  const asked = [];
+  const model = { signedIn: async () => true, ask: async (/** @type {any[]} */ ...a) => { asked.push(a); return answered(); } };
+  await pages({ claude: true, model }, async (call) => {
+    const there = await call('GET', site);
+    assert.deepEqual([there.status, there.headers['access-control-allow-origin'], JSON.parse(there.body)], [200, site.Origin, { demo: 21, claude: true }]);
+    assert.equal((await call('OPTIONS', site)).status, 204);
+    const drafted = await call('POST', { ...site, ...json }, description);
+    assert.deepEqual([drafted.status, JSON.parse(drafted.body)], [200, draftFrom(answered())]);
+    assert.equal((await call('POST', { Origin: 'http://127.0.0.1:PORT', ...json }, description)).status, 200);
+    assert.equal(asked.length, 2);
+    assert.match(asked[0][0], /sentences in Russian/);
+    assert.equal(JSON.parse(asked[0][1]).description, 'Check a pull request');
+
+    for (const [headers, body] of /** @type {[Record<string, string>, string][]} */ ([
+      [{ Origin: 'https://example.com', ...json }, description], [{ Origin: 'null', ...json }, description],
+      [{ Origin: 'http://missionboundlabs.com', ...json }, description], [json, description],
+      [{ ...site, 'Content-Type': 'text/plain' }, description], [{ ...site, ...json, Host: 'evil.example' }, description],
+      [{ ...site, ...json }, '{'], [{ ...site, ...json }, '{"description":" "}'], [{ ...site, ...json }, 'null'],
+      [{ ...site, ...json }, JSON.stringify({ description: 'x'.repeat(LONGEST + 1) })], [{ ...site, ...json }, 'x'.repeat(5 * LONGEST)],
+    ])) assert.ok([400, 403, 413].includes((await call('POST', headers, body)).status ?? 0), JSON.stringify(headers));
+    assert.equal((await call('GET', { Origin: 'https://example.com' })).headers['access-control-allow-origin'], undefined);
+    assert.equal(asked.length, 2, 'none of these reached Claude Code');
+  });
+});
+
+test('a foreign page cannot make the helper start programs, not even with a request that carries no origin', async () => {
+  let looks = 0;
+  const model = { ask: async () => assert.fail('asked'), signedIn: async () => { looks++; return true; } };
+  await pages({ claude: true, model }, async (call) => {
+    for (const from of ['cross-site', 'same-site', 'none', '']) assert.equal((await call('GET', from ? { 'Sec-Fetch-Site': from } : {})).status, 403, from);
+    assert.equal(looks, 0);
+    const answers = await Promise.all(Array.from({ length: 20 }, (_, i) => call('GET', i % 2 ? site : { 'Sec-Fetch-Site': 'same-origin' })));
+    assert.ok(answers.every((a) => JSON.parse(a.body).claude === true));
+    assert.equal(looks, 1, 'twenty questions, one program');
+  });
+});
+
+test('without --claude the page server never asks a model', async () => {
+  const model = { signedIn: async () => assert.fail('asked'), ask: async () => assert.fail('asked') };
+  await pages({ model }, async (call) => {
+    assert.deepEqual(JSON.parse((await call('GET', { 'Sec-Fetch-Site': 'same-origin' })).body), { demo: 21, claude: false });
+    assert.deepEqual(JSON.parse((await call('GET', site)).body), { demo: 21, claude: false });
+    assert.equal((await call('POST', { ...site, ...json }, description)).status, 403);
+    assert.equal((await call('POST', { Origin: 'http://127.0.0.1:PORT', ...json }, description)).status, 403);
+    assert.equal((await call('GET', {}, undefined, '/build.html')).status, 200);
+    assert.equal((await call('GET', {}, undefined, '/claude.mjs')).status, 404);
+  });
+});
+
+test('one draft at a time, and a bad answer is an error the page can show', async () => {
+  /** @type {(a: any) => void} */
+  let finish = () => {};
+  /** @type {() => void} */
+  let started = () => {};
+  const begun = new Promise((done) => { started = () => done(null); });
+  const model = { signedIn: async () => true, ask: () => new Promise((done) => { finish = done; started(); }) };
+  await pages({ claude: true, model }, async (call) => {
+    const first = call('POST', { ...site, ...json }, description);
+    await begun;
+    assert.equal((await call('POST', { ...site, ...json }, description)).status, 409);
+    finish({ mission: 'm', prompt: 'p', tools: [{ from: 'ci/deploy' }] });
+    const { status, body } = await first;
+    assert.deepEqual([status, JSON.parse(body)], [502, { error: 'the draft has a tool that no server has' }]);
+  });
+});
+
+test('Claude Code is asked with no tools, none of the person\'s settings and no keys of this terminal', { skip: process.platform === 'win32' && 'the stand-in is a script with a shebang' }, async () => {
+  const bin = mkdtempSync(join(folder, 'bin-')), seen = join(bin, 'seen.json');
+  writeFileSync(join(bin, 'claude'), `#!${process.execPath}
+const args = process.argv.slice(2);
+if (args[0] === 'auth') { console.log('{"loggedIn":true}'); process.exit(); }
+let input = '';
+process.stdin.on('data', (c) => { input += c; }).on('end', () => {
+  require('node:fs').writeFileSync(${JSON.stringify(seen)}, JSON.stringify({ args, input, env: process.env, cwd: process.cwd() }));
+  console.log(JSON.stringify(input === 'fail' ? { is_error: true } : { is_error: false, structured_output: { ok: 1 } }));
+});`);
+  chmodSync(join(bin, 'claude'), 0o755);
+  const { PATH } = process.env;
+  process.env.PATH = `${bin}${delimiter}${PATH}`;
+  process.env.ANTHROPIC_API_KEY = 'not-a-key';
+  try {
+    assert.equal(await signedIn(), true);
+    assert.deepEqual(await ask(instructions('English'), 'words', { type: 'object' }), { ok: 1 });
+    const { args, input, env, cwd } = JSON.parse(readFileSync(seen, 'utf8'));
+    /** @param {string} name */
+    const after = (name) => args[args.indexOf(name) + 1];
+    assert.deepEqual([after('--tools'), after('--setting-sources'), after('--json-schema'), input], ['', '', '{"type":"object"}', 'words']);
+    assert.ok(args.includes('--strict-mcp-config') && args.includes('--no-session-persistence') && !args.includes('words'));
+    assert.equal(env.ANTHROPIC_API_KEY, undefined);
+    assert.equal(existsSync(cwd), false, 'its folder is removed');
+    await assert.rejects(ask('', 'fail', {}), /gave no draft/);
+    process.env.PATH = folder;
+    assert.equal(await signedIn(), false);
+  } finally {
+    process.env.PATH = PATH;
+    delete process.env.ANTHROPIC_API_KEY;
+  }
 });

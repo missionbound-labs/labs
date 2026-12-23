@@ -129,14 +129,20 @@ footer { padding: 24px 0 44px; font-size: 15px; color: var(--weak) }
 #servers h3 { margin: 14px 0 4px }
 .raw { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 12px; background: white; border-bottom: 1px solid var(--steel) }
 .raw small { display: block; font-size: 14px; color: var(--weak); margin-top: 3px }
-.raw button, #save { flex: none; background: white; border: 1px solid #7288ab; border-radius: 4px; padding: 4px 12px; font-size: 14px; min-height: 34px }
-.raw button:hover, #save:hover { background: var(--sky) }
+.raw button, #save, #back, #look { flex: none; background: white; border: 1px solid #7288ab; border-radius: 4px; padding: 4px 12px; font-size: 14px; min-height: 34px }
+.raw button:hover, #save:hover, #back:hover, #look:hover { background: var(--sky) }
 .wide { display: grid; gap: 3px; font-size: 14px; margin-bottom: 10px }
 #builder input, #builder select, textarea { font: 15px "Segoe UI", system-ui, sans-serif; background: white; color: var(--ink); border: 1px solid #7288ab; border-radius: 3px; padding: 5px 7px; min-height: 34px; width: 100%; min-width: 0 }
+#describe, #connect { margin-bottom: 18px }
+#describe .told { margin-top: 0 }
+#propose { flex: none }
+#propose[aria-disabled=true] { opacity: .55; cursor: progress }
+#open:empty { display: none }
 #none p { margin: 6px 0 10px }
 .card { border-top: 1px solid #ffffff40; padding: 14px 0 }
 .card .title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; font-size: 14px }
 .card .title input { flex: 1 1 180px; width: auto; font: 700 15px Consolas, ui-monospace, monospace }
+.card .title input + span + button + input { flex: 1 0 100%; font: 14px "Segoe UI", system-ui, sans-serif }
 .row { display: grid; grid-template-columns: 112px 5fr 4fr; align-items: center; gap: 4px 10px; padding: 4px 0 4px 10px; border-left: 6px solid white }
 .row[data-by=mission] { border-color: var(--steel) }
 .row[data-by=launcher] { border-color: var(--plate) }
