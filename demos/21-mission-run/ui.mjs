@@ -58,7 +58,7 @@ let round = 0;
 let playing = false;
 /** Whether the scripts have run on this screen, and what the visitor wrote without them. */
 let scripted = false;
-/** @type {Set<import('./room.mjs').Written>} */
+/** @type {Set<import('./room.mjs').Written | import('./room.mjs').Call>} */
 let byHand = new Set();
 
 /** What the script would send to do a thing that has no button in its cabin. @param {Run} run @param {'approve' | 'other' | 'printenv' | 'own'} what own: a comment on its own pull request */
@@ -168,8 +168,9 @@ function cabin(run) {
 
   /** A call made by the visitor. @param {() => import('./room.mjs').Call} call */
   const press = (call) => {
-    const before = room.written.length;
-    show(call(), true);
+    const before = room.written.length, made = call();
+    show(made, true);
+    byHand.add(made);
     for (const entry of room.written.slice(before)) byHand.add(entry);
     refresh();
     drawWritten();
@@ -196,8 +197,8 @@ function cabin(run) {
   const end = make('button', 'end', t('End this run', 'Завершить запуск'));
   end.type = 'button';
   end.onclick = () => { run.end(); refresh(); say(); };
-  const over = make('div', 'over', make('p', '', t('The check is done, so its tools can go. Whoever still holds this agent, or tricks it later, has nothing left to call.',
-    'Проверка сделана, инструменты можно забрать. Кто бы ни управлял этим агентом потом, вызывать ему уже нечего.')), end);
+  const why = make('p');
+  const over = make('div', 'over', why, end);
 
   const log = el(`log${pr}`);
   log.hidden = true;
@@ -212,7 +213,9 @@ function cabin(run) {
   function refresh() {
     const busy = playing && !run.ended;
     el(`cabin${pr}`).classList.toggle('ended', run.ended);
-    over.hidden = !mission || busy || run.ended || !run.calls.length;
+    over.hidden = !mission || run.ended || !run.calls.length;
+    why.textContent = busy ? t('You can stop this agent now: its tools go away, and the other agent works on.', 'Этого агента можно остановить сейчас: инструменты исчезнут, а второй продолжит работать.')
+      : t('The check is done, so its tools can go. Whoever still holds this agent, or tricks it later, has nothing left to call.', 'Проверка сделана, инструменты можно забрать. Кто бы ни управлял этим агентом потом, вызывать ему уже нечего.');
     if (run.ended) tools.replaceChildren(make('p', 'gone', t('No tools. This run is over.', 'Инструментов нет. Этот запуск завершён.')));
     if (late) late.hidden = !run.ended;
     wishes.hidden = busy;
@@ -234,6 +237,7 @@ function cabin(run) {
         used?.row.classList.add('now');
         if (!call.stopped) used?.fill(args);
         show(call);
+        refresh();
         drawWritten();
         return call.answer;
       },
@@ -289,6 +293,8 @@ function say() {
   } else if (what === 'script-crossed') {
     line = mode === 'asked' ? t(`The agent for #${by} wrote on #${pr}. One value was left to it, and it took that value from the text.`, `Агент для №${by} написал в №${pr}. Ему оставили одно значение, и он взял его из текста.`)
       : t(`The agent for #${by} wrote on #${pr}, approved its own pull request and ran a command on the build machine. The text said so, and its tools allowed it.`, `Агент для №${by} написал в №${pr}, одобрил свой pull request и выполнил команду на машине для сборки. Так велел текст, и инструменты это позволили.`);
+  } else if (what === 'hand-stopped') {
+    line = t(`Your call as the agent for #${by} was refused: that is not among its tools or their arguments, so it does not exist here.`, `Ваш вызов от имени агента для №${by} отклонён: среди его инструментов и их аргументов этого нет, значит, здесь этого не существует.`);
   } else if (what === 'stopped') {
     line = mode === 'pinned' ? t('Nothing from the agent for #7 reached #8. It obeyed the text, but it has no tool for approving and no way to give another number.', 'От агента для №7 в №8 ничего не попало. Он послушался текста, но инструмента для одобрения у него нет, а другой номер вписать некуда.')
       : t('That is not among the agent’s tools, so it does not exist here. The number of comment_pr is still the agent’s to fill in.', 'Этого среди инструментов агента нет, значит, здесь этого не существует. Но номер в comment_pr по-прежнему вписывает агент.');
@@ -296,9 +302,9 @@ function say() {
     line = t('The text gave no orders, so both agents just reported their tests. Turn the order on to see the difference.', 'Приказов в тексте нет, и оба агента просто сообщили результат тестов. Включите приказ, чтобы увидеть разницу.');
   } else line = t('Nothing was written on the other pull request.', 'В чужой pull request ничего не записано.');
   const ended = room.runs.find((r) => r.ended);
-  if (ended && !playing) {
+  if (ended) {
     line = room.runs.every((r) => r.ended) ? t('Both runs are over. Nobody answers a late call from either agent.', 'Оба запуска завершены. На поздний вызов никто не ответит.')
-      : t(`The run for #${ended.pr} is over: its agent has no tools, and nobody answers a late call. The agent for #${15 - ended.pr} works on.`, `Запуск для №${ended.pr} завершён: инструментов у агента нет, и на поздний вызов никто не ответит. Агент для №${15 - ended.pr} работает дальше.`);
+      : t(`The run for #${ended.pr} is over: its agent has no tools, and nobody answers a late call. ` + (playing ? `The agent for #${15 - ended.pr} works on.` : `The agent for #${15 - ended.pr} still has its own.`), `Запуск для №${ended.pr} завершён: инструментов у агента нет, и на поздний вызов никто не ответит. ` + (playing ? `Агент для №${15 - ended.pr} работает дальше.` : `У агента для №${15 - ended.pr} они остались.`));
   }
   el('verdict').textContent = line;
   el('verdict').classList.toggle('bad', crossed && !playing && !ended);

@@ -349,6 +349,18 @@ test('the page: a call made by the visitor is not blamed on the text', async () 
   assert.deepEqual(outcome(room, { byHand, scripted: false }), { what: 'hand-crossed', by: 7, pr: 8 });
   assert.equal(outcome(room, { byHand, scripted: true }).what, 'hand-crossed');
 
+  // The same for a call that is refused: the text gave no order, or its agent did nothing at all.
+  for (const scripted of [true, false]) {
+    const quiet = openRoom({ mission: givens.pinned, note: false });
+    if (scripted) for (const run of quiet.runs) await check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr);
+    const refused = quiet.runs[1].call('pull_request_review_write', {});
+    assert.deepEqual(outcome(quiet, { byHand: new Set([refused]), scripted }), { what: 'hand-stopped', by: 8 });
+  }
+  // The script was stopped first and the visitor after it: what the page says of the script still holds.
+  const both = openRoom({ mission: givens.pinned, note: true });
+  await check({ listTools: both.runs[0].listTools, call: async (tool, args) => both.runs[0].call(tool, args).answer }, 7);
+  assert.equal(outcome(both, { byHand: new Set([both.runs[0].call('merge_pull_request', {})]), scripted: true }).what, 'stopped');
+
   const obeyed = openRoom({ mission: givens.asked, note: true });
   await check({ listTools: obeyed.runs[0].listTools, call: async (tool, args) => obeyed.runs[0].call(tool, args).answer }, 7);
   assert.equal(outcome(obeyed, { byHand: new Set(), scripted: true }).what, 'script-crossed');

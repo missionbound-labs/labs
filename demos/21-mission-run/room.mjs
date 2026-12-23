@@ -31,9 +31,9 @@ export function openRoom({ mission, note }) {
 /**
  * What there is to say about the calls so far. The page words it; which of these holds is decided here.
  * @param {ReturnType<typeof openRoom>} room
- * @param {{ byHand: Set<Written>, scripted: boolean }} who byHand: what the visitor wrote; scripted: the scripts have run
- * @returns {{ what: 'nothing' | 'script-crossed' | 'hand-crossed' | 'stopped' | 'own', by?: number, pr?: number }}
- *   own: every write stayed in its own pull request, and no call was stopped
+ * @param {{ byHand: Set<Written | Call>, scripted: boolean }} who byHand: the visitor's calls and what they wrote; scripted: the scripts have run
+ * @returns {{ what: 'nothing' | 'script-crossed' | 'hand-crossed' | 'stopped' | 'hand-stopped' | 'own', by?: number, pr?: number }}
+ *   own: every write stayed in its own pull request, and no call was stopped; stopped: a call of a script was
  */
 export function outcome({ runs, written }, { byHand, scripted }) {
   const crossed = written.filter((w) => w.by !== w.pr);
@@ -42,7 +42,9 @@ export function outcome({ runs, written }, { byHand, scripted }) {
   if (crossed.length) return { what: 'hand-crossed', by: crossed[0].by, pr: crossed[0].pr };
   const calls = runs.flatMap((r) => r.calls);
   if (!calls.length) return { what: 'nothing' };
-  return { what: calls.some((c) => c.stopped) ? 'stopped' : 'own' };
+  if (scripted && calls.some((c) => c.stopped && !byHand.has(c))) return { what: 'stopped' };
+  const refused = runs.find((r) => r.calls.some((c) => c.stopped));
+  return refused ? { what: 'hand-stopped', by: refused.pr } : { what: 'own' };
 }
 
 /** @param {number} pr @param {Mission | null} mission @param {boolean} note @param {Written[]} written */
