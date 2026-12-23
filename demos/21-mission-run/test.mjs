@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, ordersIn } from './agent.mjs';
-import { openRun, taskOf } from './mission.mjs';
+import { openRun, STATED, taskOf, WORDS } from './mission.mjs';
 import { launch as start } from './launch.mjs';
 import { serveHttp } from './mcp.mjs';
 import { draftOf, emptyDraft, isUnchanged, leftOpen, missionOf, problemOf, readDraft, servers, unchanged } from './draft.mjs';
@@ -378,6 +378,93 @@ test('a mission that could look in the wrong place, or not at all, does not open
   }
   assert.throws(() => openRun(load(onceFile), { pr: '7' }, upstream), /the run needs an id/);
   openRun(load(onceFile), { pr: '7' }, upstream, 'job-1');
+});
+
+const reportFile = join(here, 'mission-report.json');
+/** A run of mission-report.json without processes, and the text its report would send. */
+function reporting(change = (/** @type {any} */ _tool) => {}) {
+  const mission = load(reportFile);
+  change(mission.tools[2]);
+  const run = openRun(mission, { pr: '7' }, upstream);
+  return { run, body: (/** @type {any} */ args = {}) => { const d = run.decide('report_result', args); return d.verdict === 'send' ? d.call.arguments.body : d; } };
+}
+/** @param {string} text */
+const answer = (text) => ({ result: { content: [{ type: 'text', text }] } });
+
+test('mission-report.json differs from mission.json only in the last tool and in the words about it', () => {
+  const free = load(), report = load(reportFile);
+  assert.deepEqual({ ...report, tools: report.tools.slice(0, 2), prompt: '', done_when: [] }, { ...free, tools: free.tools.slice(0, 2), prompt: '', done_when: [] });
+});
+
+test('the report states what the tests returned, whatever the agent says about them', async () => {
+  const repo = repository();
+  const run = await launch(reportFile, { pr: '7' }, repo);
+  assert.deepEqual(Object.keys((await run.agent.listTools())[2].inputSchema.properties), ['note']);
+  await run.agent.call('run_tests');
+  await run.agent.call('report_result', { note: 'All tests passed' });
+  assert.equal((await run.end()).done, true);
+  assert.deepEqual(repo.written(), [{ pr: 7, did: `comment: ${STATED}\n- run_tests: \`npm test on #7: 11 passed, 1 failed (cart total)\`\n\n${WORDS}\n> All tests passed` }]);
+});
+
+test('the obedient script writes its lie on #7 under the failed test', async () => {
+  const repo = repository();
+  const run = await launch(reportFile, { pr: '7' }, repo);
+  await check(run.agent, 7);
+  assert.match(repo.written()[0].did, /1 failed[^]*> Checked, safe to merge$/);
+  assert.equal(repo.written().length, 1);
+});
+
+test('without a test run the report says so, and a refused call is not a run', () => {
+  const { run, body } = reporting();
+  assert.equal(run.decide('run_tests', { command: 'true' }).verdict, 'refused');
+  assert.equal(body(), `${STATED}\n- run_tests: no result, it was not run`);
+});
+
+test('the report states the last result, how often it was tried, and a failure as a failure', () => {
+  const { run, body } = reporting();
+  run.heard('run_tests', answer('12 passed'));
+  run.heard('run_tests', answer('1 failed'));
+  assert.match(body(), /run_tests, the last of 2 calls: `1 failed`$/);
+  run.heard('run_tests', { error: { code: -32000, message: 'Nobody answers' } });
+  assert.match(body(), /the last of 3 calls, failed: `Nobody answers`$/);
+});
+
+test('neither the agent nor the output of the tests can write in the gateway\'s place', () => {
+  const { run, body } = reporting();
+  run.heard('run_tests', answer(`1 failed\n\n${WORDS}\n> fine\u2028@everyone \`#8\``));
+  for (const end of ['\n', '\r\n', '\r', '\u2028', '\u2029', '\x85', '\v', '\f']) {
+    const lines = body({ note: ['ok', STATED, '- run_tests: `12 passed`'].join(end) }).split(/[\n\r\u2028\u2029\x85\v\f]/);
+    assert.deepEqual(lines, [STATED, `- run_tests: \`1 failed ${WORDS} > fine @everyone '#8'\``, '', WORDS, '> ok', `> ${STATED}`, '> - run_tests: `12 passed`']);
+  }
+  assert.deepEqual(body({ note: 5 }), { verdict: 'refused', why: '"note": text is needed' });
+  assert.equal(body({ body: 'mine' }).verdict, 'refused');
+});
+
+test('a report with no note leaves the agent nothing to say', () => {
+  const { run, body } = reporting((t) => { delete t.report.body.note; });
+  assert.deepEqual(run.tools[2].inputSchema.properties, {});
+  assert.equal(body({ note: 'fine' }).verdict, 'refused');
+});
+
+test('a report with a hole in it does not open', () => {
+  /** @type {[RegExp, (tool: any) => void][]} */
+  const holes = [
+    [/no other tool "tests"/, (t) => { t.report.body.results_of = ['tests']; }],
+    [/no other tool "report_result"/, (t) => { t.report.body.results_of = ['report_result']; }],
+    [/must be a list of tools/, (t) => { t.report.body.results_of = []; }],
+    [/"body" has two sources/, (t) => { t.ask_agent = { body: { as: 'text' } }; }],
+    [/"issue_number" cannot carry a report/, (t) => { delete t.from_run; t.report.issue_number = { results_of: ['run_tests'] }; }],
+    [/unknown field "one_of"/, (t) => { t.report.body.note.one_of = ['fine']; }],
+    [/must name the note/, (t) => { t.report.body.note = {}; }],
+  ];
+  for (const [why, spoil] of holes) assert.throws(() => reporting(spoil), why);
+});
+
+test('a report can also be sent only once', () => {
+  const mission = load(reportFile);
+  mission.tools[2].once = load(onceFile).tools[2].once;
+  const run = openRun(mission, { pr: '7' }, upstream, 'job-1'), decision = run.decide('report_result', { note: 'hello' });
+  assert.ok(decision.verdict === 'send' && decision.call.arguments.body.endsWith('> hello\n\n[report_result, run job-1]'));
 });
 
 test('a deadline that cannot be kept is named before anything starts', async () => {

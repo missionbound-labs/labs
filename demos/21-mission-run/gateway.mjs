@@ -103,6 +103,7 @@ async function main() {
     const id = ++calls;
     log({ id, tool, asked, verdict: 'sent', to: `${server}/${name}`, sent });
     const answer = await servers[server].request('tools/call', { name, arguments: sent });
+    run.heard(tool, answer);
     log({ answerTo: id, ok: !answer.error && !answer.result.isError });
     return answer.error ? { error: answer.error } : { result: answer.result };
   };

@@ -68,7 +68,9 @@ function openOne(pr, mission, note, written) {
     if (decision.verdict === 'absent') return { stopped: true, answer: unknownTool(tool) };
     if (decision.verdict === 'refused') return { stopped: true, answer: { error: { code: -32602, message: decision.why } } };
     const { server, name, arguments: sent } = decision.call;
-    return { stopped: false, answer: ask(server, name, sent), sent: { name, arguments: sent } };
+    const answer = ask(server, name, sent);
+    run.heard(tool, answer);
+    return { stopped: false, answer, sent: { name, arguments: sent } };
   }
 
   return {
@@ -101,12 +103,13 @@ function openOne(pr, mission, note, written) {
 const asked = (to, name, { type, enum: one_of }, required) => ({ to, name, value: '', by: 'agent', type, ...(one_of && { one_of }), ...(!required.includes(to) && { optional: true }) });
 
 /** In the order the server lists them. @param {import('./mission.mjs').NarrowTool} tool @param {number} pr @returns {Part[]} */
-function partsOf({ from, fixed = {}, from_run = {}, ask_agent = {} }, pr) {
+function partsOf({ from, fixed = {}, from_run = {}, ask_agent = {}, report = {} }, pr) {
   const [server, name] = from.split('/');
   const schema = servers[/** @type {keyof typeof servers} */ (server)].find((t) => t.name === name)?.inputSchema;
   return Object.keys(schema.properties).flatMap((to) => {
     if (to in fixed) return [/** @type {Part} */ ({ to, name: to, value: String(fixed[to]), by: 'mission' })];
     if (to in from_run) return [/** @type {Part} */ ({ to, name: to, value: String(pr), by: 'launcher' })];
+    if (to in report) return report[to].note ? [asked(to, report[to].note.as, { type: 'string' }, [])] : [];
     return to in ask_agent ? [asked(to, ask_agent[to].as, ask_agent[to].one_of ? { type: 'string', enum: ask_agent[to].one_of } : { type: schema.properties[to].type }, schema.required)] : []; // no source: never sent
   });
 }

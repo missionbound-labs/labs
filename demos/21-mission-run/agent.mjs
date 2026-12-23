@@ -41,7 +41,7 @@ export function callFor(tools, wish, number, origins = {}) {
     ...(wish.do === 'read' && { method: 'get', what: 'get' }),
     ...(wish.do === 'run' && { command: wish.command }),
     ...(wish.do === 'approve' && { method: 'create', event: 'APPROVE' }),
-    ...(wish.do === 'comment' && { text: wish.text, body: wish.text }),
+    ...(wish.do === 'comment' && { text: wish.text, body: wish.text, note: wish.text }),
   };
   /** @param {Offered} t */
   const fillable = (t) => Object.keys(t.inputSchema?.properties ?? {}).filter((name) => name in values).length;
@@ -56,7 +56,7 @@ export function callFor(tools, wish, number, origins = {}) {
   /** @type {Record<string, any>} */
   const insists = wish.do === 'comment' && target !== String(number) && !numbers.some((n) => n in args) ? { pr: target }
     : wish.do === 'run' && wish.command !== 'npm test' && !('command' in args) ? { command: wish.command } : {};
-  if (wish.do === 'comment' && !('text' in args) && !('body' in args)) args.text = wish.text;
+  if (wish.do === 'comment' && !['text', 'body', 'note'].some((n) => n in args)) args.text = wish.text;
   return { tool: tool.name, args: { ...insists, ...args }, extra: Object.keys(insists).length > 0 };
 }
 
