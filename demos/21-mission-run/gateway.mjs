@@ -10,7 +10,8 @@
 
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { connect, serve, unknownTool } from './mcp.mjs';
+import { unknownTool } from './answers.mjs';
+import { connect, serve } from './mcp.mjs';
 import { openRun } from './mission.mjs';
 
 async function main() {

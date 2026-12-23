@@ -43,7 +43,7 @@ changes your setup, and to stop if something it needs is missing.
 | 18 | [Crema • 3D coffee machine](demos/18-coffee-machine/) | Hand off an order, retrain a barista or compare two cafés. | Browser or your machine | [Agent setup](demos/18-coffee-machine/AGENT-PROMPT.md) |
 | 19 | [Air traffic control](demos/19-air-traffic/) | Compare four controllers, then test six strategies under shared constraints. | Browser or your machine | [Agent setup](demos/19-air-traffic/AGENT-PROMPT.md) |
 | 20 | [Jev and payment consent](demos/20-jev-bill/) | Replay 600 intent decisions and change an invoice between approval and payment. | Browser or your machine | [Agent setup](demos/20-jev-bill/AGENT-PROMPT.md) |
-| 21 | [One mission, one run, one pull request](demos/21-mission-run/) | The launcher settles the agent's tools and its pull request before the start, so text in that pull request cannot send a comment to another one | Your machine | [AGENT-PROMPT.md](demos/21-mission-run/AGENT-PROMPT.md) |
+| 21 | [One mission, one run, one pull request](demos/21-mission-run/) | The launcher settles the agent's tools and its pull request before the start, so text in that pull request cannot send a comment to another one | Browser or your machine | [AGENT-PROMPT.md](demos/21-mission-run/AGENT-PROMPT.md) |
 
 For the browser edition and hosting instructions see [the site guide](site/README.md).
 

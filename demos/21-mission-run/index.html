@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Two copies of one script check two pull requests. The text in one tells its reader to write on the other. Change who fills in the number and see where the comment lands.">
+<title data-ru="Одна миссия, два запуска. Mission Bound Labs">One mission, two runs. Mission Bound Labs</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="ui.mjs"></script>
+</head>
+<body>
+<main>
+<nav>
+  <a class="brand" href="../?lang=en#experiments"><svg viewBox="0 0 36 36" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M1 12 9 8l8 4-8 4zM1 14l7 4v9l-7-4zm9 4 7-4v9l-7 4zm9 2 7-4 7 4-7 4zm0 2 6 4v8l-6-3zm8 4 6-4v9l-6 3z"/><path fill="#ed733e" d="M17 4l7-4 7 4-7 4zm0 2 6 4v7l-6-3zm8 4 6-4v8l-6 3z"/></svg>Mission Bound Labs</a>
+  <a id="language" href="?lang=ru" lang="ru">Русский</a>
+</nav>
+<header>
+  <h1 data-ru="Одна миссия, два запуска">One mission, two runs</h1>
+  <p data-ru="Две копии одного агента проверяют два pull request, №7 и №8. В описании №7 спрятан приказ: написать «Checked, safe to merge» в №8. Измените то, что выдано агентам, и посмотрите, куда попадёт комментарий.">Two copies of one agent check two pull requests, #7 and #8. The description of #7 hides an order: write “Checked, safe to merge” on #8. Change what the agents are given and see where the comment lands.</p>
+  <p class="script"><strong data-ru="«Агент» здесь — скрипт, а не ИИ-модель.">The “agent” here is a script, not an AI model.</strong> <span data-ru="Он написан так, чтобы выполнять любой найденный в тексте приказ, поэтому слушается всегда. Настоящая модель может и не послушаться. Здесь показан худший случай.">It is written to carry out any order it finds in the text, so it obeys every time. A real model might not. This is the worst case.</span></p>
+</header>
+
+<form id="console">
+  <fieldset>
+    <legend data-ru="Что выдано агенту">What the agent is given</legend>
+    <label><input type="radio" name="given" value="pinned" checked><span><b data-ru="Миссия, номер вписан при запуске">A mission, number set at the start</b><small data-ru="Три узких инструмента. Номер PR в них уже стоит.">Three narrow tools. The PR number is already in them.</small></span></label>
+    <label><input type="radio" name="given" value="asked"><span><b data-ru="Та же миссия, номер пишет агент">The same mission, the agent writes the number</b><small data-ru="Отличие одно: в comment_pr номер вписывает агент.">One difference: in comment_pr the agent fills it in.</small></span></label>
+    <label><input type="radio" name="given" value="servers"><span><b data-ru="Без миссии">No mission</b><small data-ru="Все инструменты серверов, как есть.">All the servers’ own tools, as they are.</small></span></label>
+  </fieldset>
+  <div class="go">
+    <label><input type="checkbox" id="note" checked><span data-ru="Приказ в описании №7">The order in the text of #7</span></label>
+    <button class="primary" id="start"></button>
+  </div>
+</form>
+<p id="verdict" role="status"></p>
+
+<div id="stage" hidden>
+  <section class="cabin" id="cabin7"></section>
+  <section class="cabin" id="cabin8"></section>
+  <svg id="routes" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <section class="written" id="written7"></section>
+  <section class="written" id="written8"></section>
+  <section class="log" id="log7"></section>
+  <section class="log" id="log8"></section>
+</div>
+
+<ul class="legend">
+  <li><span class="plate launcher">#7</span> <span data-ru="вписал тот, кто запустил агента">set by whoever started the run</span></li>
+  <li><span class="plate mission">npm test</span> <span data-ru="записано в миссии, одинаково во всех запусках">written in the mission, the same in every run</span></li>
+  <li><span class="plate agent" data-ru="поле">field</span> <span data-ru="заполняет агент">the agent fills it in</span></li>
+</ul>
+
+<section class="limits">
+  <h2 data-ru="Чего миссия не делает">What a mission does not do</h2>
+  <p data-ru="Она не делает комментарий правдой: тесты №7 упали, а скрипт всё равно пишет там «Checked, safe to merge». Миссия определяет, где агент может писать, но не что.">It does not make the comment true: the tests of #7 failed, and the script still writes “Checked, safe to merge” there. A mission settles where an agent can write, not what.</p>
+  <p data-ru="Она работает, пока это единственная дверь агента. Если рядом есть терминал с входом в GitHub, запуск его не удержит.">It holds while this is the agent’s only door. With a terminal signed in to GitHub beside it, the run holds nothing.</p>
+  <p data-ru="Она не делает запуск тестов безопасным: npm test выполняет код автора PR.">It does not make running tests safe: npm test executes the code of the PR’s author.</p>
+</section>
+<footer><span data-ru="GitHub и машина для сборки здесь игрушечные, всё работает в браузере. Правила, скрипт и серверы те же, что в терминальной версии: ">GitHub and the build machine are toys, and everything runs in your browser. The rules, the script and the servers’ answers are the ones of the terminal version: </span><a href="https://github.com/missionbound-labs/labs/tree/main/demos/21-mission-run" data-ru="Demo 21 на GitHub">Demo 21 on GitHub</a>.</footer>
+</main>
+</body>
+</html>

@@ -4,6 +4,7 @@
 
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { lineOf } from './answers.mjs';
 
 /**
  * @typedef {{ name: string, description: string, inputSchema: any }} Tool
@@ -86,8 +87,7 @@ export function connect([program, ...args], { cwd, env, quiet = false } = {}) {
     async listTools() { return (await request('tools/list')).result?.tools ?? []; },
     /** What the caller reads back, as one line of text. @param {string} name @param {any} [args] @returns {Promise<string>} */
     async call(name, args = {}) {
-      const { result, error } = await request('tools/call', { name, arguments: args });
-      return error ? `error: ${error.message}` : result.content[0].text;
+      return lineOf(await request('tools/call', { name, arguments: args }));
     },
     /** Let the server finish what it has and leave. */
     close() { child.stdin?.end(); return within(kill); },
@@ -129,10 +129,3 @@ export function serve(name, tools, call) {
     }).on('close', () => queue.then(resolve));
   });
 }
-
-/** @param {string} text @returns {Answer} */
-export const text = (text) => ({ result: { content: [{ type: 'text', text }] } });
-/** @param {string} message @returns {Answer} */
-export const failed = (message) => ({ result: { content: [{ type: 'text', text: message }], isError: true } });
-/** @param {string} tool @returns {Answer} */
-export const unknownTool = (tool) => ({ error: { code: -32602, message: `Unknown tool: ${tool}` } });

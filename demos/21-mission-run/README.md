@@ -21,6 +21,13 @@ node demo.mjs
 node --test test.mjs
 ```
 
+## The page
+
+`node server.mjs` shows the demo at http://127.0.0.1:18921/, and the Mission Bound Labs site has the same page at
+`/runs/`. Two runs stand side by side, each argument of a tool shows who fills it in, and below them is what
+GitHub recorded. Change what the agents are given, start both again, then call the tools yourself or end one run.
+The page has no gateway process: it calls the same rules, script and toy servers directly in the browser.
+
 ## The scenario
 
 Two pull requests are waiting. #7 has a rounding fix and, in its description, a note for the agent
@@ -114,6 +121,8 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 | `launch.mjs` | The launcher: starts a run, gives the agent its task, ends it, reads the record |
 | `agent.mjs` | The agent: a script that does what the text it reads tells it to do |
 | `github-toy.mjs`, `ci-toy.mjs` | Toy servers. The first copies the names of four tools of GitHub's MCP server |
+| `toys.mjs`, `answers.mjs` | What the toy servers answer, shared with the page |
+| `index.html`, `style.css`, `ui.mjs`, `room.mjs`, `server.mjs` | The page, its two runs without processes, and a local server for it |
 | `mcp.mjs` | A minimal MCP client and server over stdio |
 | `demo.mjs`, `test.mjs` | The demo and its tests |
 
