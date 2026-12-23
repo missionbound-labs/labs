@@ -74,6 +74,8 @@ function openOne(pr, mission, note, written) {
   return {
     pr,
     calls,
+    /** The tools as the agent sees them at the start. */
+    offered: run?.tools ?? [...githubTools, ...ciTools],
     /** The tools this run has, each with its arguments and who fills them in. */
     tools: mission ? mission.tools.map((t) => ({ name: t.name, from: t.from.split('/')[1], parts: partsOf(t, pr) }))
       : [...githubTools, ...ciTools].map((t) => ({ name: t.name, from: t.name, parts: Object.entries(t.inputSchema.properties).map(([name, s]) => asked(name, name, s)) })),
