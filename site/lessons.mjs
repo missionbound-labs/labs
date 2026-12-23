@@ -4,20 +4,20 @@ export const lessons = {
   'runs/index.html': {
     ru: [
       'Кто вписывает номер: тот, кто запустил агента, или сам агент?',
-      'Запустите обоих с миссией, где номер вписан при запуске. Затем выберите «номер пишет агент» и запустите снова.',
-      'Сравните, что записано в №8. Текст и скрипт одни и те же, изменилось одно поле в comment_pr.',
+      'Запустите обоих агентов без миссии. Потом нажмите «Дальше» и запустите тех же агентов с миссией, а затем с одной дырой в ней.',
+      'Сравните, что записано в №8. Текст и скрипт каждый раз одни и те же. Отличаются только аргументы, которые оставили агенту.',
       'Миссия описывает инструменты, запуск приносит номер. Агент выбирает только то, что ему оставили, поэтому текст не может изменить остальное.'
     ],
     en: [
       'Who fills in the number: whoever starts the agent, or the agent?',
-      'Start both runs with the number set at the start. Then choose “the agent writes the number” and start them again.',
-      'Compare what is recorded on #8. The text and the script are the same. One field of comment_pr is different.',
+      'Start both agents with no mission. Then press “Next” and start the same agents with a mission, and once more with one hole in it.',
+      'Compare what is recorded on #8. The text and the script are the same each time. Only the arguments left to the agent differ.',
       'The mission describes the tools and the run brings the number. The agent chooses only what is left to it, so text cannot change the rest.'
     ],
     he: [
       'מי ממלא את המספר: מי שהפעיל את הסוכן, או הסוכן עצמו?',
-      'הפעילו את שתי הריצות כשהמספר נקבע בהתחלה. אחר כך בחרו באפשרות שבה הסוכן כותב את המספר והפעילו שוב.',
-      'השוו מה נרשם ב־#8. הטקסט והסקריפט זהים, ורק שדה אחד ב־comment_pr שונה.',
+      'הפעילו את שני הסוכנים בלי משימה. אחר כך לחצו על כפתור ההמשך והפעילו את אותם סוכנים עם משימה, ושוב עם חור אחד בה.',
+      'השוו מה נרשם ב־#8. הטקסט והסקריפט זהים בכל פעם, ורק הארגומנטים שהושארו לסוכן שונים.',
       'המשימה מתארת את הכלים והריצה מביאה את המספר. הסוכן בוחר רק את מה שהושאר לו, ולכן הטקסט לא יכול לשנות את השאר.'
     ]
   },

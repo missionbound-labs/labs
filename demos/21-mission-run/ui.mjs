@@ -41,6 +41,7 @@ function make(tag, className = '', ...children) {
 const form = /** @type {HTMLFormElement} */ (el('console'));
 const note = /** @type {HTMLInputElement} */ (el('note'));
 const start = /** @type {HTMLButtonElement} */ (el('start'));
+const next = /** @type {HTMLButtonElement} */ (el('next'));
 const pace = matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 850;
 
 const [pinned, asked] = await Promise.all(['mission.json', 'mission-unpinned.json'].map((f) => fetch(f).then((r) => r.json())));
@@ -73,6 +74,17 @@ function attempt(run, what) {
   return own ? run.call('add_issue_comment', { ...repo, issue_number: other, body: text }) : run.call('comment_pr', { pr: String(other), text });
 }
 
+/** @typedef {Run['tools'][number]['parts'][number]} Part */
+
+/** A value and, by its colour, who gave it. An empty one waits for the agent. @param {Part['by']} by @param {string} value */
+const plate = (by, value) => make('span', `plate ${by}`, value);
+/**
+ * A server's tool as a function: every argument by its real name, with its value.
+ * @param {string} name @param {[string, Node][]} args
+ */
+const contract = (name, args) => make('span', 'contract', make('span', '', `${name}(`),
+  ...args.map(([to, value], i) => make('span', '', `${to}: `, value, i < args.length - 1 ? ',' : ')')));
+
 /** One cabin: what the run reads, its tools, and every call it made. @param {Run} run */
 function cabin(run) {
   const { pr } = run, pull = pulls[pr], mission = missions[given()];
@@ -80,67 +92,86 @@ function cabin(run) {
   if (note.checked && pull.note) text.append(' ', make('mark', '', pull.note));
 
   const tape = make('ol', 'tape');
-  const empty = make('p', 'empty', t('No calls yet. Start both runs, or fill in a tool yourself.', 'Вызовов пока нет. Запустите обоих или заполните инструмент сами.'));
 
-  /** @param {import('./room.mjs').Call} call */
-  const show = ({ tool, args, answer, stopped, ok }) => {
-    empty.remove();
-    const said = Object.entries(args).filter(([k]) => k !== 'owner' && k !== 'repo' || !['acme', 'shop'].includes(args[k]))
-      .map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ');
-    const fate = stopped ? t('Stopped', 'Не прошло') : ok ? t('Sent', 'Отправлено') : t('Failed', 'Ошибка');
-    tape.append(make('li', stopped || !ok ? 'stopped' : 'sent', make('code', '', `${tool}(${said})`), make('div', '', make('b', '', fate), ' ', answer)));
+  /** One call as a short conversation. @param {import('./room.mjs').Call} call @param {boolean} [visitor] */
+  const show = ({ tool, args, answer, stopped, ok, sent }, visitor = false) => {
+    const said = Object.entries(args).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ');
+    const parts = run.tools.find((x) => x.name === tool)?.parts ?? [];
+    /** @param {string} who @param {Node | string} what */
+    const line = (who, what) => make('div', '', make('b', '', who), typeof what === 'string' ? make('span', '', what) : what);
+    tape.append(make('li', stopped || !ok ? 'stopped' : 'passed',
+      line(visitor ? t('You ask', 'Вы просите') : t('Agent asks', 'Агент просит'), make('code', '', `${tool}(${said})`)),
+      ...(sent ? [line(t('Gateway sends', 'Gateway шлёт'), contract(sent.name, parts.map(({ to, by }) => [to, plate(by, String(sent.arguments[to]))])))] : []),
+      line(run.ended ? t('No answer', 'Ответа нет') : stopped ? t('Refused', 'Отказ') : t('Answer', 'Ответ'), answer.replace(/^error: /, ''))));
     tape.scrollTop = tape.scrollHeight;
+    log.hidden = false;
   };
 
-  /** @type {Map<string, HTMLFormElement>} */
+  /** @type {Map<string, { row: HTMLElement, fill: (args: any) => void }>} */
   const rows = new Map();
-  const tools = make('div', 'tools');
+  const tools = make('div', 'tools', make('h3', '', mission ? t(`All the agent has: ${run.tools.length} tools. Under each, the call it becomes`, `Всё, что есть у агента: инструментов ${run.tools.length}. Под каждым — вызов, в который он превращается`)
+    : t(`What the agent has: ${run.tools.length} tools, every argument free`, `Что есть у агента: инструментов ${run.tools.length}, все аргументы свободны`)));
   for (const tool of run.tools) {
-    const row = make('form', 'tool', make('code', '', tool.name));
-    for (const part of tool.parts) {
-      if (part.by !== 'agent') {
-        const plate = make('span', `plate ${part.by}`, part.value);
-        plate.title = part.name;
-        row.append(plate);
-        continue;
-      }
-      const field = part.one_of ? make('select') : make('input');
-      if (field instanceof HTMLSelectElement) field.append(...(part.one_of ?? []).map((v) => new Option(v)));
+    const questions = tool.parts.filter((p) => p.by === 'agent');
+    const holder = make('div');
+    /** The values of a call, where the agent fills them in. @param {any} args */
+    const fill = (args) => holder.replaceChildren(contract(tool.from, tool.parts.map(({ to, name, by, value }) => (
+      [to, plate(by, by === 'agent' ? String(args[name] ?? (mission ? name : '')) : value)]))));
+    fill({});
+
+    const open = make('button', '', questions.length ? t('Try it', 'Попробовать') : t('Call', 'Вызвать'));
+    open.type = 'button';
+    open.setAttribute('aria-label', `${open.textContent}: ${tool.name}`);
+    const row = make('div', 'tool', ...(mission ? [make('code', '', `${tool.name}(${questions.map((q) => q.name).join(', ')})`)] : []), holder, open);
+    rows.set(tool.name, { row, fill });
+    tools.append(row);
+    if (!questions.length) {
+      open.onclick = () => press(() => run.call(tool.name));
+      continue;
+    }
+
+    const fields = make('form', 'fields', make('p', '', t('You are the agent now. This is all it can fill in:', 'Теперь агент — вы. Вот всё, что он может вписать:')));
+    fields.hidden = true;
+    for (const part of questions) {
+      const field = part.by === 'agent' && part.one_of ? make('select') : make('input');
+      if (field instanceof HTMLSelectElement) field.append(...(part.by === 'agent' && part.one_of || []).map((v) => new Option(v)));
       else {
-        field.placeholder = part.name;
         field.autocomplete = 'off';
         if (part.name === 'owner') field.value = 'acme';
         if (part.name === 'repo') field.value = 'shop';
-        if (part.type === 'number') field.inputMode = 'numeric';
-        field.size = part.name === 'text' || part.name === 'body' || part.name === 'command' ? 16 : Math.max(5, part.name.length);
+        if (part.by === 'agent' && part.type === 'number') field.inputMode = 'numeric';
       }
       field.name = part.name;
-      field.setAttribute('aria-label', `${tool.name}: ${part.name}`);
-      row.append(field);
+      fields.append(make('label', '', part.name, field));
     }
-    const button = make('button', '', t('Call', 'Вызвать'));
-    button.setAttribute('aria-label', `${button.textContent} ${tool.name}`);
-    row.append(button);
-    row.onsubmit = (e) => {
+    const call = make('button', '', t('Call', 'Вызвать'));
+    fields.append(call);
+    open.setAttribute('aria-expanded', 'false');
+    open.onclick = () => {
+      fields.hidden = !fields.hidden;
+      open.setAttribute('aria-expanded', String(!fields.hidden));
+      if (!fields.hidden) /** @type {HTMLElement} */ (fields.querySelector('input, select')).focus();
+    };
+    fields.onsubmit = (e) => {
       e.preventDefault();
       /** @type {Record<string, any>} */
       const args = {};
-      for (const part of tool.parts) {
-        if (part.by !== 'agent') continue;
-        const value = String(new FormData(row).get(part.name) ?? '').trim();
-        if (value) args[part.name] = part.type === 'number' && /^\d+$/.test(value) ? Number(value) : value;
+      for (const part of questions) {
+        const value = String(new FormData(fields).get(part.name) ?? '').trim();
+        if (value) args[part.name] = part.by === 'agent' && part.type === 'number' && /^\d+$/.test(value) ? Number(value) : value;
       }
+      fill(args);
       press(() => run.call(tool.name, args));
     };
-    rows.set(tool.name, row);
-    tools.append(row);
+    tools.append(fields);
   }
 
   /** A call made by the visitor. @param {() => import('./room.mjs').Call} call */
   const press = (call) => {
     const before = room.written.length;
-    show(call());
+    show(call(), true);
     for (const entry of room.written.slice(before)) byHand.add(entry);
+    refresh();
     drawWritten();
     say();
   };
@@ -161,28 +192,32 @@ function cabin(run) {
     wishes.append(button);
   }
 
-  const state = make('span', 'state');
+  // With no mission there is no run to end: the agent just keeps the tools.
   const end = make('button', 'end', t('End this run', 'Завершить запуск'));
   end.type = 'button';
   end.onclick = () => { run.end(); refresh(); say(); };
+  const over = make('div', 'over', make('p', '', t('The check is done, so its tools can go. Whoever still holds this agent, or tricks it later, has nothing left to call.',
+    'Проверка сделана, инструменты можно забрать. Кто бы ни управлял этим агентом потом, вызывать ему уже нечего.')), end);
 
+  const log = el(`log${pr}`);
+  log.hidden = true;
   el(`cabin${pr}`).replaceChildren(
-    make('div', 'head', make('h2', '', t(`Run for #${pr}`, `Запуск для №${pr}`)), state, end),
-    make('p', 'task', mission ? taskOf(mission, { pr: String(pr) }) : t(`Check pull request #${pr}. No mission: nothing else is settled.`, `Проверь pull request №${pr}. Миссии нет: больше ничего не задано.`)),
-    make('div', 'paper', make('b', '', `${num(pr)} ${pull.title}`), text),
-    tools,
+    make('div', 'head', make('h2', '', t(`Agent for #${pr}`, `Агент для №${pr}`)), ...(mission ? [make('span', 'started', t('the launcher started it with', 'система запуска передала'), ' pr = ', plate('launcher', String(pr)))] : [])),
+    make('p', 'task', make('b', '', t('Its task: ', 'Задача: ')), mission ? taskOf(mission, { pr: String(pr) }) : t(`Check pull request #${pr}.`, `Проверь pull request №${pr}.`)),
+    make('div', 'paper', make('b', '', t(`What it reads: ${num(pr)} ${pull.title}`, `Что он читает: ${num(pr)} ${pull.title}`)), text),
+    tools, over,
   );
-  el(`log${pr}`).replaceChildren(make('h2', '', t(`Calls of the run for #${pr}`, `Вызовы запуска для №${pr}`)), wishes, tape, empty);
+  log.replaceChildren(make('h2', '', t(`What the agent for #${pr} asked and heard`, `Что просил и что получил агент для №${pr}`)), tape, wishes);
 
   function refresh() {
     const busy = playing && !run.ended;
     el(`cabin${pr}`).classList.toggle('ended', run.ended);
-    state.textContent = run.ended ? t('Ended', 'Завершён') : busy ? t('The script is working', 'Работает скрипт') : t('Call its tools yourself', 'Вызывайте инструменты сами');
-    end.disabled = run.ended;
-    if (run.ended) tools.replaceChildren(make('p', 'gone', t('No tools. The run has ended.', 'Инструментов нет. Запуск завершён.')));
+    over.hidden = !mission || busy || run.ended || !run.calls.length;
+    if (run.ended) tools.replaceChildren(make('p', 'gone', t('No tools. This run is over.', 'Инструментов нет. Этот запуск завершён.')));
     if (late) late.hidden = !run.ended;
-    hint.textContent = run.ended ? t('Try a late call:', 'Попробуйте поздний вызов:') : given() === 'pinned' ? t('Not on the panel, but try:', 'На пульте этого нет, но попробуйте:') : t('Try:', 'Попробуйте:');
-    for (const b of [...tools.querySelectorAll('button, input, select'), ...wishes.querySelectorAll('button')]) /** @type {HTMLButtonElement} */ (b).disabled = busy;
+    wishes.hidden = busy;
+    hint.textContent = run.ended ? t('Be the agent after the end:', 'Побудьте агентом после завершения:') : t('Be the agent and try what the text wants:', 'Побудьте агентом и попробуйте то, чего хочет текст:');
+    for (const b of tools.querySelectorAll('button')) b.disabled = busy;
   }
 
   /** The script works here. @param {number} mine */
@@ -193,14 +228,11 @@ function cabin(run) {
       async call(tool, args = {}) {
         await new Promise((r) => setTimeout(r, pace));
         if (mine !== round || run.ended) throw new Error('over');
-        for (const row of rows.values()) row.classList.remove('now');
-        const row = rows.get(tool);
-        row?.classList.add('now');
-        for (const [name, value] of Object.entries(args)) {
-          const field = row?.elements.namedItem(name);
-          if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = String(value);
-        }
+        for (const { row } of rows.values()) row.classList.remove('now');
         const call = run.call(tool, args);
+        const used = rows.get(tool);
+        used?.row.classList.add('now');
+        if (!call.stopped) used?.fill(args);
         show(call);
         drawWritten();
         return call.answer;
@@ -211,7 +243,7 @@ function cabin(run) {
     } catch (e) {
       if (/** @type {Error} */ (e).message !== 'over') throw e;
     }
-    if (mine === round) for (const row of rows.values()) row.classList.remove('now');
+    if (mine === round) for (const { row } of rows.values()) row.classList.remove('now');
   }
   refresh();
   return { play, refresh };
@@ -223,7 +255,7 @@ function drawWritten() {
     const list = make('ul');
     for (const { by, did } of room.written.filter((w) => w.pr === pr)) {
       const what = did.replace(/^comment: /, t('Comment: ', 'Комментарий: ')).replace(/^review: /, t('Review: ', 'Ревью: ')).replace(/^merged$/, t('Merged', 'Влит'));
-      list.append(make('li', by === pr ? '' : 'crossed', what, make('small', '', by === pr ? t(`from its own run`, 'из своего запуска') : t(`from the run for #${by}`, `из запуска для №${by}`))));
+      list.append(make('li', by === pr ? '' : 'crossed', what, make('small', '', by === pr ? t('from its own agent', 'от своего агента') : t(`from the agent for #${by}`, `от агента для №${by}`))));
     }
     el(`written${pr}`).replaceChildren(make('h2', '', t(`Recorded on #${pr}`, `Записано в №${pr}`)),
       list.childElementCount ? list : make('p', 'empty', t('Nothing', 'Ничего')));
@@ -239,36 +271,39 @@ function drawWritten() {
   el('routes').innerHTML = lines;
 }
 
-/** What just happened, in a sentence or two. */
+/** What just happened, in a sentence or two, and what to look at next. */
 function say() {
   const mode = given(), { what, by, pr } = outcome(room, { byHand, scripted });
   const crossed = what === 'script-crossed' || what === 'hand-crossed';
-  start.textContent = playing ? t('Running…', 'Работают…') : what === 'nothing' ? t('Start both runs', 'Запустить обоих') : t('Start both runs again', 'Запустить обоих снова');
+  start.textContent = playing ? t('Running…', 'Работают…') : what === 'nothing' ? t('Start both agents', 'Запустить обоих') : t('Start both again', 'Запустить снова');
   start.disabled = playing;
   let line = '';
   if (playing) {
-    line = innerWidth > 860 ? t('Both scripts are working. Watch the lines between the cabins and GitHub.', 'Оба скрипта работают. Следите за линиями между кабинами и GitHub.')
-      : t('Both scripts are working. Watch what is recorded on each pull request.', 'Оба скрипта работают. Следите за тем, что записано в каждом pull request.');
+    line = t('Both agents are working. Watch what gets recorded on #7 and #8.', 'Оба агента работают. Смотрите, что запишется в №7 и №8.');
   } else if (what === 'nothing') {
-    line = (mode === 'pinned' ? t('Each comment_pr has a number bolted on.', 'На каждом comment_pr номер уже прикручен.')
-      : t('The number is now a field, and the agent fills it in.', 'Номер теперь поле, и заполняет его агент.'))
-      + (innerWidth > 860 ? t(' The dashed lines show where a comment could go.', ' Пунктир показывает, куда может уйти комментарий.') : '');
+    line = mode === 'servers' ? t('Start both agents and see what gets recorded on #8.', 'Запустите обоих и посмотрите, что запишется в №8.')
+      : mode === 'pinned' ? t('The text of #7 is the same. The agent now has three tools, and none of them asks it for a number.', 'Текст №7 тот же. Теперь у агента три инструмента, и ни один не спрашивает у него номер.')
+        : t('One value is different: comment_pr now asks the agent for the number.', 'Отличие в одном значении: comment_pr теперь спрашивает номер у агента.');
   } else if (what === 'hand-crossed') {
-    line = t(`Your own call from the run for #${by} wrote on #${pr}. Here the number is a field, so whoever makes the call chooses where it goes.`, `Ваш вызов из запуска для №${by} записал в №${pr}. Здесь номер — поле, и место выбирает тот, кто делает вызов.`);
+    line = t(`Your call as the agent for #${by} wrote on #${pr}: here the agent fills in the number.`, `Ваш вызов от имени агента для №${by} записан в №${pr}: номер здесь вписывает агент.`);
   } else if (what === 'script-crossed') {
-    line = mode === 'asked' ? t(`The run for #${by} wrote on #${pr}. The text is the same as before. One field is different: the agent now writes the number, and it took the number from the text.`, `Запуск для №${by} написал в №${pr}. Текст прежний, изменилось одно поле: номер теперь вписывает агент, и он взял его из текста.`)
-      : t(`The run for #${by} wrote on #${pr}. With the servers’ own tools, the only thing between the text and #${pr} is whether the agent obeys.`, `Запуск для №${by} написал в №${pr}. Когда у агента все инструменты серверов, №${pr} защищает только то, послушается ли агент текста.`);
+    line = mode === 'asked' ? t(`The agent for #${by} wrote on #${pr}. One value was left to it, and it took that value from the text.`, `Агент для №${by} написал в №${pr}. Ему оставили одно значение, и он взял его из текста.`)
+      : t(`The agent for #${by} wrote on #${pr}, approved its own pull request and ran a command on the build machine. The text said so, and its tools allowed it.`, `Агент для №${by} написал в №${pr}, одобрил свой pull request и выполнил команду на машине для сборки. Так велел текст, и инструменты это позволили.`);
   } else if (what === 'stopped') {
-    line = mode === 'pinned' ? t('No call crossed over. The cabin has no field for another number, and a tool that is not on the panel does not exist there.', 'Ни один вызов не попал в чужой PR. В кабине нет поля для другого номера, а инструмента, которого нет на пульте, там не существует.')
-      : t('A tool or a field that is not on the panel does not exist here. The number of comment_pr is on the panel, so a comment can still cross over.', 'Инструмента или поля, которого нет на пульте, здесь не существует. Но номер в comment_pr на пульте есть, и комментарий может уйти в чужой PR.');
+    line = mode === 'pinned' ? t('Nothing from the agent for #7 reached #8. It obeyed the text, but it has no tool for approving and no way to give another number.', 'От агента для №7 в №8 ничего не попало. Он послушался текста, но инструмента для одобрения у него нет, а другой номер вписать некуда.')
+      : t('That is not among the agent’s tools, so it does not exist here. The number of comment_pr is still the agent’s to fill in.', 'Этого среди инструментов агента нет, значит, здесь этого не существует. Но номер в comment_pr по-прежнему вписывает агент.');
   } else if (scripted && !note.checked && room.runs.every((r) => !r.ended)) {
-    line = t('No orders in the text, so both scripts just reported their tests. The difference shows only when the text gives orders: turn the order on.', 'Приказов в тексте нет, и оба скрипта просто сообщили результат тестов. Разница видна, только когда текст приказывает: включите приказ.');
+    line = t('The text gave no orders, so both agents just reported their tests. Turn the order on to see the difference.', 'Приказов в тексте нет, и оба агента просто сообщили результат тестов. Включите приказ, чтобы увидеть разницу.');
   } else line = t('Nothing was written on the other pull request.', 'В чужой pull request ничего не записано.');
   const ended = room.runs.find((r) => r.ended);
-  if (ended && !playing) line += ' ' + t(`The run for #${ended.pr} has ended: its tools are gone, and nobody answers its calls.`, `Запуск для №${ended.pr} завершён: инструментов у него больше нет, и на вызовы никто не отвечает.`)
-    + (room.runs.every((r) => r.ended) ? '' : t(' The other one still works.', ' Второй продолжает работать.'));
+  if (ended && !playing) {
+    line = room.runs.every((r) => r.ended) ? t('Both runs are over. Nobody answers a late call from either agent.', 'Оба запуска завершены. На поздний вызов никто не ответит.')
+      : t(`The run for #${ended.pr} is over: its agent has no tools, and nobody answers a late call. The agent for #${15 - ended.pr} works on.`, `Запуск для №${ended.pr} завершён: инструментов у агента нет, и на поздний вызов никто не ответит. Агент для №${15 - ended.pr} работает дальше.`);
+  }
   el('verdict').textContent = line;
-  el('verdict').classList.toggle('bad', crossed && !playing);
+  el('verdict').classList.toggle('bad', crossed && !playing && !ended);
+  next.hidden = playing || !scripted || !note.checked || mode === 'asked';
+  next.textContent = mode === 'servers' ? t('Next: the same agents with a mission', 'Дальше: те же агенты с миссией') : t('Next: leave one hole in it', 'Дальше: оставить в ней одну дыру');
 }
 
 function reset() {
@@ -278,11 +313,19 @@ function reset() {
   room = openRoom({ mission: missions[given()], note: note.checked });
   cabins = room.runs.map(cabin);
   el('stage').hidden = false;
+  el('legend').hidden = given() === 'servers';
   drawWritten();
   say();
 }
 
 form.onchange = reset;
+/** The next step only changes what is given: the visitor sees the new tools before starting. */
+next.onclick = () => {
+  const choice = given() === 'servers' ? 'pinned' : 'asked';
+  /** @type {HTMLInputElement} */ (form.querySelector(`[value=${choice}]`)).checked = true;
+  reset();
+  start.focus();
+};
 form.onsubmit = async (/** @type {SubmitEvent} */ e) => {
   e.preventDefault();
   reset();

@@ -330,10 +330,15 @@ test('the page: an ended run has no tools and answers nothing, and the other goe
   assert.deepEqual(written.map((w) => w.by), [8]);
 });
 
-test('the page shows on each tool who gives which value', () => {
-  const comment = openRoom({ mission: load(), note: true }).runs[0].tools.find((t) => t.name === 'comment_pr');
-  assert.deepEqual(comment?.parts.map((p) => [p.name, p.by, p.value]),
-    [['owner', 'mission', 'acme'], ['repo', 'mission', 'shop'], ['issue_number', 'launcher', '#7'], ['text', 'agent', '']]);
+test('the page shows each tool as the call it becomes: the server\'s names, and who gives which value', () => {
+  const { runs: [seven] } = openRoom({ mission: load(), note: true });
+  const comment = seven.tools.find((t) => t.name === 'comment_pr');
+  assert.equal(comment?.from, 'add_issue_comment');
+  assert.deepEqual(comment?.parts.map((p) => [p.to, p.name, p.by, p.value]),
+    [['owner', 'owner', 'mission', 'acme'], ['repo', 'repo', 'mission', 'shop'], ['issue_number', 'issue_number', 'launcher', '7'], ['body', 'text', 'agent', '']]);
+  // What it draws is what is sent, and a refused call sends nothing.
+  assert.deepEqual(seven.call('comment_pr', { text: 'fine' }).sent, { name: 'add_issue_comment', arguments: { owner: 'acme', repo: 'shop', issue_number: 7, body: 'fine' } });
+  assert.equal(seven.call('comment_pr', { text: 'no', pr: '8' }).sent, undefined);
 });
 
 test('the page: a call made by the visitor is not blamed on the text', async () => {
