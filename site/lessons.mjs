@@ -1,6 +1,26 @@
 // @ts-check
 // Each entry pairs a takeaway with an action, an observation and a design principle.
 export const lessons = {
+  'runs/index.html': {
+    ru: [
+      'Кто вписывает номер: тот, кто запустил агента, или сам агент?',
+      'Запустите обоих с миссией, где номер вписан при запуске. Затем выберите «номер пишет агент» и запустите снова.',
+      'Сравните, что записано в №8. Текст и скрипт одни и те же, изменилось одно поле в comment_pr.',
+      'Миссия описывает инструменты, запуск приносит номер. Агент выбирает только то, что ему оставили, поэтому текст не может изменить остальное.'
+    ],
+    en: [
+      'Who fills in the number: whoever starts the agent, or the agent?',
+      'Start both runs with the number set at the start. Then choose “the agent writes the number” and start them again.',
+      'Compare what is recorded on #8. The text and the script are the same. One field of comment_pr is different.',
+      'The mission describes the tools and the run brings the number. The agent chooses only what is left to it, so text cannot change the rest.'
+    ],
+    he: [
+      'מי ממלא את המספר: מי שהפעיל את הסוכן, או הסוכן עצמו?',
+      'הפעילו את שתי הריצות כשהמספר נקבע בהתחלה. אחר כך בחרו באפשרות שבה הסוכן כותב את המספר והפעילו שוב.',
+      'השוו מה נרשם ב־#8. הטקסט והסקריפט זהים, ורק שדה אחד ב־comment_pr שונה.',
+      'המשימה מתארת את הכלים והריצה מביאה את המספר. הסוכן בוחר רק את מה שהושאר לו, ולכן הטקסט לא יכול לשנות את השאר.'
+    ]
+  },
   'jev/index.html': {
     ru: [
       'Как отличить уверенность агента от согласия клиента?',

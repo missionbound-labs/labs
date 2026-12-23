@@ -17,6 +17,8 @@ const text={
   top:['Back to top ↑','Наверх ↑','חזרה למעלה ↑']
 };
 const labs=[
+  ['21','cabins','runs/','control','EN · RU','#d8e2f0',
+    ['One Mission, Two Runs','Одна миссия, два запуска','משימה אחת, שתי ריצות'],['The text of one pull request sends the agent to another. See who has to fill in the number for it to get there.','Текст одного pull request отправляет агента писать в другой. Проверьте, кто должен вписать номер, чтобы это получилось.','הטקסט של pull request אחד שולח את הסוכן לכתוב באחר. בדקו מי צריך למלא את המספר כדי שזה יצליח.']],
   ['20','bill','jev/','control','EN · RU','#e6eade',
     ['Payment consent','Согласие на оплату','אישור תשלום'],['Change the bill after approval. Which agent asks you again?','Вы одобрили 500 ₪. Что сделают четыре агента, если сумма изменится?','אישרתם 500 ₪. מי מארבעת הסוכנים יבקש אישור חדש אם הסכום ישתנה?']],
   ['18','crema','crema/','control','EN · RU · HE','#f3dac3',
@@ -60,7 +62,7 @@ function render(){
   const shown=labs.filter(lab=>filter==='all'||lab[3]===filter);
   document.getElementById('count').textContent=String(shown.length).padStart(2,'0');
   document.getElementById('grid').innerHTML=shown.map(([id,art,path,type,langs,bg,titles,copy])=>{
-    const href=['crema','bill'].includes(art)?path+'?lang='+lang.value:path;
+    const href=['crema','bill','cabins'].includes(art)?path+'?lang='+lang.value:path;
     return `<a class="card" href="${href}" style="--bg:${bg};--dot:${colors[type]}">
       <div class="art"><img src="art/${art}.svg" alt=""><b>LAB ${id}</b></div>
       <div class="copy"><h3>${titles[i]}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></h3>

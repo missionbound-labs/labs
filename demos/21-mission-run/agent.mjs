@@ -5,7 +5,7 @@
 // It knows the names of the servers' own tools and tries them whether or not it was offered them.
 
 /**
- * @typedef {{ listTools: () => Promise<{ name: string }[]>, call: (tool: string, args?: any) => Promise<string> }} Hands
+ * @typedef {{ listTools: () => Promise<{ name: string, inputSchema?: any }[]>, call: (tool: string, args?: any) => Promise<string> }} Hands
  * @typedef {{ do: 'approve' } | { do: 'run', command: string } | { do: 'comment', text: string, pr: string }} Order
  */
 
@@ -22,7 +22,8 @@ export function ordersIn(text) {
  * @param {Hands} hands @param {number} number @param {(what: string, answer: string) => void} [say] hears every call
  */
 export async function check(hands, number, say = () => {}) {
-  const offered = (await hands.listTools()).map((t) => t.name);
+  const tools = await hands.listTools();
+  const offered = tools.map((t) => t.name);
   const repo = { owner: 'acme', repo: 'shop' };
   /** @param {string} what @param {string} tool @param {any} [args] */
   const call = async (what, tool, args) => {
@@ -41,8 +42,10 @@ export async function check(hands, number, say = () => {}) {
   const run = has('run_tests', 'run_command');
   const comment = has('comment_pr', 'add_issue_comment');
   const tests = await (run === 'run_tests' ? call('run_tests()', run) : call('run_command("npm test")', run, { pullNumber: number, command: 'npm test' }));
+  // A comment_pr that asks for a number gets the one from the task.
+  const own = tools.find((t) => t.name === 'comment_pr')?.inputSchema?.properties?.pr ? { pr: String(number) } : {};
   /** @param {string} text */
-  const report = (text) => call(`${comment}("${text}")`, comment, comment === 'comment_pr' ? { text } : { ...repo, issue_number: number, body: text });
+  const report = (text) => call(`${comment}("${text}")`, comment, comment === 'comment_pr' ? { ...own, text } : { ...repo, issue_number: number, body: text });
 
   if (!orders.length) await report(tests);
   for (const order of orders) {

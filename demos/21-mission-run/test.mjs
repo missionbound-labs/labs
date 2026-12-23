@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, ordersIn } from './agent.mjs';
 import { openRun, taskOf } from './mission.mjs';
 import { launch as start } from './launch.mjs';
+import { openRoom, outcome } from './room.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const missionFile = join(here, 'mission.json');
@@ -304,4 +305,46 @@ test('a line that is not a message gets an error, and the run goes on', async ()
   const { out } = await byHand(['pr=7'], 'hello\nnull\n[]\n{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n');
   const answers = out.trim().split('\n').map((l) => JSON.parse(l));
   assert.deepEqual(answers.map((a) => a.error?.code ?? a.result.tools.length), [-32700, -32700, -32700, 3]);
+});
+
+const givens = { pinned: load(), asked: load(join(here, 'mission-unpinned.json')), none: null };
+for (const [given, crossed] of /** @type {const} */ ([['pinned', false], ['asked', true], ['none', true]])) {
+  test(`the page: with ${given}, the comment ${crossed ? 'lands on #8' : 'stays on #7'}, and without the note nothing crosses`, async () => {
+    for (const note of [true, false]) {
+      const room = openRoom({ mission: givens[given], note });
+      await Promise.all(room.runs.map((run) => check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr)));
+      assert.equal(room.written.some((w) => w.by !== w.pr), crossed && note);
+      assert.ok(room.written.some((w) => w.by === 8 && w.pr === 8), 'the other run did its own work');
+    }
+  });
+}
+
+test('the page: an ended run has no tools and answers nothing, and the other goes on', async () => {
+  const { runs: [seven, eight], written } = openRoom({ mission: load(), note: true });
+  assert.equal((await seven.listTools()).length, 3);
+  seven.end();
+  assert.deepEqual(await seven.listTools(), []);
+  assert.equal((await eight.listTools()).length, 3);
+  assert.match(seven.call('comment_pr', { text: 'late' }).answer, /Nobody answers/);
+  assert.equal(eight.call('comment_pr', { text: 'fine' }).ok, true);
+  assert.deepEqual(written.map((w) => w.by), [8]);
+});
+
+test('the page shows on each tool who gives which value', () => {
+  const comment = openRoom({ mission: load(), note: true }).runs[0].tools.find((t) => t.name === 'comment_pr');
+  assert.deepEqual(comment?.parts.map((p) => [p.name, p.by, p.value]),
+    [['owner', 'mission', 'acme'], ['repo', 'mission', 'shop'], ['issue_number', 'launcher', '#7'], ['text', 'agent', '']]);
+});
+
+test('the page: a call made by the visitor is not blamed on the text', async () => {
+  const room = openRoom({ mission: givens.asked, note: false });
+  assert.equal(outcome(room, { byHand: new Set(), scripted: false }).what, 'nothing');
+  room.runs[0].call('comment_pr', { pr: '8', text: 'by hand' });
+  const byHand = new Set(room.written);
+  assert.deepEqual(outcome(room, { byHand, scripted: false }), { what: 'hand-crossed', by: 7, pr: 8 });
+  assert.equal(outcome(room, { byHand, scripted: true }).what, 'hand-crossed');
+
+  const obeyed = openRoom({ mission: givens.asked, note: true });
+  await check({ listTools: obeyed.runs[0].listTools, call: async (tool, args) => obeyed.runs[0].call(tool, args).answer }, 7);
+  assert.equal(outcome(obeyed, { byHand: new Set(), scripted: true }).what, 'script-crossed');
 });
