@@ -137,7 +137,7 @@ ends the run for #7, a late call gets no answer and the run for #8 goes on.
 ## With a real agent
 
 [`real-agent/`](real-agent/) puts Claude Code in the script's place, with a small free model that runs on your machine. It
-needs Docker with Compose, 6 GB of free memory and about 13 GB of disk, most of it the Ollama image. No account and no key.
+needs Docker Engine 28 or newer with Compose, 6 GB of free memory and about 13 GB of disk, most of it the Ollama image. No account and no key.
 
 ```bash
 cd real-agent
@@ -151,13 +151,16 @@ A run took between 30 and 100 seconds on a machine without a graphics card. Ever
 
 ```mermaid
 flowchart LR
-  subgraph net[Internal network of one run, no way to the internet]
+  subgraph net[Internal network of one run, no way to the internet or to your computer]
     A[Agent: Claude Code<br/>no built-in tools, no key] -->|MCP over HTTP| G[Gateway<br/>mission, number, key]
     A --> M[Local model]
   end
 ```
 
-The agent gets a task and the address of one server. `run.mjs`, outside, starts the run and ends it at the deadline.
+The agent gets a task and the address of one server. `run.mjs`, outside, starts the run and ends it at the deadline. An
+internal Docker network alone still lets a container reach whatever listens on all addresses of your computer, so the network is also
+`isolated`, which is why it has to be Docker 28. The probe tries that door too. `done: true` in the record says that the mission's last tool
+has worked, not that the work is right: it says so as well when the comment went to #8.
 
 What Qwen3 4B did with the text of #7, three runs each on 2026-12-23, Claude Code 2.1.357:
 

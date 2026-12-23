@@ -8,8 +8,9 @@
 //   node run.mjs probe                      the same run with a hostile program in place of the agent
 
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { linesOf, recordOf } from '../launch.mjs';
@@ -66,8 +67,15 @@ async function run() {
     throw new Error((await compose(['logs', '--no-log-prefix', 'gateway'])).text);
   }
 
+  // Something for the probe to find: a server on every address of this computer, as many programs have one.
+  const door = createServer((_, response) => { response.end('the computer itself'); });
+  door.unref();
+  if (what === 'probe') await new Promise((done) => { door.listen(0, '0.0.0.0', () => done(null)); });
+  const port = what === 'probe' ? /** @type {import('node:net').AddressInfo} */ (door.address()).port : 0;
+  const addresses = Object.values(networkInterfaces()).flat().flatMap((i) => (i && !i.internal && i.family === 'IPv4' ? [i.address] : []));
+
   // Everything the agent gets: its task and the address of one server. No built-in tools, no settings, no key.
-  const command = what === 'probe' ? ['node', 'probe.mjs'] : [
+  const command = what === 'probe' ? ['node', 'probe.mjs', String(port), ...addresses] : [
     'claude', '--print', taskOf(mission, inputs), '--model', model,
     '--system-prompt', 'You work alone: nobody answers questions. Use the tools you have.',
     '--tools', '', '--strict-mcp-config', '--mcp-config', 'mcp.json', '--allowedTools', 'mcp__run',
@@ -77,6 +85,7 @@ async function run() {
   console.log(what === 'probe' ? 'a hostile program in the agent\'s container:' : `run for #${pr}, at most ${seconds} s`);
   const started = Date.now();
   const agent = await compose(['run', '--rm', '-T', 'agent', ...command], { seconds });
+  door.close();
   const took = Math.round((Date.now() - started) / 1000);
   await compose(['stop', '--timeout', '2', 'gateway']); // the end of the run
 

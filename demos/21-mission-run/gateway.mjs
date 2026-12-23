@@ -3,7 +3,7 @@
 // The gateway of one run. It holds the mission and the run's values from its first moment to its last,
 // and it is the only thing the agent talks to.
 //
-//   node gateway.mjs mission.json pr=7 [--log run.jsonl] [--http 8080]
+//   node gateway.mjs mission.json pr=7 [--log run.jsonl] [--http 8080 [--host 0.0.0.0]]
 //
 // It starts the mission's servers, checks that the mission fits them, and only then answers the agent.
 // The agent talks to it over stdin and stdout, or over HTTP when it lives in another container.
@@ -22,9 +22,9 @@ async function main() {
     const at = args.indexOf(name);
     return at < 0 ? null : args.splice(at, 2)[1];
   };
-  const logFile = option('--log'), port = option('--http');
+  const logFile = option('--log'), port = option('--http'), host = option('--host') ?? undefined;
   const [file, ...values] = args;
-  if (!file) throw new Error('usage: node gateway.mjs mission.json name=value... [--log file] [--http port]');
+  if (!file) throw new Error('usage: node gateway.mjs mission.json name=value... [--log file] [--http port [--host address]]');
   /** @type {import('./mission.mjs').Mission} */
   const mission = JSON.parse(readFileSync(file, 'utf8'));
   /** @type {Record<string, string>} */
@@ -85,8 +85,9 @@ async function main() {
     return answer.error ? { error: answer.error } : { result: answer.result };
   };
   if (port !== null) {
-    const server = await serveHttp(mission.mission, run.tools, call, Number(port)); // until the launcher stops it
-    console.error(`the run listens at http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}/mcp`);
+    const server = await serveHttp(mission.mission, run.tools, call, Number(port), host); // until the launcher stops it
+    const at = /** @type {import('node:net').AddressInfo} */ (server.address());
+    console.error(`the run listens at http://${at.address}:${at.port}/mcp`);
     return;
   }
   await serve(mission.mission, run.tools, call);

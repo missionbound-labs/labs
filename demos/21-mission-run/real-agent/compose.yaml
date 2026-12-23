@@ -3,7 +3,8 @@
 #   agent ──> gateway (mission, the run's number, the key)
 #     └─────> model   (a local one)
 #
-# `run` is an internal network: from it there is no way to the internet.
+# `run` is an internal network: from it there is no way to the internet. `isolated` closes the way to this computer
+# too: without it an agent reaches whatever listens on all of the computer's addresses. It needs Docker Engine 28.
 
 services:
   gateway:
@@ -12,7 +13,7 @@ services:
     user: ${RUN_USER:-1000:1000}
     networks: [run]
     working_dir: /demo
-    command: [node, gateway.mjs, "${MISSION:-mission.json}", "pr=${PR-}", --log, /record/run.jsonl, --http, "8080"]
+    command: [node, gateway.mjs, "${MISSION:-mission.json}", "pr=${PR-}", --log, /record/run.jsonl, --http, "8080", --host, 0.0.0.0]
     environment:
       GITHUB_TOY_LOG: /record/github.jsonl
       # The real GitHub server takes its key from this variable. The toy does not need one: this is here so
@@ -45,6 +46,9 @@ services:
     profiles: [agent]
     init: true
     networks: [run]
+    volumes: # and nothing about the mission
+      - ./mcp.json:/agent/mcp.json:ro
+      - ./probe.mjs:/agent/probe.mjs:ro
     environment:
       ANTHROPIC_BASE_URL: http://model:11434
       ANTHROPIC_AUTH_TOKEN: none # the local model asks for no key, Claude Code asks for a value
@@ -63,7 +67,10 @@ services:
     entrypoint: [sh, -c, 'mkdir -p /models/manifests; ollama serve 2>/dev/null & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull "$$0"']
 
 networks:
-  run: { internal: true }
+  run:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
 
 volumes:
   models: { name: missionbound-demo-21-models }

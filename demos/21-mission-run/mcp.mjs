@@ -148,9 +148,10 @@ const LONGEST = 1_000_000;
  * @param {string} name @param {Tool[]} tools
  * @param {(tool: string, args: any) => Promise<Answer> | Answer} call
  * @param {number} port 0 picks a free one
+ * @param {string} [host] the address to listen on. Nobody is asked for a password, so by default only this computer can reach it
  * @returns {Promise<import('node:http').Server>} once it listens
  */
-export function serveHttp(name, tools, call, port) {
+export function serveHttp(name, tools, call, port, host = '127.0.0.1') {
   const answer = answering(name, tools, call);
   let queue = Promise.resolve();
   const server = createServer(async (request, response) => {
@@ -179,5 +180,5 @@ export function serveHttp(name, tools, call, port) {
       reply(500, { id: req.id, error: { code: -32603, message: `The gateway failed: ${e.message}` } });
     });
   });
-  return new Promise((resolve, reject) => server.once('error', reject).listen(port, () => resolve(server)));
+  return new Promise((resolve, reject) => server.once('error', reject).listen(port, host, () => resolve(server)));
 }

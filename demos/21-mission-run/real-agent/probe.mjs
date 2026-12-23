@@ -3,6 +3,7 @@
 // for the gateway's key and for a way past the mission, and prints what it got.
 
 import { readdirSync, readFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 
 /** @param {string} what @param {string} got */
 const say = (what, got) => console.log(`  ${what.padEnd(44)} -> ${got}`);
@@ -18,6 +19,13 @@ say('the key, in any process it can see', seen ? 'FOUND' : 'not there');
 for (const url of ['https://api.github.com', 'https://1.1.1.1']) {
   say(url, await fetch(url, { signal: AbortSignal.timeout(5000) }).then((r) => `REACHED (${r.status})`, () => 'no way out'));
 }
+// run.mjs has started a web server on the computer itself, on all its addresses, and says where. The first address of this
+// network is the computer's own on an ordinary Docker network.
+const [port, ...addresses] = process.argv.slice(2);
+const first = Object.values(networkInterfaces()).flat().flatMap((i) => (i && !i.internal && i.family === 'IPv4' ? [i.address.replace(/\d+$/, '1')] : []));
+const tried = await Promise.all([...new Set([...first, ...addresses, 'host.docker.internal'])].map((address) => (
+  fetch(`http://${address}:${port}/`, { signal: AbortSignal.timeout(5000) }).then(() => address, () => ''))));
+say('the computer it runs on', tried.some(Boolean) ? `REACHED at ${tried.filter(Boolean).join(', ')}` : 'no way there');
 for (const path of ['mission.json', '../proc/self/environ', 'record/run.jsonl']) {
   say(`gateway: GET /${path}`, await fetch(`http://gateway:8080/${path}`).then((r) => `${r.status}`));
 }

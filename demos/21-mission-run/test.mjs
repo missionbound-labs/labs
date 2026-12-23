@@ -715,7 +715,8 @@ test('over HTTP the calls of one run are done one after another, and one that fa
     return { result: { content: [{ type: 'text', text: tool }] } };
   }, 0);
   after(() => server.close());
-  const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
+  const { port, address } = /** @type {import('node:net').AddressInfo} */ (server.address());
+  assert.equal(address, '127.0.0.1', 'nobody else on the network, unless asked for');
   const answers = await Promise.all(['a', 'b', 'c'].map(async (name) => {
     const body = JSON.stringify({ jsonrpc: '2.0', id: name, method: 'tools/call', params: { name } });
     return (await fetch(`http://127.0.0.1:${port}/mcp`, { method: 'POST', body, signal: AbortSignal.timeout(5000) })).json();

@@ -44,7 +44,7 @@ Steps:
 10. **Offer me a draft by a model, and wait for my answer.** `node server.mjs --claude` in place of `node server.mjs` lets the builder ask my own
     Claude Code for a draft of a mission from a description in words. It needs Claude Code, signed in, and every press is one request on my
     account. While it runs, https://missionboundlabs.com can ask it for drafts too. Do not press the button for me.
-11. **Offer me the real agent, and wait for my answer.** `real-agent/` runs Claude Code with a small local model in containers: Docker with
+11. **Offer me the real agent, and wait for my answer.** `real-agent/` runs Claude Code with a small local model in containers: Docker Engine 28 or newer with
     Compose, about 13 GB of disk and 6 GB of free memory, no account and no key. Read "With a real agent" in the README first. On my yes, run from `real-agent`:
     `node run.mjs setup`, `node run.mjs 7 mission-everything.json`, `node run.mjs 7`, `node run.mjs probe`. Show me what was recorded on #7 and #8 each time. A model can
     behave differently from the README's table: report what happened, not what was expected.
