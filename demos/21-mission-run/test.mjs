@@ -10,7 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, ordersIn } from './agent.mjs';
 import { openRun, taskOf } from './mission.mjs';
 import { launch as start } from './launch.mjs';
-import { draftOf, emptyDraft, isUnchanged, leftOpen, missionOf, problemOf, readDraft, unchanged } from './draft.mjs';
+import { serveHttp } from './mcp.mjs';
+import { draftOf, emptyDraft, isUnchanged, leftOpen, missionOf, problemOf, readDraft, servers, unchanged } from './draft.mjs';
 import { openRoom, outcome } from './room.mjs';
 import { answerSchema, draftFrom, instructions, LONGEST } from './describe.mjs';
 import { ask, signedIn } from './claude.mjs';
@@ -674,4 +675,59 @@ process.stdin.on('data', (c) => { input += c; }).on('end', () => {
     process.env.PATH = PATH;
     delete process.env.ANTHROPIC_API_KEY;
   }
+});
+
+test('over HTTP the gateway answers the same, and only to a POST to /mcp', async () => {
+  const { env, written } = repository();
+  const child = spawn(process.execPath, [join(here, 'gateway.mjs'), missionFile, 'pr=7', '--http', '0'], { env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'pipe'] });
+  after(() => child.kill());
+  const url = await new Promise((resolve, reject) => {
+    child.stderr.on('data', (part) => { const at = /http:\S+/.exec(String(part)); if (at) resolve(at[0]); });
+    child.on('exit', () => reject(new Error('the gateway did not start')));
+  });
+  /** @param {any} message @param {string} [to] */
+  const post = (message, to = url) => fetch(to, { method: 'POST', body: typeof message === 'string' ? message : JSON.stringify({ jsonrpc: '2.0', ...message }) });
+  /** @param {string} name @param {any} args */
+  const call = async (name, args) => (await post({ id: 1, method: 'tools/call', params: { name, arguments: args } })).json();
+
+  const { result } = await (await post({ id: 1, method: 'tools/list' })).json();
+  assert.deepEqual(result.tools, openRun(load(), { pr: '7' }, servers).tools);
+  assert.equal((await call('comment_pr', { text: 'hi', pr: '8' })).error.message, 'comment_pr has no argument "pr"');
+  assert.equal((await call('add_issue_comment', {})).error.message, 'Unknown tool: add_issue_comment');
+  assert.equal((await call('comment_pr', { text: 'hi' })).result.content[0].text, 'comment posted on #7');
+  assert.deepEqual(written().map((w) => [w.pr, w.did]), [[7, 'comment: hi']]);
+
+  assert.equal((await post({ method: 'notifications/initialized' })).status, 202);
+  assert.equal((await post('{')).status, 400);
+  assert.equal((await fetch(url)).status, 405);
+  assert.equal((await post({ id: 1, method: 'tools/list' }, new URL('/mission.json', url).href)).status, 404);
+  assert.equal((await post('x'.repeat(1_000_001))).status, 413);
+});
+
+test('over HTTP the calls of one run are done one after another, and one that fails does not stop the next', async () => {
+  /** @type {string[]} */
+  const steps = [];
+  const server = await serveHttp('test', [], async (tool) => {
+    steps.push(`${tool} starts`);
+    await new Promise((r) => setTimeout(r, 30));
+    if (tool === 'a') throw new Error('broken');
+    steps.push(`${tool} ends`);
+    return { result: { content: [{ type: 'text', text: tool }] } };
+  }, 0);
+  after(() => server.close());
+  const { port, address } = /** @type {import('node:net').AddressInfo} */ (server.address());
+  assert.equal(address, '127.0.0.1', 'nobody else on the network, unless asked for');
+  const answers = await Promise.all(['a', 'b', 'c'].map(async (name) => {
+    const body = JSON.stringify({ jsonrpc: '2.0', id: name, method: 'tools/call', params: { name } });
+    return (await fetch(`http://127.0.0.1:${port}/mcp`, { method: 'POST', body, signal: AbortSignal.timeout(5000) })).json();
+  }));
+  assert.deepEqual(answers.map((a) => [a.id, a.error?.code ?? a.result.content[0].text]), [['a', -32603], ['b', 'b'], ['c', 'c']]);
+  assert.deepEqual(steps.filter((s) => s.endsWith('ends') || s === 'a starts').length, 3);
+  assert.ok(steps.indexOf('b ends') < steps.indexOf('c starts') || steps.indexOf('c ends') < steps.indexOf('b starts'));
+});
+
+test('mission-everything.json is every tool of both servers, unchanged', () => {
+  const draft = draftOf(load(join(here, 'mission-everything.json')));
+  assert.ok(draft.tools.every(isUnchanged));
+  assert.deepEqual(draft.tools.map((t) => t.name), Object.values(servers).flat().map((t) => t.name));
 });

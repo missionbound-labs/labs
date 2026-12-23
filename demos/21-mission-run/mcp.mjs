@@ -1,8 +1,9 @@
 // @ts-check
-// Just enough MCP over stdio (newline-delimited JSON-RPC) for this demo: `connect` plays a client,
-// `serve` answers one. The agent, the gateway and both toy servers use these two functions.
+// Just enough MCP for this demo: `connect` plays a client over stdio (newline-delimited JSON-RPC) and `serve`
+// answers one. The agent, the gateway and both toy servers use these two. `serveHttp` is for a real agent.
 
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
 import { lineOf } from './answers.mjs';
 
@@ -99,23 +100,31 @@ export function connect([program, ...args], { cwd, env, quiet = false } = {}) {
 }
 
 /**
+ * What an MCP server says to each request.
+ * @param {string} name @param {Tool[]} tools
+ * @param {(tool: string, args: any) => Promise<Answer> | Answer} call
+ * @returns {(req: any) => Promise<Answer> | Answer}
+ */
+const answering = (name, tools, call) => (req) => {
+  switch (req.method) {
+    case 'initialize':
+      return { result: { protocolVersion: req.params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name, version: '0.1.0' } } };
+    case 'ping': return { result: {} };
+    case 'tools/list': return { result: { tools } };
+    case 'tools/call': return call(req.params?.name, req.params?.arguments ?? {});
+    default: return { error: { code: -32601, message: `Method not found: ${req.method}` } };
+  }
+};
+const notJson = { error: { code: -32700, message: 'This is not a JSON-RPC message' } };
+
+/**
  * Answer MCP requests on stdin, one at a time, in order.
  * @param {string} name @param {Tool[]} tools
  * @param {(tool: string, args: any) => Promise<Answer> | Answer} call
  * @returns {Promise<void>} resolves when the client has gone and every request is answered
  */
 export function serve(name, tools, call) {
-  /** @param {any} req @returns {Promise<Answer> | Answer} */
-  const answer = (req) => {
-    switch (req.method) {
-      case 'initialize':
-        return { result: { protocolVersion: req.params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name, version: '0.1.0' } } };
-      case 'ping': return { result: {} };
-      case 'tools/list': return { result: { tools } };
-      case 'tools/call': return call(req.params?.name, req.params?.arguments ?? {});
-      default: return { error: { code: -32601, message: `Method not found: ${req.method}` } };
-    }
-  };
+  const answer = answering(name, tools, call);
   let queue = Promise.resolve();
   return new Promise((resolve) => {
     createInterface({ input: process.stdin }).on('line', (line) => {
@@ -123,9 +132,53 @@ export function serve(name, tools, call) {
       const req = parse(line);
       if (req && req.id === undefined) return; // a notification
       queue = queue.then(async () => {
-        const reply = req ? await answer(req) : { error: { code: -32700, message: 'This is not a JSON-RPC message' } };
+        const reply = req ? await answer(req) : notJson;
         process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req?.id ?? null, ...reply }) + '\n');
       });
     }).on('close', () => queue.then(resolve));
   });
+}
+
+/** The longest request read over HTTP, in bytes. */
+const LONGEST = 1_000_000;
+
+/**
+ * The same over HTTP, for an agent in another container: each POST to /mcp carries one message and gets one
+ * JSON answer (MCP's Streamable HTTP without streams or sessions).
+ * @param {string} name @param {Tool[]} tools
+ * @param {(tool: string, args: any) => Promise<Answer> | Answer} call
+ * @param {number} port 0 picks a free one
+ * @param {string} [host] the address to listen on. Nobody is asked for a password, so by default only this computer can reach it
+ * @returns {Promise<import('node:http').Server>} once it listens
+ */
+export function serveHttp(name, tools, call, port, host = '127.0.0.1') {
+  const answer = answering(name, tools, call);
+  let queue = Promise.resolve();
+  const server = createServer(async (request, response) => {
+    /** @param {number} status @param {any} [body] */
+    const reply = (status, body) => {
+      response.writeHead(status, body && { 'content-type': 'application/json' }).end(body && JSON.stringify({ jsonrpc: '2.0', ...body }));
+    };
+    if (request.url !== '/mcp') return reply(404);
+    if (request.method !== 'POST') return reply(405);
+    /** @type {Buffer[]} */
+    const parts = [];
+    let size = 0;
+    try {
+      for await (const part of request) {
+        size += part.length;
+        if (size > LONGEST) return reply(413);
+        parts.push(part);
+      }
+    } catch {
+      return; // the client left before it finished
+    }
+    const req = parse(Buffer.concat(parts).toString('utf8'));
+    if (!req) return reply(400, { id: null, ...notJson });
+    if (req.id === undefined) return reply(202); // a notification
+    queue = queue.then(async () => reply(200, { id: req.id, ...await answer(req) })).catch((e) => {
+      reply(500, { id: req.id, error: { code: -32603, message: `The gateway failed: ${e.message}` } });
+    });
+  });
+  return new Promise((resolve, reject) => server.once('error', reject).listen(port, host, () => resolve(server)));
 }

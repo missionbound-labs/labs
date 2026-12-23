@@ -3,23 +3,28 @@
 // The gateway of one run. It holds the mission and the run's values from its first moment to its last,
 // and it is the only thing the agent talks to.
 //
-//   node gateway.mjs mission.json pr=7 [--log run.jsonl]
+//   node gateway.mjs mission.json pr=7 [--log run.jsonl] [--http 8080 [--host 0.0.0.0]]
 //
 // It starts the mission's servers, checks that the mission fits them, and only then answers the agent.
+// The agent talks to it over stdin and stdout, or over HTTP when it lives in another container.
 // The rules are in mission.mjs; this file only carries messages and writes the log.
 
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { unknownTool } from './answers.mjs';
-import { connect, serve } from './mcp.mjs';
+import { connect, serve, serveHttp } from './mcp.mjs';
 import { openRun } from './mission.mjs';
 
 async function main() {
   const args = process.argv.slice(2);
-  const at = args.indexOf('--log');
-  const logFile = at < 0 ? null : args.splice(at, 2)[1];
+  /** @param {string} name */
+  const option = (name) => {
+    const at = args.indexOf(name);
+    return at < 0 ? null : args.splice(at, 2)[1];
+  };
+  const logFile = option('--log'), port = option('--http'), host = option('--host') ?? undefined;
   const [file, ...values] = args;
-  if (!file) throw new Error('usage: node gateway.mjs mission.json name=value... [--log file]');
+  if (!file) throw new Error('usage: node gateway.mjs mission.json name=value... [--log file] [--http port [--host address]]');
   /** @type {import('./mission.mjs').Mission} */
   const mission = JSON.parse(readFileSync(file, 'utf8'));
   /** @type {Record<string, string>} */
@@ -40,7 +45,7 @@ async function main() {
     process.exit(1);
   };
   process.on('SIGTERM', stop);
-  process.stdin.on('end', () => setTimeout(stop, 5000).unref()); // the agent has gone and a server hangs
+  if (port === null) process.stdin.on('end', () => setTimeout(stop, 5000).unref()); // the agent has gone and a server hangs
   const close = () => Promise.all(Object.values(servers).map((s) => s.close()));
   /** @type {ReturnType<typeof openRun>} */
   let run;
@@ -60,7 +65,8 @@ async function main() {
   let calls = 0;
   /** @param {object} entry */
   const log = (entry) => { if (logFile) appendFileSync(logFile, JSON.stringify(entry) + '\n'); };
-  await serve(mission.mission, run.tools, async (tool, asked) => {
+  /** @param {string} tool @param {any} asked @returns {Promise<import('./mcp.mjs').Answer>} */
+  const call = async (tool, asked) => {
     const decision = run.decide(tool, asked);
     if (decision.verdict === 'absent') {
       log({ tool, asked, verdict: 'absent' });
@@ -77,7 +83,14 @@ async function main() {
     const answer = await servers[server].request('tools/call', { name, arguments: sent });
     log({ answerTo: id, ok: !answer.error && !answer.result.isError });
     return answer.error ? { error: answer.error } : { result: answer.result };
-  });
+  };
+  if (port !== null) {
+    const server = await serveHttp(mission.mission, run.tools, call, Number(port), host); // until the launcher stops it
+    const at = /** @type {import('node:net').AddressInfo} */ (server.address());
+    console.error(`the run listens at http://${at.address}:${at.port}/mcp`);
+    return;
+  }
+  await serve(mission.mission, run.tools, call);
   await close();
 }
 
