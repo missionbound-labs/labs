@@ -270,6 +270,14 @@ test('a call that was done and never answered is in the record as sent, with an 
   await until(() => !alive(did()[0]), 'the server still runs');
 });
 
+test('a deadline that cannot be kept is named before anything starts', async () => {
+  const file = join(folder, 'mission-deadline.json');
+  for (const deadline_s of [undefined, 0, '300', 30 * 24 * 60 * 60]) {
+    writeFileSync(file, JSON.stringify({ ...load(), deadline_s }));
+    await assert.rejects(launch(file, { pr: '7' }), /deadline_s: a number of seconds is needed, at most 86400/);
+  }
+});
+
 test('a server that never says hello does not hold the launcher longer than the deadline', async () => {
   const { file, did } = stuck({ mute: true, deadline: 0.5 });
   await assert.rejects(launch(file, { pr: '7' }));

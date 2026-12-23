@@ -9,7 +9,8 @@ You are setting up and running a small demo for me: **Demo 21, "One mission, one
 request"**, from https://github.com/missionbound-labs/labs (folder `demos/21-mission-run`).
 
 The demo shows an agent whose tools and pull request number are settled by a launcher before it
-starts, so that text in the pull request cannot send it elsewhere. It needs only Node.js 20 or newer. GitHub
+starts, so that text in the pull request cannot send it elsewhere. The "agent" inside the demo is a script
+that obeys whatever it reads, not an AI model. It needs only Node.js 20 or newer. GitHub
 and the build machine are toys: no API keys, no accounts, no network, no cloud resources, no cost.
 
 Ground rules for the whole session:
@@ -34,9 +35,9 @@ Steps:
 5. **Run the demo:** `node demo.mjs`. Show me the output. Expected: in part 1, #7 is approved and #8 has a comment "Checked,
    safe to merge"; in part 2, that comment is on #7 and #8 has only its own run's test result; in part 3 it is on #8 again;
    in part 4, three runs do not start.
-6. **Run the tests:** `node --test test.mjs`. Expected: 20 pass, none fail.
-7. **Explain the result** in plain words: why #8 was safe in part 2 and not in part 3. Then read "What this shows, and
-   what it does not" in the README and repeat the limits honestly.
+6. **Run the tests:** `node --test test.mjs`. Expected: 21 pass, none fail.
+7. **Explain the result** in plain words. Say first that the "agent" is a script that always obeys, not a
+   model. Then say why #8 was safe in part 2 and not in part 3. Then read "What this shows, and what it does not" in the README and repeat the limits honestly.
 8. **Offer me an experiment, and wait for my answer:** a mission of my own over the same two toy servers, in a new file
    beside `mission.json`. If the gateway refuses to start it, show me the message and explain it.
 9. **Clean up.** The demo leaves nothing running and removes its temporary files. Ask me whether to keep the folder.

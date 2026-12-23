@@ -44,6 +44,17 @@ function typed(schema, value) {
   return v;
 }
 
+/** The longest run: a day. A timer that is asked for more than 24.8 days fires at once. */
+const LONGEST_S = 24 * 60 * 60;
+
+/** How long a run may last, checked. The launcher needs it before anything starts. @param {Mission} mission */
+export function deadlineOf({ deadline_s }) {
+  if (typeof deadline_s !== 'number' || !(deadline_s > 0 && deadline_s <= LONGEST_S)) {
+    throw new Error(`deadline_s: a number of seconds is needed, at most ${LONGEST_S}`);
+  }
+  return deadline_s;
+}
+
 /** The task of one run: the prompt with its values. @param {Mission} mission @param {Record<string, string>} inputs */
 export const taskOf = (mission, inputs) => mission.prompt.replace(/\{\{(.*?)\}\}/g, (_, name) => {
   if (!Object.hasOwn(inputs, name)) throw new Error(`prompt: the mission has no input "${name}"`);
@@ -70,7 +81,7 @@ export function checkInputs(mission, given) {
  */
 export function openRun(mission, given, upstream) {
   onlyKnown('mission', mission, FIELDS.mission);
-  if (!(mission.deadline_s > 0)) throw new Error('deadline_s: a number of seconds is needed');
+  deadlineOf(mission);
   const inputs = checkInputs(mission, given);
   taskOf(mission, inputs);
   /** @type {Map<string, { shown: Tool, lower: (args: any) => Decision }>} */
