@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// @ts-check
+// The gateway of one run. It holds the mission and the run's values from its first moment to its last,
+// and it is the only thing the agent talks to.
+//
+//   node gateway.mjs mission.json pr=7 [--log run.jsonl]
+//
+// It starts the mission's servers, checks that the mission fits them, and only then answers the agent.
+// The rules are in mission.mjs; this file only carries messages and writes the log.
+
+import { appendFileSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { connect, serve, unknownTool } from './mcp.mjs';
+import { openRun } from './mission.mjs';
+
+async function main() {
+  const args = process.argv.slice(2);
+  const at = args.indexOf('--log');
+  const logFile = at < 0 ? null : args.splice(at, 2)[1];
+  const [file, ...values] = args;
+  if (!file) throw new Error('usage: node gateway.mjs mission.json name=value... [--log file]');
+  /** @type {import('./mission.mjs').Mission} */
+  const mission = JSON.parse(readFileSync(file, 'utf8'));
+  const given = Object.fromEntries(values.map((v) => [v.split('=')[0], v.slice(v.indexOf('=') + 1)]));
+
+  // The servers belong to the gateway: the agent never learns how to reach them.
+  const cwd = dirname(resolve(file));
+  const servers = Object.fromEntries(Object.entries(mission.servers).map(([name, command]) => [name, connect(command, { cwd })]));
+  const close = () => Promise.all(Object.values(servers).map((s) => s.close()));
+  /** @type {ReturnType<typeof openRun>} */
+  let run;
+  try {
+    /** @type {Record<string, import('./mcp.mjs').Tool[]>} */
+    const offered = {};
+    for (const [name, server] of Object.entries(servers)) {
+      await server.init();
+      offered[name] = await server.listTools();
+    }
+    run = openRun(mission, given, offered);
+  } catch (e) {
+    await close();
+    throw e;
+  }
+
+  /** @param {object} entry */
+  const log = (entry) => { if (logFile) appendFileSync(logFile, JSON.stringify(entry) + '\n'); };
+  await serve(mission.mission, run.tools, async (tool, asked) => {
+    const decision = run.decide(tool, asked);
+    if (decision.verdict === 'absent') {
+      log({ tool, asked, verdict: 'absent' });
+      return unknownTool(tool);
+    }
+    if (decision.verdict === 'refused') {
+      log({ tool, asked, verdict: 'refused', why: decision.why });
+      return { error: { code: -32602, message: decision.why } };
+    }
+    const { server, name, arguments: sent } = decision.call;
+    const answer = await servers[server].request('tools/call', { name, arguments: sent });
+    log({ tool, asked, verdict: 'sent', to: `${server}/${name}`, sent, ok: !answer.error && !answer.result.isError });
+    return answer.error ? { error: answer.error } : { result: answer.result };
+  });
+  await close();
+}
+
+main().catch((e) => {
+  console.error(`gateway: not started: ${e.message}`);
+  process.exitCode = 1;
+});
