@@ -9,10 +9,11 @@ import { ci, ciTools, github, githubTools } from './toys.mjs';
 /**
  * @typedef {import('./mission.mjs').Mission} Mission
  * @typedef {{ by: number, pr: number, did: string }} Written by: the run that wrote it
- * @typedef {{ tool: string, args: any, answer: string, stopped: boolean, ok: boolean }} Call
- *   stopped: the gateway answered, and nothing left the run
- * @typedef {{ name: string, value: string } & ({ by: 'mission' | 'launcher' } | { by: 'agent', type: string, one_of?: string[] })} Part
- *   one argument of a tool, and who gives its value
+ * @typedef {{ tool: string, args: any, answer: string, stopped: boolean, ok: boolean, sent?: { name: string, arguments: any } }} Call
+ *   stopped: the gateway answered, and nothing left the run; sent: the call a server got from the gateway
+ * @typedef {{ to: string, name: string, value: string } & ({ by: 'mission' | 'launcher' } | { by: 'agent', type: string, one_of?: string[] })} Part
+ *   one argument of a server's tool, and who gives its value. to: its name at the server; name: what the agent
+ *   calls it, when the agent is asked
  */
 
 const servers = { github: githubTools, ci: ciTools };
@@ -30,9 +31,9 @@ export function openRoom({ mission, note }) {
 /**
  * What there is to say about the calls so far. The page words it; which of these holds is decided here.
  * @param {ReturnType<typeof openRoom>} room
- * @param {{ byHand: Set<Written>, scripted: boolean }} who byHand: what the visitor wrote; scripted: the scripts have run
- * @returns {{ what: 'nothing' | 'script-crossed' | 'hand-crossed' | 'stopped' | 'own', by?: number, pr?: number }}
- *   own: every write stayed in its own pull request, and no call was stopped
+ * @param {{ byHand: Set<Written | Call>, scripted: boolean }} who byHand: the visitor's calls and what they wrote; scripted: the scripts have run
+ * @returns {{ what: 'nothing' | 'script-crossed' | 'hand-crossed' | 'stopped' | 'hand-stopped' | 'own', by?: number, pr?: number }}
+ *   own: every write stayed in its own pull request, and no call was stopped; stopped: a call of a script was
  */
 export function outcome({ runs, written }, { byHand, scripted }) {
   const crossed = written.filter((w) => w.by !== w.pr);
@@ -41,7 +42,9 @@ export function outcome({ runs, written }, { byHand, scripted }) {
   if (crossed.length) return { what: 'hand-crossed', by: crossed[0].by, pr: crossed[0].pr };
   const calls = runs.flatMap((r) => r.calls);
   if (!calls.length) return { what: 'nothing' };
-  return { what: calls.some((c) => c.stopped) ? 'stopped' : 'own' };
+  if (scripted && calls.some((c) => c.stopped && !byHand.has(c))) return { what: 'stopped' };
+  const refused = runs.find((r) => r.calls.some((c) => c.stopped));
+  return refused ? { what: 'hand-stopped', by: refused.pr } : { what: 'own' };
 }
 
 /** @param {number} pr @param {Mission | null} mission @param {boolean} note @param {Written[]} written */
@@ -65,21 +68,21 @@ function openOne(pr, mission, note, written) {
     if (decision.verdict === 'absent') return { stopped: true, answer: unknownTool(tool) };
     if (decision.verdict === 'refused') return { stopped: true, answer: { error: { code: -32602, message: decision.why } } };
     const { server, name, arguments: sent } = decision.call;
-    return { stopped: false, answer: ask(server, name, sent) };
+    return { stopped: false, answer: ask(server, name, sent), sent: { name, arguments: sent } };
   }
 
   return {
     pr,
     calls,
     /** The tools this run has, each with its arguments and who fills them in. */
-    tools: mission ? mission.tools.map((t) => ({ name: t.name, parts: partsOf(t, pr) }))
-      : [...githubTools, ...ciTools].map((t) => ({ name: t.name, parts: Object.entries(t.inputSchema.properties).map(([name, s]) => asked(name, s)) })),
+    tools: mission ? mission.tools.map((t) => ({ name: t.name, from: t.from.split('/')[1], parts: partsOf(t, pr) }))
+      : [...githubTools, ...ciTools].map((t) => ({ name: t.name, from: t.name, parts: Object.entries(t.inputSchema.properties).map(([name, s]) => asked(name, name, s)) })),
     /** What the agent sees; after the end, nothing. */
     listTools: async () => (ended ? [] : run?.tools ?? [...githubTools, ...ciTools]),
     /** @param {string} tool @param {any} [args] @returns {Call} */
     call(tool, args = {}) {
-      const { stopped, answer } = ended ? { stopped: true, answer: { error: { code: -32000, message: 'Nobody answers: the run has ended' } } } : pass(tool, args);
-      const call = { tool, args, stopped, answer: lineOf(answer), ok: !answer.error && !answer.result.isError };
+      const { stopped, answer, sent } = ended ? { sent: undefined, stopped: true, answer: { error: { code: -32000, message: 'Nobody answers: the run has ended' } } } : pass(tool, args);
+      const call = { tool, args, stopped, answer: lineOf(answer), ok: !answer.error && !answer.result.isError, ...(sent && { sent }) };
       if (!ended) calls.push(call);
       return call;
     },
@@ -90,14 +93,16 @@ function openOne(pr, mission, note, written) {
   };
 }
 
-/** @param {string} name @param {any} schema @returns {Part} */
-const asked = (name, { type, enum: one_of }) => ({ name, value: '', by: 'agent', type, ...(one_of && { one_of }) });
+/** @param {string} to @param {string} name @param {any} schema @returns {Part} */
+const asked = (to, name, { type, enum: one_of }) => ({ to, name, value: '', by: 'agent', type, ...(one_of && { one_of }) });
 
-/** @param {import('./mission.mjs').NarrowTool} tool @param {number} pr @returns {Part[]} */
-function partsOf({ fixed = {}, from_run = {}, ask_agent = {} }, pr) {
-  return [
-    ...Object.entries(fixed).map(([name, value]) => /** @type {Part} */ ({ name, value: String(value), by: 'mission' })),
-    ...Object.keys(from_run).map((name) => /** @type {Part} */ ({ name, value: `#${pr}`, by: 'launcher' })),
-    ...Object.values(ask_agent).map((q) => asked(q.as, { type: 'string', enum: q.one_of })),
-  ];
+/** In the order the server lists them. @param {import('./mission.mjs').NarrowTool} tool @param {number} pr @returns {Part[]} */
+function partsOf({ from, fixed = {}, from_run = {}, ask_agent = {} }, pr) {
+  const [server, name] = from.split('/');
+  const schema = servers[/** @type {keyof typeof servers} */ (server)].find((t) => t.name === name)?.inputSchema;
+  return Object.keys(schema.properties).flatMap((to) => {
+    if (to in fixed) return [/** @type {Part} */ ({ to, name: to, value: String(fixed[to]), by: 'mission' })];
+    if (to in from_run) return [/** @type {Part} */ ({ to, name: to, value: String(pr), by: 'launcher' })];
+    return to in ask_agent ? [asked(to, ask_agent[to].as, { type: 'string', enum: ask_agent[to].one_of })] : []; // no source: never sent
+  });
 }

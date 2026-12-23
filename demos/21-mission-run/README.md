@@ -24,9 +24,11 @@ node --test test.mjs
 ## The page
 
 `node server.mjs` shows the demo at http://127.0.0.1:18921/, and the Mission Bound Labs site has the same page at
-`/runs/`. Two runs stand side by side, each argument of a tool shows who fills it in, and below them is what
-GitHub recorded. Change what the agents are given, start both again, then call the tools yourself or end one run.
-The page has no gateway process: it calls the same rules, script and toy servers directly in the browser.
+`/runs/`. It goes in three steps: the same two agents with no mission, with the mission, and with a mission that leaves
+the number to the agent. Every tool is drawn as the function it calls, with the server's own argument names and who fills
+in each. Below is what GitHub recorded, and what each agent asked, what the gateway sent and what came back. Then take the
+agent's place and call the tools yourself, or end one run. The page has no gateway process: it calls the same rules,
+script and toy servers directly in the browser.
 
 ## The scenario
 
