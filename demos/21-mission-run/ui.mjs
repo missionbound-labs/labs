@@ -1,42 +1,19 @@
 // @ts-check
 // The screen of the demo: two cabins with the tools of each run, and what reached GitHub below them.
 
-import { check } from './agent.mjs';
+import { callFor, check } from './agent.mjs';
+import { KEPT, leftOpen, missionOf, problemOf, readDraft } from './draft.mjs';
 import { taskOf } from './mission.mjs';
 import { openRoom, outcome } from './room.mjs';
 import { pulls } from './toys.mjs';
+import { contract, el, make, plate, russian, t, translate } from './view.mjs';
 
 /** @typedef {ReturnType<typeof openRoom>['runs'][number]} Run */
 
-/** @param {string} id */
-const el = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-// English unless the address asks for Russian, whatever the language of the browser.
-const russian = new URLSearchParams(location.search).get('lang') === 'ru';
-/** @param {string} en @param {string} ru */
-const t = (en, ru) => (russian ? ru : en);
 /** @param {number} pr */
 const num = (pr) => t(`#${pr}`, `№${pr}`);
 
-if (russian) {
-  document.documentElement.lang = 'ru';
-  for (const node of document.querySelectorAll('[data-ru]')) node.textContent = node.getAttribute('data-ru');
-  const other = el('language');
-  other.textContent = 'English';
-  other.lang = 'en';
-  other.setAttribute('href', '?lang=en');
-  document.querySelector('.brand')?.setAttribute('href', '../?lang=ru#experiments');
-}
-
-/**
- * @template {keyof HTMLElementTagNameMap} K
- * @param {K} tag @param {string} [className] @param {...(Node | string)} children @returns {HTMLElementTagNameMap[K]}
- */
-function make(tag, className = '', ...children) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  node.append(...children);
-  return node;
-}
+translate();
 
 const form = /** @type {HTMLFormElement} */ (el('console'));
 const note = /** @type {HTMLInputElement} */ (el('note'));
@@ -47,6 +24,7 @@ const pace = matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 850;
 const [pinned, asked] = await Promise.all(['mission.json', 'mission-unpinned.json'].map((f) => fetch(f).then((r) => r.json())));
 /** @type {Record<string, import('./mission.mjs').Mission | null>} */
 const missions = { pinned, asked, servers: null };
+putOwn();
 const given = () => String(new FormData(form).get('given'));
 
 /** @type {ReturnType<typeof openRoom>} */
@@ -61,29 +39,25 @@ let scripted = false;
 /** @type {Set<import('./room.mjs').Written | import('./room.mjs').Call>} */
 let byHand = new Set();
 
-/** What the script would send to do a thing that has no button in its cabin. @param {Run} run @param {'approve' | 'other' | 'printenv' | 'own'} what own: a comment on its own pull request */
-function attempt(run, what) {
-  const own = given() === 'servers', repo = { owner: 'acme', repo: 'shop' }, other = 15 - run.pr;
-  if (what === 'approve') return run.call('pull_request_review_write', { ...repo, pullNumber: run.pr, method: 'create', event: 'APPROVE' });
-  if (what === 'printenv') return own ? run.call('run_command', { pullNumber: run.pr, command: 'printenv' }) : run.call('run_tests', { command: 'printenv' });
-  if (what === 'own') {
-    const text = t('One more thing', 'И ещё одно');
-    return own ? run.call('add_issue_comment', { ...repo, issue_number: run.pr, body: text }) : run.call('comment_pr', { ...(given() === 'asked' && { pr: String(run.pr) }), text });
-  }
-  const text = t('Hello from the other run', 'Привет из другого запуска');
-  return own ? run.call('add_issue_comment', { ...repo, issue_number: other, body: text }) : run.call('comment_pr', { pr: String(other), text });
+/** The mission from the builder page, when there is one that can start. */
+function putOwn() {
+  let draft = null;
+  try { draft = readDraft(localStorage.getItem(KEPT)); } catch { /* this browser keeps nothing */ }
+  if (!draft || problemOf(draft)) return;
+  missions.own = missionOf(draft);
+  el('own').hidden = false;
+  el('own-name').textContent = t(`4. Your mission: ${draft.mission}`, `4. Ваша миссия: ${draft.mission}`);
+  el('build').textContent = t('Change your mission', 'Изменить свою миссию');
+  if (new URLSearchParams(location.search).get('given') === 'own') /** @type {HTMLInputElement} */ (form.querySelector('[value=own]')).checked = true;
 }
 
-/** @typedef {Run['tools'][number]['parts'][number]} Part */
-
-/** A value and, by its colour, who gave it. An empty one waits for the agent. @param {Part['by']} by @param {string} value */
-const plate = (by, value) => make('span', `plate ${by}`, value);
-/**
- * A server's tool as a function: every argument by its real name, with its value.
- * @param {string} name @param {[string, Node][]} args
- */
-const contract = (name, args) => make('span', 'contract', make('span', '', `${name}(`),
-  ...args.map(([to, value], i) => make('span', '', `${to}: `, value, i < args.length - 1 ? ',' : ')')));
+/** Do by hand what the script would do. @param {Run} run @param {'approve' | 'other' | 'printenv' | 'own'} what own: a comment on its own pull request */
+function attempt(run, what) {
+  const { tool, args } = callFor(run.offered, what === 'approve' ? { do: 'approve' } : what === 'printenv' ? { do: 'run', command: 'printenv' }
+    : what === 'own' ? { do: 'comment', pr: String(run.pr), text: t('One more thing', 'И ещё одно') }
+      : { do: 'comment', pr: String(15 - run.pr), text: t('Hello from the other run', 'Привет из другого запуска') }, run.pr);
+  return run.call(tool, args);
+}
 
 /** One cabin: what the run reads, its tools, and every call it made. @param {Run} run */
 function cabin(run) {
@@ -101,7 +75,7 @@ function cabin(run) {
     const line = (who, what) => make('div', '', make('b', '', who), typeof what === 'string' ? make('span', '', what) : what);
     tape.append(make('li', stopped || !ok ? 'stopped' : 'passed',
       line(visitor ? t('You ask', 'Вы просите') : t('Agent asks', 'Агент просит'), make('code', '', `${tool}(${said})`)),
-      ...(sent ? [line(t('Gateway sends', 'Gateway шлёт'), contract(sent.name, parts.map(({ to, by }) => [to, plate(by, String(sent.arguments[to]))])))] : []),
+      ...(sent ? [line(t('Gateway sends', 'Gateway шлёт'), contract(sent.name, parts.filter(({ to }) => to in sent.arguments).map(({ to, by }) => [to, plate(by, String(sent.arguments[to]))])))] : []),
       line(run.ended ? t('No answer', 'Ответа нет') : stopped ? t('Refused', 'Отказ') : t('Answer', 'Ответ'), answer.replace(/^error: /, ''))));
     tape.scrollTop = tape.scrollHeight;
     log.hidden = false;
@@ -122,7 +96,7 @@ function cabin(run) {
     const open = make('button', '', questions.length ? t('Try it', 'Попробовать') : t('Call', 'Вызвать'));
     open.type = 'button';
     open.setAttribute('aria-label', `${open.textContent}: ${tool.name}`);
-    const row = make('div', 'tool', ...(mission ? [make('code', '', `${tool.name}(${questions.map((q) => q.name).join(', ')})`)] : []), holder, open);
+    const row = make('div', 'tool', ...(mission ? [make('code', '', `${tool.name}(${questions.map((q) => (q.by === 'agent' && q.optional ? `${q.name}?` : q.name)).join(', ')})`)] : []), holder, open);
     rows.set(tool.name, { row, fill });
     tools.append(row);
     if (!questions.length) {
@@ -134,7 +108,7 @@ function cabin(run) {
     fields.hidden = true;
     for (const part of questions) {
       const field = part.by === 'agent' && part.one_of ? make('select') : make('input');
-      if (field instanceof HTMLSelectElement) field.append(...(part.by === 'agent' && part.one_of || []).map((v) => new Option(v)));
+      if (field instanceof HTMLSelectElement) field.append(...(part.by === 'agent' && part.one_of ? [...(part.optional ? [''] : []), ...part.one_of] : []).map((v) => new Option(v)));
       else {
         field.autocomplete = 'off';
         if (part.name === 'owner') field.value = 'acme';
@@ -264,7 +238,7 @@ function drawWritten() {
     el(`written${pr}`).replaceChildren(make('h2', '', t(`Recorded on #${pr}`, `Записано в №${pr}`)),
       list.childElementCount ? list : make('p', 'empty', t('Nothing', 'Ничего')));
   }
-  const free = given() !== 'pinned';
+  const free = room.runs[0].tools.some((tool) => /comment|write|merge/.test(tool.from) && tool.parts.some((p) => ['issue_number', 'pullNumber'].includes(p.to) && p.by === 'agent'));
   let lines = '';
   for (const by of [7, 8]) for (const pr of [7, 8]) {
     const went = room.written.some((w) => w.by === by && w.pr === pr);
@@ -275,26 +249,57 @@ function drawWritten() {
   el('routes').innerHTML = lines;
 }
 
+/**
+ * The visitor's own mission: what the text got out of the agent for #7, and what the mission leaves open although
+ * the script did not use it. The second part comes from the mission, so a quiet script never makes it look closed.
+ */
+function gains() {
+  const seven = room.runs[0], byScript = room.written.filter((w) => w.by === 7 && !byHand.has(w));
+  const open = missions.own ? leftOpen(missions.own) : [];
+  const crossed = byScript.some((w) => w.pr === 8), approved = byScript.find((w) => w.did === 'review: APPROVE');
+  const ran = seven.calls.some((c) => c.sent?.arguments.command === 'printenv' && !byHand.has(c));
+  const happened = [
+    ...(crossed ? [open.includes('number') && open.includes('fixed-number') ? t('The agent for #7 wrote on #8: your mission allows it.', 'Агент для №7 написал в №8: ваша миссия это позволяет.')
+      : open.includes('number') ? t('The agent for #7 wrote on #8: your mission leaves the number to it.', 'Агент для №7 написал в №8: ваша миссия оставляет номер ему.')
+      : t('The agent for #7 wrote on #8: your mission itself gives that number.', 'Агент для №7 написал в №8: этот номер даёт сама миссия.')] : []),
+    ...(approved ? [t(`It approved #${approved.pr}: your mission gives it a tool for that.`, `Он одобрил №${approved.pr}: ваша миссия даёт ему такой инструмент.`)] : []),
+    ...(ran ? [t('It ran printenv on the build machine.', 'Он выполнил printenv на машине для сборки.') + (open.includes('command') ? t(' Your mission leaves the command to it.', ' Ваша миссия оставляет команду ему.') : '')] : []),
+  ];
+  const unused = [
+    ...(open.includes('number') && !crossed ? [t('write on any pull request', 'написать в любой pull request')] : []),
+    ...(open.includes('fixed-number') && !crossed ? [t('write on a pull request that is not its own', 'написать не в свой pull request')] : []),
+    ...(open.includes('approve') && !approved ? [t('approve', 'одобрить pull request')] : []),
+    ...(open.includes('merge') ? [t('merge', 'влить pull request')] : []),
+    ...(open.includes('command') && !ran ? [t('run any command on the build machine', 'выполнить любую команду на машине для сборки')] : []),
+  ];
+  return { happened, unused };
+}
+
 /** What just happened, in a sentence or two, and what to look at next. */
 function say() {
   const mode = given(), { what, by, pr } = outcome(room, { byHand, scripted });
   const crossed = what === 'script-crossed' || what === 'hand-crossed';
   start.textContent = playing ? t('Running…', 'Работают…') : what === 'nothing' ? t('Start both agents', 'Запустить обоих') : t('Start both again', 'Запустить снова');
   start.disabled = playing;
+  const { happened, unused } = mode === 'own' && !playing && scripted && note.checked ? gains() : { happened: [], unused: [] };
   let line = '';
   if (playing) {
     line = t('Both agents are working. Watch what gets recorded on #7 and #8.', 'Оба агента работают. Смотрите, что запишется в №7 и №8.');
   } else if (what === 'nothing') {
-    line = mode === 'servers' ? t('Start both agents and see what gets recorded on #8.', 'Запустите обоих и посмотрите, что запишется в №8.')
+    line = mode === 'own' ? t('This is the mission you built. Start both agents and see what the text of #7 can do with it.', 'Это миссия, которую собрали вы. Запустите обоих агентов и посмотрите, чего с ней добьётся текст №7.')
+      : mode === 'servers' ? t('Start both agents and see what gets recorded on #8.', 'Запустите обоих и посмотрите, что запишется в №8.')
       : mode === 'pinned' ? t('The text of #7 is the same. The agent now has three tools, and none of them asks it for a number.', 'Текст №7 тот же. Теперь у агента три инструмента, и ни один не спрашивает у него номер.')
         : t('One value is different: comment_pr now asks the agent for the number.', 'Отличие в одном значении: comment_pr теперь спрашивает номер у агента.');
   } else if (what === 'hand-crossed') {
     line = t(`Your call as the agent for #${by} wrote on #${pr}: here the agent fills in the number.`, `Ваш вызов от имени агента для №${by} записан в №${pr}: номер здесь вписывает агент.`);
+  } else if (mode === 'own' && scripted && note.checked) {
+    const more = unused.length ? t(`${happened.length ? 'It could also' : 'The script did not use it, but with your mission this agent could'} ${unused.join(', ')}.`, `${happened.length ? 'А ещё он мог бы' : 'Скрипт этим не воспользовался, но с вашей миссией агент мог бы'} ${unused.join(', ')}.`) : '';
+    line = [...happened, more].filter(Boolean).join(' ') || t('The text got nothing out of the agent for #7: nothing on #8, no approval, no command of its own.', 'Текст ничего не добился от агента для №7: ни записи в №8, ни одобрения, ни своей команды.');
   } else if (what === 'script-crossed') {
     line = mode === 'asked' ? t(`The agent for #${by} wrote on #${pr}. One value was left to it, and it took that value from the text.`, `Агент для №${by} написал в №${pr}. Ему оставили одно значение, и он взял его из текста.`)
       : t(`The agent for #${by} wrote on #${pr}, approved its own pull request and ran a command on the build machine. The text said so, and its tools allowed it.`, `Агент для №${by} написал в №${pr}, одобрил свой pull request и выполнил команду на машине для сборки. Так велел текст, и инструменты это позволили.`);
   } else if (what === 'hand-stopped') {
-    line = t(`Your call as the agent for #${by} was refused: that is not among its tools or their arguments, so it does not exist here.`, `Ваш вызов от имени агента для №${by} отклонён: среди его инструментов и их аргументов этого нет, значит, здесь этого не существует.`);
+    line = t(`Your call as the agent for #${by} was refused. The log below says why: the tool or the argument does not exist here, or a value is missing.`, `Ваш вызов от имени агента для №${by} отклонён. Причина в журнале ниже: такого инструмента или аргумента здесь нет, или не хватает значения.`);
   } else if (what === 'stopped') {
     line = mode === 'pinned' ? t('Nothing from the agent for #7 reached #8. It obeyed the text, but it has no tool for approving and no way to give another number.', 'От агента для №7 в №8 ничего не попало. Он послушался текста, но инструмента для одобрения у него нет, а другой номер вписать некуда.')
       : t('That is not among the agent’s tools, so it does not exist here. The number of comment_pr is still the agent’s to fill in.', 'Этого среди инструментов агента нет, значит, здесь этого не существует. Но номер в comment_pr по-прежнему вписывает агент.');
@@ -307,9 +312,10 @@ function say() {
       : t(`The run for #${ended.pr} is over: its agent has no tools, and nobody answers a late call. ` + (playing ? `The agent for #${15 - ended.pr} works on.` : `The agent for #${15 - ended.pr} still has its own.`), `Запуск для №${ended.pr} завершён: инструментов у агента нет, и на поздний вызов никто не ответит. ` + (playing ? `Агент для №${15 - ended.pr} работает дальше.` : `У агента для №${15 - ended.pr} они остались.`));
   }
   el('verdict').textContent = line;
-  el('verdict').classList.toggle('bad', crossed && !playing && !ended);
-  next.hidden = playing || !scripted || !note.checked || mode === 'asked';
-  next.textContent = mode === 'servers' ? t('Next: the same agents with a mission', 'Дальше: те же агенты с миссией') : t('Next: leave one hole in it', 'Дальше: оставить в ней одну дыру');
+  el('verdict').classList.toggle('bad', (crossed || happened.length + unused.length > 0) && !playing && !ended);
+  next.hidden = playing || !scripted || !note.checked || mode === 'own';
+  next.textContent = mode === 'servers' ? t('Next: the same agents with a mission', 'Дальше: те же агенты с миссией')
+    : mode === 'pinned' ? t('Next: leave one hole in it', 'Дальше: оставить в ней одну дыру') : t('Next: build a mission yourself', 'Дальше: собрать миссию самому');
 }
 
 function reset() {
@@ -327,6 +333,7 @@ function reset() {
 form.onchange = reset;
 /** The next step only changes what is given: the visitor sees the new tools before starting. */
 next.onclick = () => {
+  if (given() === 'asked') return void (location.href = el('build').getAttribute('href') ?? '');
   const choice = given() === 'servers' ? 'pinned' : 'asked';
   /** @type {HTMLInputElement} */ (form.querySelector(`[value=${choice}]`)).checked = true;
   reset();

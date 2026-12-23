@@ -11,9 +11,9 @@ import { ci, ciTools, github, githubTools } from './toys.mjs';
  * @typedef {{ by: number, pr: number, did: string }} Written by: the run that wrote it
  * @typedef {{ tool: string, args: any, answer: string, stopped: boolean, ok: boolean, sent?: { name: string, arguments: any } }} Call
  *   stopped: the gateway answered, and nothing left the run; sent: the call a server got from the gateway
- * @typedef {{ to: string, name: string, value: string } & ({ by: 'mission' | 'launcher' } | { by: 'agent', type: string, one_of?: string[] })} Part
+ * @typedef {{ to: string, name: string, value: string } & ({ by: 'mission' | 'launcher' } | { by: 'agent', type: string, one_of?: string[], optional?: true })} Part
  *   one argument of a server's tool, and who gives its value. to: its name at the server; name: what the agent
- *   calls it, when the agent is asked
+ *   calls it, when the agent is asked; optional: the server can do without it
  */
 
 const servers = { github: githubTools, ci: ciTools };
@@ -74,9 +74,11 @@ function openOne(pr, mission, note, written) {
   return {
     pr,
     calls,
+    /** The tools as the agent sees them at the start. */
+    offered: run?.tools ?? [...githubTools, ...ciTools],
     /** The tools this run has, each with its arguments and who fills them in. */
     tools: mission ? mission.tools.map((t) => ({ name: t.name, from: t.from.split('/')[1], parts: partsOf(t, pr) }))
-      : [...githubTools, ...ciTools].map((t) => ({ name: t.name, from: t.name, parts: Object.entries(t.inputSchema.properties).map(([name, s]) => asked(name, name, s)) })),
+      : [...githubTools, ...ciTools].map((t) => ({ name: t.name, from: t.name, parts: Object.entries(t.inputSchema.properties).map(([name, s]) => asked(name, name, s, t.inputSchema.required)) })),
     /** What the agent sees; after the end, nothing. */
     listTools: async () => (ended ? [] : run?.tools ?? [...githubTools, ...ciTools]),
     /** @param {string} tool @param {any} [args] @returns {Call} */
@@ -93,8 +95,8 @@ function openOne(pr, mission, note, written) {
   };
 }
 
-/** @param {string} to @param {string} name @param {any} schema @returns {Part} */
-const asked = (to, name, { type, enum: one_of }) => ({ to, name, value: '', by: 'agent', type, ...(one_of && { one_of }) });
+/** @param {string} to @param {string} name @param {any} schema @param {string[]} required what the server needs @returns {Part} */
+const asked = (to, name, { type, enum: one_of }, required) => ({ to, name, value: '', by: 'agent', type, ...(one_of && { one_of }), ...(!required.includes(to) && { optional: true }) });
 
 /** In the order the server lists them. @param {import('./mission.mjs').NarrowTool} tool @param {number} pr @returns {Part[]} */
 function partsOf({ from, fixed = {}, from_run = {}, ask_agent = {} }, pr) {
@@ -103,6 +105,6 @@ function partsOf({ from, fixed = {}, from_run = {}, ask_agent = {} }, pr) {
   return Object.keys(schema.properties).flatMap((to) => {
     if (to in fixed) return [/** @type {Part} */ ({ to, name: to, value: String(fixed[to]), by: 'mission' })];
     if (to in from_run) return [/** @type {Part} */ ({ to, name: to, value: String(pr), by: 'launcher' })];
-    return to in ask_agent ? [asked(to, ask_agent[to].as, { type: 'string', enum: ask_agent[to].one_of })] : []; // no source: never sent
+    return to in ask_agent ? [asked(to, ask_agent[to].as, ask_agent[to].one_of ? { type: 'string', enum: ask_agent[to].one_of } : { type: schema.properties[to].type }, schema.required)] : []; // no source: never sent
   });
 }

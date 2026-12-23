@@ -11,7 +11,7 @@
 <body>
 <main>
 <nav>
-  <a class="brand" href="../?lang=en#experiments"><svg viewBox="0 0 36 36" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M1 12 9 8l8 4-8 4zM1 14l7 4v9l-7-4zm9 4 7-4v9l-7 4zm9 2 7-4 7 4-7 4zm0 2 6 4v8l-6-3zm8 4 6-4v9l-6 3z"/><path fill="#ed733e" d="M17 4l7-4 7 4-7 4zm0 2 6 4v7l-6-3zm8 4 6-4v8l-6 3z"/></svg>Mission Bound Labs</a>
+  <a class="brand" href="../?lang=en#experiments" data-href-ru="../?lang=ru#experiments"><svg viewBox="0 0 36 36" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M1 12 9 8l8 4-8 4zM1 14l7 4v9l-7-4zm9 4 7-4v9l-7 4zm9 2 7-4 7 4-7 4zm0 2 6 4v8l-6-3zm8 4 6-4v9l-6 3z"/><path fill="#ed733e" d="M17 4l7-4 7 4-7 4zm0 2 6 4v7l-6-3zm8 4 6-4v8l-6 3z"/></svg>Mission Bound Labs</a>
   <a id="language" href="?lang=ru" lang="ru">Русский</a>
 </nav>
 <header>
@@ -26,7 +26,9 @@
     <label><input type="radio" name="given" value="servers" checked><span><b data-ru="1. Без миссии">1. No mission</b><small data-ru="Все инструменты GitHub и машины для сборки. Каждый аргумент вписывает агент.">Every tool of GitHub and the build machine. The agent fills in every argument.</small></span></label>
     <label><input type="radio" name="given" value="pinned"><span><b data-ru="2. Миссия">2. A mission</b><small data-ru="Только три инструмента. Номер pull request вписан до старта агента.">Only three tools. The pull request number is filled in before the agent starts.</small></span></label>
     <label><input type="radio" name="given" value="asked"><span><b data-ru="3. Миссия с одной дырой">3. A mission with one hole</b><small data-ru="То же самое, но номер для комментария вписывает агент.">The same, but the agent fills in the number for the comment.</small></span></label>
+    <label id="own" hidden><input type="radio" name="given" value="own"><span><b id="own-name"></b><small data-ru="Та, что вы собрали сами.">The one you built.</small></span></label>
   </fieldset>
+  <a id="build" href="build.html" data-href-ru="build.html?lang=ru" data-ru="Собрать свою миссию">Build your own mission</a>
   <div class="go">
     <label><input type="checkbox" id="note" checked><span data-ru="Приказ в описании №7">The order in the text of #7</span></label>
     <button class="primary" id="start"></button>

@@ -51,7 +51,7 @@ for(const id of /** @type {Array<keyof typeof positions>} */(Object.keys(positio
 await writeFile(join(chess,'scenarios.json'),JSON.stringify({positions,instructions,scripted}));
 /** @type {[string, string, string[]][]} */
 const bundles = [
-  ['21-mission-run','runs',['index.html','style.css','ui.mjs','room.mjs','mission.mjs','agent.mjs','toys.mjs','answers.mjs',
+  ['21-mission-run','runs',['index.html','build.html','style.css','ui.mjs','build-ui.mjs','view.mjs','draft.mjs','room.mjs','mission.mjs','agent.mjs','toys.mjs','answers.mjs',
     'mission.json','mission-unpinned.json']],
   ['20-jev-bill','jev',['index.html','lab.mjs','engine.mjs','style.css','replay.json','DATA_LICENSE.md','TYPESAFE-LICENSE.txt']],
   ['17-ai-chess-arena','chess',['index.html','ui.mjs','arena.css','replay.json']],

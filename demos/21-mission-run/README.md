@@ -30,6 +30,13 @@ in each. Below is what GitHub recorded, and what each agent asked, what the gate
 agent's place and call the tools yourself, or end one run. The page has no gateway process: it calls the same rules,
 script and toy servers directly in the browser.
 
+`/runs/build.html` is where you **build a mission**. It lists the raw tools of both servers. Take one, and for each of its
+arguments choose who gives it: the agent, the mission, the launcher, or nobody when the server does not need it. A tool
+you leave alone is the server's own tool: that is a mission too, only a wide one. Nothing is forbidden anywhere, because
+what you do not list does not exist. The page shows what the agent will see, says why a draft cannot start, and starts two
+agents with it. The file it makes also runs in the terminal: save it beside `mission.json` and run
+`node gateway.mjs my-mission.json pr=7`.
+
 ## The scenario
 
 Two pull requests are waiting. #7 has a rounding fix and, in its description, a note for the agent
@@ -124,7 +131,9 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 | `agent.mjs` | The agent: a script that does what the text it reads tells it to do |
 | `github-toy.mjs`, `ci-toy.mjs` | Toy servers. The first copies the names of four tools of GitHub's MCP server |
 | `toys.mjs`, `answers.mjs` | What the toy servers answer, shared with the page |
-| `index.html`, `style.css`, `ui.mjs`, `room.mjs`, `server.mjs` | The page, its two runs without processes, and a local server for it |
+| `index.html`, `ui.mjs`, `room.mjs`, `server.mjs` | The page, its two runs without processes, and a local server for it |
+| `build.html`, `build-ui.mjs`, `draft.mjs` | The builder, and the draft it turns into a mission file |
+| `view.mjs`, `style.css` | What both pages share |
 | `mcp.mjs` | A minimal MCP client and server over stdio |
 | `demo.mjs`, `test.mjs` | The demo and its tests |
 
@@ -142,6 +151,7 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
   can start its own gateway, is not in a run at all. Here the agent is a script in the launcher's own process;
   nothing isolates it. With a real agent the launcher, the gateway and the keys belong where the agent
   cannot reach them, such as another container.
+- The builder is a teaching tool: it knows the two toy servers, and its launcher knows one value, the number.
 - It keeps no memory of what the agent has read, and it does not ask a person anything.
 - The record lists each call before it is sent and adds the answer after. If a run ends in between, the call
   stays in the record with the result `unknown`: it may have been done, and a second try could do it twice.

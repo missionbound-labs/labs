@@ -145,8 +145,8 @@ function narrow(tool, inputs, upstream) {
       description: tool.description,
       inputSchema: {
         type: 'object',
-        properties: Object.fromEntries(questions.map(([, q]) => [q.as, { type: 'string', ...(q.one_of && { enum: q.one_of }) }])),
-        required: names,
+        properties: Object.fromEntries(questions.map(([arg, q]) => [q.as, q.one_of ? { type: 'string', enum: q.one_of } : { type: properties[arg].type }])),
+        required: questions.filter(([arg]) => required.includes(arg)).map(([, q]) => q.as),
         additionalProperties: false,
       },
     },
@@ -157,7 +157,9 @@ function narrow(tool, inputs, upstream) {
       const call = { server, name, arguments: { ...pinned } };
       for (const [arg, q] of questions) {
         const value = Object.hasOwn(args, q.as) ? args[q.as] : undefined;
-        if (typeof value !== 'string' || value === '') return { verdict: 'refused', why: `${tool.name} needs a text "${q.as}"` };
+        // What the server can do without, the agent may leave out. Then it is not sent.
+        if (value === undefined && !required.includes(arg)) continue;
+        if (value === undefined || value === null || value === '') return { verdict: 'refused', why: `${tool.name} needs a value for "${q.as}"` };
         if (q.one_of && !q.one_of.includes(value)) return { verdict: 'refused', why: `"${q.as}" must be one of: ${q.one_of.join(', ')}` };
         try {
           call.arguments[arg] = typed(properties[arg], value);

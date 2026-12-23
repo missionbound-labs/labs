@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 
-const files = ['index.html', 'style.css', 'ui.mjs', 'room.mjs', 'mission.mjs', 'agent.mjs', 'toys.mjs', 'answers.mjs', 'mission.json', 'mission-unpinned.json'];
+const files = ['index.html', 'build.html', 'style.css', 'ui.mjs', 'build-ui.mjs', 'view.mjs', 'draft.mjs', 'room.mjs', 'mission.mjs', 'agent.mjs', 'toys.mjs', 'answers.mjs', 'mission.json', 'mission-unpinned.json'];
 /** @type {Record<string, string>} */
 const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.json': 'application/json' };
 
