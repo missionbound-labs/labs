@@ -23,6 +23,12 @@ const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascri
  */
 export function createPages({ claude = false, site = 'https://missionboundlabs.com', model = { ask, signedIn } } = {}) {
   let busy = false;
+  /** One look at the sign-in serves everybody who asks within a few seconds. @type {{ at: number, answer: Promise<boolean> } | undefined} */
+  let looked;
+  const ready = () => {
+    if (!looked || Date.now() - looked.at > 5000) looked = { at: Date.now(), answer: model.signedIn() };
+    return looked.answer;
+  };
   return createServer(async (req, res) => {
     const { host = '', origin } = req.headers;
     const port = req.socket.localPort;
@@ -43,12 +49,13 @@ export function createPages({ claude = false, site = 'https://missionboundlabs.c
     /** @param {number} status @param {object} [body] */
     const answer = (status, body = {}) => void res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
     const ours = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
-    if (origin && !ours.includes(origin) && origin !== site) return answer(403);
+    // A browser leaves Origin out of a page's plain requests, also of a foreign page's, but it says where they come from.
+    if (origin ? !ours.includes(origin) && origin !== site : req.headers['sec-fetch-site'] !== 'same-origin') return answer(403);
     if (origin) res.setHeader('Access-Control-Allow-Origin', origin).setHeader('Vary', 'Origin');
     if (req.method === 'OPTIONS') {
       return void res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }).end();
     }
-    if (req.method === 'GET') return answer(200, { demo: 21, claude: claude && await model.signedIn() });
+    if (req.method === 'GET') return answer(200, { demo: 21, claude: claude && await ready() });
     // A page can send words and nothing else: the instructions, the tools and the command are this program's own.
     if (req.method !== 'POST' || !claude || !origin || req.headers['content-type'] !== 'application/json') return answer(403);
     if (busy) return answer(409, { error: 'Claude Code is still busy with the previous draft.' });

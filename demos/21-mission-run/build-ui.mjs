@@ -133,6 +133,12 @@ const FOUND = 'demo-21-claude';
 const words = /** @type {HTMLTextAreaElement} */ (el('words')), propose = /** @type {HTMLButtonElement} */ (el('propose'));
 /** @type {typeof draft | null} */
 let before = null;
+/** Whether the mission on the screen is the visitor's, and the draft is the one put aside. */
+let mine = false;
+const drawBack = () => {
+  el('back').hidden = !before?.tools.length;
+  el('back').textContent = mine ? t('Show the draft by Claude Code again', 'Снова показать черновик от Claude Code') : t('Put my previous mission back', 'Вернуть мою прежнюю миссию');
+};
 
 /** @returns {Promise<'ready' | 'no-claude' | 'nothing'>} */
 async function look() {
@@ -181,7 +187,8 @@ el('describe').onsubmit = async (event) => {
     before = draft;
     draft = proposed;
     draw();
-    el('back').hidden = !before.tools.length;
+    mine = false;
+    drawBack();
     el('heard').textContent = `${t('This is a draft by Claude Code, nothing has started. Check who gives each argument.', 'Это черновик от Claude Code, ничего не запущено. Проверьте, кто даёт каждый аргумент.')} ${said.note ? t(`It adds: ${said.note}`, `Он добавляет: ${said.note}`) : ''}`;
   } catch (e) {
     const why = e instanceof Error && !['TypeError', 'TimeoutError', 'SyntaxError'].includes(e.name) ? e.message : '';
@@ -191,12 +198,12 @@ el('describe').onsubmit = async (event) => {
   }
 };
 el('back').onclick = () => {
-  if (before) draft = before;
-  before = null;
-  el('back').hidden = true;
-  el('heard').textContent = t('Your previous mission is back.', 'Ваша прежняя миссия на месте.');
+  // The two change places, so nothing that was changed in either is lost.
+  if (before) [before, draft] = [draft, before];
+  mine = !mine;
+  drawBack();
+  el('heard').textContent = mine ? t('Your previous mission is back.', 'Ваша прежняя миссия на месте.') : t('This is the draft by Claude Code, with your changes.', 'Это черновик от Claude Code, с вашими правками.');
   draw();
-  words.focus();
 };
 run.onclick = () => { location.href = `./?given=own${russian ? '&lang=ru' : ''}`; };
 el('save').onclick = () => {

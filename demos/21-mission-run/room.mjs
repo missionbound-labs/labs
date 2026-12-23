@@ -3,7 +3,7 @@
 // and the same script (agent.mjs) as in the terminal, called directly. Nothing here knows about the screen.
 
 import { lineOf, unknownTool } from './answers.mjs';
-import { openRun } from './mission.mjs';
+import { openRun, originsOf } from './mission.mjs';
 import { ci, ciTools, github, githubTools } from './toys.mjs';
 
 /**
@@ -79,6 +79,8 @@ function openOne(pr, mission, note, written) {
     /** The tools this run has, each with its arguments and who fills them in. */
     tools: mission ? mission.tools.map((t) => ({ name: t.name, from: t.from.split('/')[1], parts: partsOf(t, pr) }))
       : [...githubTools, ...ciTools].map((t) => ({ name: t.name, from: t.name, parts: Object.entries(t.inputSchema.properties).map(([name, s]) => asked(name, name, s, t.inputSchema.required)) })),
+    /** Which server's tool each one is, for the script. */
+    origins: mission ? originsOf(mission) : {},
     /** What the agent sees; after the end, nothing. */
     listTools: async () => (ended ? [] : run?.tools ?? [...githubTools, ...ciTools]),
     /** @param {string} tool @param {any} [args] @returns {Call} */

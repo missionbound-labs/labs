@@ -29,7 +29,7 @@
     <form id="describe" hidden>
       <label class="wide"><span data-ru="Опишите работу своими словами">Describe the work in your own words</span><textarea id="words" rows="3" maxlength="2000" required></textarea></label>
       <div class="told"><p id="heard" role="status" data-ru="Описание и список инструментов уйдут вашему Claude Code: один запрос с вашего аккаунта. Черновик появится ниже, менять и запускать его будете вы.">The description and the list of tools go to your Claude Code: one request on your account. The draft appears below, for you to change and start.</p><button class="primary" id="propose" data-ru="Составить черновик">Draft a mission</button></div>
-      <button type="button" id="back" hidden data-ru="Вернуть мою прежнюю миссию">Put my previous mission back</button>
+      <button type="button" id="back" hidden></button>
     </form>
     <details id="connect"><summary data-ru="Пусть черновик составит ваш Claude Code">Let your own Claude Code write the draft</summary>
       <p data-ru="Вы описываете работу словами, Claude Code предлагает инструменты и аргументы, а вы проверяете и меняете. Эта страница обращается к Claude Code на вашем компьютере, с вашим аккаунтом, через маленькую программу этого демо. Нужны Node.js 20+ и Claude Code с выполненным входом:">You describe the work, Claude Code proposes the tools and their arguments, and you check and change them. This page reaches Claude Code on your computer, on your account, through a small program of this demo. You need Node.js 20+ and Claude Code, signed in:</p>

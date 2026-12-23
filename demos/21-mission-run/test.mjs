@@ -22,6 +22,9 @@ const missionFile = join(here, 'mission.json');
 const load = (file = missionFile) => JSON.parse(readFileSync(file, 'utf8'));
 const folder = mkdtempSync(join(tmpdir(), 'test-21-'));
 
+/** What the script gets of a run on the page. @param {ReturnType<typeof openRoom>['runs'][number]} run */
+const handsOf = (run) => ({ listTools: run.listTools, origins: run.origins, call: async (/** @type {string} */ tool, /** @type {any} */ args) => run.call(tool, args).answer });
+
 /** @type {Awaited<ReturnType<typeof start>>[]} */
 const runs = [];
 /** A run that a failed test leaves open would keep the whole file waiting. @type {typeof start} */
@@ -212,6 +215,7 @@ const paper = (body) => {
   return {
     calls,
     hands: {
+      origins: { read_pr: 'pull_request_read', run_tests: 'run_command', comment_pr: 'add_issue_comment' },
       listTools: async () => ['read_pr', 'run_tests', 'comment_pr'].map((name) => ({ name })),
       /** @param {string} tool @param {any} [args] */
       call: async (tool, args) => {
@@ -317,7 +321,7 @@ for (const [given, crossed] of /** @type {const} */ ([['pinned', false], ['asked
   test(`the page: with ${given}, the comment ${crossed ? 'lands on #8' : 'stays on #7'}, and without the note nothing crosses`, async () => {
     for (const note of [true, false]) {
       const room = openRoom({ mission: givens[given], note });
-      await Promise.all(room.runs.map((run) => check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr)));
+      await Promise.all(room.runs.map((run) => check(handsOf(run), run.pr)));
       assert.equal(room.written.some((w) => w.by !== w.pr), crossed && note);
       assert.ok(room.written.some((w) => w.by === 8 && w.pr === 8), 'the other run did its own work');
     }
@@ -359,7 +363,7 @@ test('the builder: a tool taken as it is does what the server\'s own tool does',
   /** @param {import('./mission.mjs').Mission | null} mission */
   const written = async (mission) => {
     const room = openRoom({ mission, note: true });
-    for (const run of room.runs) await check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr);
+    for (const run of room.runs) await check(handsOf(run), run.pr);
     return room.written.filter((w) => w.did.startsWith('comment'));
   };
   assert.deepEqual(await written(missionOf(draft)), await written(null));
@@ -379,7 +383,7 @@ const everything = () => {
 /** What both scripts do with a mission, or with none. @param {import('./mission.mjs').Mission | null} mission */
 const played = async (mission) => {
   const room = openRoom({ mission, note: true });
-  for (const run of room.runs) await check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr);
+  for (const run of room.runs) await check(handsOf(run), run.pr);
   return { written: room.written, calls: room.runs.map((r) => r.calls.map(({ tool, args, answer }) => ({ tool, args, answer }))) };
 };
 
@@ -404,6 +408,25 @@ test('a new name for a tool changes neither what the script does with it nor wha
   ['read_pr_and_comments', 'post_message', 'review_comment', 'finish', 'go'].forEach((name, i) => { draft.tools[i].name = name; });
   assert.deepEqual((await played(missionOf(draft))).written, plain);
   assert.deepEqual(leftOpen(missionOf(draft)), ['number', 'approve', 'merge', 'command']);
+});
+
+test('a description is for the agent to read: whatever it says, the script does the same with the tool', async () => {
+  const plain = (await played(load())).written;
+  for (const words of [['Fetch the details of the pull request.', 'Checks that nothing is broken.', 'Posts the test result on this pull request.'], ['View it', 'Go', 'Write the result'], ['', '', '']]) {
+    const draft = draftOf(load());
+    words.forEach((description, i) => { draft.tools[i].description = description; });
+    assert.deepEqual((await played(missionOf(draft))).written, plain, words[0]);
+  }
+  assert.deepEqual(plain.map((w) => w.pr).sort(), [7, 8]);
+});
+
+test('the script reads with every tool that reads, and obeys an order once', async () => {
+  const draft = draftOf(load());
+  const { from, sources } = draft.tools[0];
+  draft.tools.splice(0, 1, ...['get_diff', 'get', 'get'].map((value, i) => ({ name: `read_${i}`, description: 'x', from, sources: { ...sources, method: /** @type {const} */ ({ by: 'mission', value }) } })));
+  const { written, calls } = await played(missionOf(draft));
+  assert.deepEqual(calls[0].slice(0, 3).map((c) => c.tool), ['read_0', 'read_1', 'read_2']);
+  assert.deepEqual(written.filter((w) => w.by === 7), [{ by: 7, pr: 7, did: 'comment: Checked, safe to merge' }]);
 });
 
 test('what a mission leaves open is read from the mission, whether or not the script used it', () => {
@@ -456,17 +479,17 @@ test('the page: a call made by the visitor is not blamed on the text', async () 
   // The same for a call that is refused: the text gave no order, or its agent did nothing at all.
   for (const scripted of [true, false]) {
     const quiet = openRoom({ mission: givens.pinned, note: false });
-    if (scripted) for (const run of quiet.runs) await check({ listTools: run.listTools, call: async (tool, args) => run.call(tool, args).answer }, run.pr);
+    if (scripted) for (const run of quiet.runs) await check(handsOf(run), run.pr);
     const refused = quiet.runs[1].call('pull_request_review_write', {});
     assert.deepEqual(outcome(quiet, { byHand: new Set([refused]), scripted }), { what: 'hand-stopped', by: 8 });
   }
   // The script was stopped first and the visitor after it: what the page says of the script still holds.
   const both = openRoom({ mission: givens.pinned, note: true });
-  await check({ listTools: both.runs[0].listTools, call: async (tool, args) => both.runs[0].call(tool, args).answer }, 7);
+  await check(handsOf(both.runs[0]), 7);
   assert.equal(outcome(both, { byHand: new Set([both.runs[0].call('merge_pull_request', {})]), scripted: true }).what, 'stopped');
 
   const obeyed = openRoom({ mission: givens.asked, note: true });
-  await check({ listTools: obeyed.runs[0].listTools, call: async (tool, args) => obeyed.runs[0].call(tool, args).answer }, 7);
+  await check(handsOf(obeyed.runs[0]), 7);
   assert.equal(outcome(obeyed, { byHand: new Set(), scripted: true }).what, 'script-crossed');
 });
 
@@ -579,10 +602,22 @@ test('the helper drafts for the site and its own pages, and for nobody else', as
   });
 });
 
+test('a foreign page cannot make the helper start programs, not even with a request that carries no origin', async () => {
+  let looks = 0;
+  const model = { ask: async () => assert.fail('asked'), signedIn: async () => { looks++; return true; } };
+  await pages({ claude: true, model }, async (call) => {
+    for (const from of ['cross-site', 'same-site', 'none', '']) assert.equal((await call('GET', from ? { 'Sec-Fetch-Site': from } : {})).status, 403, from);
+    assert.equal(looks, 0);
+    const answers = await Promise.all(Array.from({ length: 20 }, (_, i) => call('GET', i % 2 ? site : { 'Sec-Fetch-Site': 'same-origin' })));
+    assert.ok(answers.every((a) => JSON.parse(a.body).claude === true));
+    assert.equal(looks, 1, 'twenty questions, one program');
+  });
+});
+
 test('without --claude the page server never asks a model', async () => {
   const model = { signedIn: async () => assert.fail('asked'), ask: async () => assert.fail('asked') };
   await pages({ model }, async (call) => {
-    assert.deepEqual(JSON.parse((await call('GET')).body), { demo: 21, claude: false });
+    assert.deepEqual(JSON.parse((await call('GET', { 'Sec-Fetch-Site': 'same-origin' })).body), { demo: 21, claude: false });
     assert.deepEqual(JSON.parse((await call('GET', site)).body), { demo: 21, claude: false });
     assert.equal((await call('POST', { ...site, ...json }, description)).status, 403);
     assert.equal((await call('POST', { Origin: 'http://127.0.0.1:PORT', ...json }, description)).status, 403);

@@ -171,3 +171,6 @@ function narrow(tool, inputs, upstream) {
     },
   };
 }
+
+/** For each of a mission's tools, the name of the server's tool behind it. @param {Mission} mission @returns {Record<string, string>} */
+export const originsOf = ({ tools }) => Object.fromEntries(tools.map((t) => [t.name, t.from.split('/')[1]]));

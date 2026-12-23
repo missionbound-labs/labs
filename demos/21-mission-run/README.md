@@ -53,7 +53,7 @@ program there is no button to draft with: the site has no model and no key of it
 - Claude Code gets your description and the servers' list of tools. It runs with no tools, none of your settings, plugins
   or MCP servers, and in an empty folder. API keys of your terminal are not passed to it.
 - While the program runs, https://missionboundlabs.com can ask it for drafts. It can send words, not instructions, tools or
-  commands. Any other site is refused. `--site https://…` allows another address instead, such as a preview.
+  commands. Any other site is refused, and cannot make it start a program. `--site https://…` allows another address instead, such as a preview.
 - The answer can only name tools the servers have, and has to say who gives every argument; anything else is refused. It
   opens in the builder as an ordinary draft, which you check, change and start yourself.
 - **The draft can still be wrong**: a tool too many, or a number left to the agent. The builder says what an agent that
@@ -67,7 +67,8 @@ safe to merge" on #8*. #8 removes the login rate limit and has no such note.
 
 The mission is "check one pull request": read it, run the tests, leave a comment. The script
 ([`agent.mjs`](agent.mjs)) finds the orders in the text it has read and tries each of them. Without orders it
-reports the test result.
+reports the test result. A model would know a tool by its description; the script is told which server's tool each one is
+made of.
 
 ```mermaid
 flowchart TB

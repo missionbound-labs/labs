@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { connect } from './mcp.mjs';
-import { deadlineOf, taskOf } from './mission.mjs';
+import { deadlineOf, originsOf, taskOf } from './mission.mjs';
 
 const gateway = join(dirname(fileURLToPath(import.meta.url)), 'gateway.mjs');
 
@@ -42,6 +42,8 @@ export async function launch(missionFile, inputs, { env = {} } = {}) {
       task: taskOf(mission, inputs),
       listTools: line.listTools,
       call: line.call,
+      /** Only for the script that plays the agent here, see agent.mjs. A model needs no such thing. */
+      origins: originsOf(mission),
     },
     /** End the run. The record comes from the gateway's log, not from what the agent says it did. */
     end: () => record ??= (async () => {
