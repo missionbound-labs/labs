@@ -10,8 +10,8 @@ import { pulls } from './toys.mjs';
 
 /** @param {string} id */
 const el = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-const lang = new URLSearchParams(location.search).get('lang');
-const russian = lang === 'ru' || (!lang && navigator.language.startsWith('ru'));
+// English unless the address asks for Russian, whatever the language of the browser.
+const russian = new URLSearchParams(location.search).get('lang') === 'ru';
 /** @param {string} en @param {string} ru */
 const t = (en, ru) => (russian ? ru : en);
 /** @param {number} pr */
