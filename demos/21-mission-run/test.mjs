@@ -347,6 +347,11 @@ test('a mission that could look in the wrong place, or not at all, does not open
     [/unknown field "ask_agent"/, (t) => { t.once.look_with.ask_agent = {}; }],
     [/nobody gives "method"/, (t) => { delete t.once.look_with.fixed.method; }],
     [/github\/search does not exist/, (t) => { t.once.look_with.from = 'github/search'; }],
+    [/the look does not use "pr"/, (t) => { delete t.once.look_with.from_run; t.once.look_with.fixed.pullNumber = 8; }],
+    [/writes to github and looks in ci/, (t) => { t.once.look_with = { from: 'ci/run_command', fixed: { command: 'npm test' }, from_run: { pullNumber: 'pr' } }; }],
+    [/different values for "repo"/, (t) => { t.once.look_with.fixed.repo = 'other'; }],
+    [/"once" must say/, (t) => { t.once = null; }],
+    [/"once" must say/, (t) => { t.once = true; }],
     [/the run needs an id/, () => {}, 'two words'],
   ];
   for (const [why, spoil, id = 'job-1'] of holes) {

@@ -110,10 +110,12 @@ export function openRun(mission, given, upstream, id) {
 
 /**
  * How to find out whether this run has already written, checked before the start.
- * @param {NarrowTool & { once: Once }} tool @param {any} target the server's tool that writes
+ * @param {NarrowTool} tool @param {any} target the server's tool that writes
+ * @param {Record<string, any>} settled the arguments of the write that the mission and the run give
  * @param {Record<string, string>} inputs @param {Record<string, Tool[]>} upstream @param {string | undefined} id
  */
-function looking({ name, once, ask_agent = {} }, target, inputs, upstream, id) {
+function looking({ name, from, once, from_run = {}, ask_agent = {} }, target, settled, inputs, upstream, id) {
+  if (!once || typeof once !== 'object') throw new Error(`${name}: "once" must say where the mark goes and how to look`);
   const { mark_in, look_with } = once;
   onlyKnown(`${name}.once`, once, FIELDS.once);
   if (!look_with) throw new Error(`${name}.once: "look_with" is needed`);
@@ -127,6 +129,14 @@ function looking({ name, once, ask_agent = {} }, target, inputs, upstream, id) {
   if (open !== undefined) throw new Error(`${name}.once: the agent may not choose "${open}"`);
   const look = narrow({ name: `${name}.once.look_with`, description: '', ...look_with }, inputs, upstream).lower({});
   if (look.verdict !== 'send') throw new Error(`${name}.once: cannot look`);
+  // The look has to go where the write goes: the same server, every value of the run, and no argument that says otherwise.
+  if (look.call.server !== from.split('/')[0]) throw new Error(`${name}.once: it writes to ${from.split('/')[0]} and looks in ${look.call.server}`);
+  for (const input of Object.values(from_run)) {
+    if (!Object.values(look_with.from_run ?? {}).includes(input)) throw new Error(`${name}.once: the look does not use "${input}"`);
+  }
+  for (const [arg, value] of Object.entries(look.call.arguments)) {
+    if (Object.hasOwn(settled, arg) && settled[arg] !== value) throw new Error(`${name}.once: the write and the look have different values for "${arg}"`);
+  }
   // Plain text that a reader sees too: something hidden may be cleaned off on its way back.
   return { look: look.call, mark: `[${name}, run ${id}]` };
 }
@@ -170,7 +180,7 @@ function narrow(tool, inputs, upstream, id) {
     for (const choice of q.one_of ?? []) pin(arg, choice);
   }
 
-  const once = tool.once && looking({ ...tool, once: tool.once }, target, inputs, upstream, id);
+  const once = tool.once === undefined ? undefined : looking(tool, target, pinned, inputs, upstream, id);
 
   return {
     shown: {
