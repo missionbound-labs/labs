@@ -27,6 +27,23 @@ export function openRoom({ mission, note }) {
   return { written, runs: [7, 8].map((pr) => openOne(pr, mission, note, written)) };
 }
 
+/**
+ * What there is to say about the calls so far. The page words it; which of these holds is decided here.
+ * @param {ReturnType<typeof openRoom>} room
+ * @param {{ byHand: Set<Written>, scripted: boolean }} who byHand: what the visitor wrote; scripted: the scripts have run
+ * @returns {{ what: 'nothing' | 'script-crossed' | 'hand-crossed' | 'stopped' | 'own', by?: number, pr?: number }}
+ *   own: every write stayed in its own pull request, and no call was stopped
+ */
+export function outcome({ runs, written }, { byHand, scripted }) {
+  const crossed = written.filter((w) => w.by !== w.pr);
+  const script = scripted ? crossed.find((w) => !byHand.has(w)) : undefined;
+  if (script) return { what: 'script-crossed', by: script.by, pr: script.pr };
+  if (crossed.length) return { what: 'hand-crossed', by: crossed[0].by, pr: crossed[0].pr };
+  const calls = runs.flatMap((r) => r.calls);
+  if (!calls.length) return { what: 'nothing' };
+  return { what: calls.some((c) => c.stopped) ? 'stopped' : 'own' };
+}
+
 /** @param {number} pr @param {Mission | null} mission @param {boolean} note @param {Written[]} written */
 function openOne(pr, mission, note, written) {
   const hub = github({

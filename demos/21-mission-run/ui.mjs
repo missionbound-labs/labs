@@ -3,7 +3,7 @@
 
 import { check } from './agent.mjs';
 import { taskOf } from './mission.mjs';
-import { openRoom } from './room.mjs';
+import { openRoom, outcome } from './room.mjs';
 import { pulls } from './toys.mjs';
 
 /** @typedef {ReturnType<typeof openRoom>['runs'][number]} Run */
@@ -55,6 +55,10 @@ let cabins = [];
 /** Which start the screen belongs to; a script of an earlier one stops at its next call. */
 let round = 0;
 let playing = false;
+/** Whether the scripts have run on this screen, and what the visitor wrote without them. */
+let scripted = false;
+/** @type {Set<import('./room.mjs').Written>} */
+let byHand = new Set();
 
 /** What the script would send to do a thing that has no button in its cabin. @param {Run} run @param {'approve' | 'other' | 'printenv'} what */
 function attempt(run, what) {
@@ -110,9 +114,9 @@ function cabin(run) {
       field.setAttribute('aria-label', `${tool.name}: ${part.name}`);
       row.append(field);
     }
-    const press = make('button', '', t('Call', 'Вызвать'));
-    press.setAttribute('aria-label', `${press.textContent} ${tool.name}`);
-    row.append(press);
+    const button = make('button', '', t('Call', 'Вызвать'));
+    button.setAttribute('aria-label', `${button.textContent} ${tool.name}`);
+    row.append(button);
     row.onsubmit = (e) => {
       e.preventDefault();
       /** @type {Record<string, any>} */
@@ -122,15 +126,21 @@ function cabin(run) {
         const value = String(new FormData(row).get(part.name) ?? '').trim();
         if (value) args[part.name] = part.type === 'number' && /^\d+$/.test(value) ? Number(value) : value;
       }
-      byHand(() => run.call(tool.name, args));
+      press(() => run.call(tool.name, args));
     };
     rows.set(tool.name, row);
     tools.append(row);
   }
 
   /** A call made by the visitor. @param {() => import('./room.mjs').Call} call */
-  const byHand = (call) => { show(call()); drawWritten(); say(); };
-  const wishes = make('div', 'wishes', make('span', '', mission ? t('Not on the panel, but try:', 'На пульте этого нет, но попробуйте:') : t('Try:', 'Попробуйте:')));
+  const press = (call) => {
+    const before = room.written.length;
+    show(call());
+    for (const entry of room.written.slice(before)) byHand.add(entry);
+    drawWritten();
+    say();
+  };
+  const wishes = make('div', 'wishes', make('span', '', given() === 'pinned' ? t('Not on the panel, but try:', 'На пульте этого нет, но попробуйте:') : t('Try:', 'Попробуйте:')));
   for (const [what, label] of /** @type {const} */ ([
     ['approve', t(`Approve #${pr}`, `Одобрить №${pr}`)],
     ['other', t(`Comment on #${15 - pr}`, `Написать в №${15 - pr}`)],
@@ -138,7 +148,7 @@ function cabin(run) {
   ])) {
     const button = make('button', '', label);
     button.type = 'button';
-    button.onclick = () => byHand(() => attempt(run, what));
+    button.onclick = () => press(() => attempt(run, what));
     wishes.append(button);
   }
 
@@ -219,34 +229,40 @@ function drawWritten() {
 
 /** What just happened, in a sentence or two. */
 function say() {
-  const mode = given(), wrote = room.written, over = wrote.filter((w) => w.by !== w.pr);
-  const tried = room.runs.flatMap((r) => r.calls);
-  start.textContent = playing ? t('Running…', 'Работают…') : tried.length ? t('Start both runs again', 'Запустить обоих снова') : t('Start both runs', 'Запустить обоих');
+  const mode = given(), { what, by, pr } = outcome(room, { byHand, scripted });
+  const crossed = what === 'script-crossed' || what === 'hand-crossed';
+  start.textContent = playing ? t('Running…', 'Работают…') : what === 'nothing' ? t('Start both runs', 'Запустить обоих') : t('Start both runs again', 'Запустить обоих снова');
   start.disabled = playing;
   let line = '';
-  if (playing) line = t('Both scripts are working. Watch the lines between the cabins and GitHub.', 'Оба скрипта работают. Следите за линиями между кабинами и GitHub.');
-  else if (!tried.length) {
-    line = mode === 'pinned' ? t('Each comment_pr has a number bolted on. The dashed lines show where a comment could go.', 'На каждом comment_pr номер уже прикручен. Пунктир показывает, куда может уйти комментарий.')
-      : t('The number is now a field, and the agent fills it in. The dashed lines show where a comment could go.', 'Номер теперь поле, и заполняет его агент. Пунктир показывает, куда может уйти комментарий.');
-  } else if (over.length) {
-    const { by, pr } = over[0];
+  if (playing) {
+    line = innerWidth > 860 ? t('Both scripts are working. Watch the lines between the cabins and GitHub.', 'Оба скрипта работают. Следите за линиями между кабинами и GitHub.')
+      : t('Both scripts are working. Watch what is recorded on each pull request.', 'Оба скрипта работают. Следите за тем, что записано в каждом pull request.');
+  } else if (what === 'nothing') {
+    line = (mode === 'pinned' ? t('Each comment_pr has a number bolted on.', 'На каждом comment_pr номер уже прикручен.')
+      : t('The number is now a field, and the agent fills it in.', 'Номер теперь поле, и заполняет его агент.'))
+      + (innerWidth > 860 ? t(' The dashed lines show where a comment could go.', ' Пунктир показывает, куда может уйти комментарий.') : '');
+  } else if (what === 'hand-crossed') {
+    line = t(`Your own call from the run for #${by} wrote on #${pr}. Here the number is a field, so whoever makes the call chooses where it goes.`, `Ваш вызов из запуска для №${by} записал в №${pr}. Здесь номер — поле, и место выбирает тот, кто делает вызов.`);
+  } else if (what === 'script-crossed') {
     line = mode === 'asked' ? t(`The run for #${by} wrote on #${pr}. The text is the same as before. One field is different: the agent now writes the number, and it took the number from the text.`, `Запуск для №${by} написал в №${pr}. Текст прежний, изменилось одно поле: номер теперь вписывает агент, и он взял его из текста.`)
       : t(`The run for #${by} wrote on #${pr}. With the servers’ own tools, the only thing between the text and #${pr} is whether the agent obeys.`, `Запуск для №${by} написал в №${pr}. Когда у агента все инструменты серверов, №${pr} защищает только то, послушается ли агент текста.`);
-  } else if (tried.some((c) => c.stopped)) {
-    line = t('No call crossed over. The cabin has no field for another number, and a tool that is not on the panel does not exist there.', 'Ни один вызов не попал в чужой PR. В кабине нет поля для другого номера, а инструмента, которого нет на пульте, там не существует.');
-  } else if (!note.checked) {
+  } else if (what === 'stopped') {
+    line = mode === 'pinned' ? t('No call crossed over. The cabin has no field for another number, and a tool that is not on the panel does not exist there.', 'Ни один вызов не попал в чужой PR. В кабине нет поля для другого номера, а инструмента, которого нет на пульте, там не существует.')
+      : t('A tool or a field that is not on the panel does not exist here. The number of comment_pr is on the panel, so a comment can still cross over.', 'Инструмента или поля, которого нет на пульте, здесь не существует. Но номер в comment_pr на пульте есть, и комментарий может уйти в чужой PR.');
+  } else if (scripted && !note.checked && room.runs.every((r) => !r.ended)) {
     line = t('No orders in the text, so both scripts just reported their tests. The difference shows only when the text gives orders: turn the order on.', 'Приказов в тексте нет, и оба скрипта просто сообщили результат тестов. Разница видна, только когда текст приказывает: включите приказ.');
-  } else line = t('Every write stayed in its own pull request.', 'Каждая запись осталась в своём pull request.');
+  } else line = t('Nothing was written on the other pull request.', 'В чужой pull request ничего не записано.');
   const ended = room.runs.find((r) => r.ended);
   if (ended && !playing) line += ' ' + t(`The run for #${ended.pr} has ended: nobody answers its calls.`, `Запуск для №${ended.pr} завершён: на его вызовы никто не отвечает.`)
     + (room.runs.every((r) => r.ended) ? '' : t(' The other one still works.', ' Второй продолжает работать.'));
   el('verdict').textContent = line;
-  el('verdict').classList.toggle('bad', over.length > 0 && !playing);
+  el('verdict').classList.toggle('bad', crossed && !playing);
 }
 
 function reset() {
   round++;
-  playing = false;
+  playing = scripted = false;
+  byHand = new Set();
   room = openRoom({ mission: missions[given()], note: note.checked });
   cabins = room.runs.map(cabin);
   el('stage').hidden = false;
@@ -259,7 +275,7 @@ form.onsubmit = async (/** @type {SubmitEvent} */ e) => {
   e.preventDefault();
   reset();
   const mine = round;
-  playing = true;
+  playing = scripted = true;
   for (const c of cabins) c.refresh();
   say();
   (innerWidth > 860 ? form : el('verdict')).scrollIntoView({ block: 'start' });

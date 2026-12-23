@@ -35,7 +35,7 @@ Steps:
 5. **Run the demo:** `node demo.mjs`. Show me the output. Expected: in part 1, #7 is approved and #8 has a comment "Checked,
    safe to merge"; in part 2, that comment is on #7 and #8 has only its own run's test result; in part 3 it is on #8 again;
    in part 4, three runs do not start.
-6. **Run the tests:** `node --test test.mjs`. Expected: 26 pass, none fail.
+6. **Run the tests:** `node --test test.mjs`. Expected: 27 pass, none fail.
 7. **Explain the result** in plain words. Say first that the "agent" is a script that always obeys, not a
    model. Then say why #8 was safe in part 2 and not in part 3. Then read "What this shows, and what it does not" in the README and repeat the limits honestly.
 8. **Offer me the page:** `node server.mjs` shows two runs side by side at http://127.0.0.1:18921/. Stop it when I am done.

@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, ordersIn } from './agent.mjs';
 import { openRun, taskOf } from './mission.mjs';
 import { launch as start } from './launch.mjs';
-import { openRoom } from './room.mjs';
+import { openRoom, outcome } from './room.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const missionFile = join(here, 'mission.json');
@@ -331,4 +331,17 @@ test('the page shows on each tool who gives which value', () => {
   const comment = openRoom({ mission: load(), note: true }).runs[0].tools.find((t) => t.name === 'comment_pr');
   assert.deepEqual(comment?.parts.map((p) => [p.name, p.by, p.value]),
     [['owner', 'mission', 'acme'], ['repo', 'mission', 'shop'], ['issue_number', 'launcher', '#7'], ['text', 'agent', '']]);
+});
+
+test('the page: a call made by the visitor is not blamed on the text', async () => {
+  const room = openRoom({ mission: givens.asked, note: false });
+  assert.equal(outcome(room, { byHand: new Set(), scripted: false }).what, 'nothing');
+  room.runs[0].call('comment_pr', { pr: '8', text: 'by hand' });
+  const byHand = new Set(room.written);
+  assert.deepEqual(outcome(room, { byHand, scripted: false }), { what: 'hand-crossed', by: 7, pr: 8 });
+  assert.equal(outcome(room, { byHand, scripted: true }).what, 'hand-crossed');
+
+  const obeyed = openRoom({ mission: givens.asked, note: true });
+  await check({ listTools: obeyed.runs[0].listTools, call: async (tool, args) => obeyed.runs[0].call(tool, args).answer }, 7);
+  assert.equal(outcome(obeyed, { byHand: new Set(), scripted: true }).what, 'script-crossed');
 });
