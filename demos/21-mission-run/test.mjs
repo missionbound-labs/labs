@@ -413,6 +413,18 @@ test('what a mission leaves open is read from the mission, whether or not the sc
   assert.deepEqual(leftOpen(missionOf(draft)), ['approve']);
   draft.tools[0].sources.event = { by: 'mission', value: 'COMMENT' };
   assert.deepEqual(leftOpen(missionOf(draft)), []);
+
+  // A review with a text is a write on a pull request like any comment.
+  draft.tools[0].sources.pullNumber = { by: 'mission', value: '8' };
+  assert.deepEqual(leftOpen(missionOf(draft)), ['fixed-number']);
+  draft.tools[0].sources.pullNumber = { by: 'agent', as: 'pullNumber' };
+  assert.deepEqual(leftOpen(missionOf(draft)), ['number']);
+  const { runs: [seven], written } = openRoom({ mission: missionOf(draft), note: true });
+  seven.call('pull_request_review_write', { owner: 'acme', repo: 'shop', pullNumber: 8, method: 'create' });
+  assert.deepEqual(written, [{ by: 7, pr: 8, did: 'review: COMMENT' }]);
+  // Without an event nothing is submitted, so nobody is written to.
+  draft.tools[0].sources.event = { by: 'nobody' };
+  assert.deepEqual(leftOpen(missionOf(draft)), []);
 });
 
 test('the builder says why a draft cannot start', () => {

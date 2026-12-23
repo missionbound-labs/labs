@@ -81,16 +81,21 @@ export function missionOf({ mission, prompt, tools }) {
 /**
  * What a mission leaves to the agent that could do harm here, read from the mission itself and not from what a
  * script happened to do with it.
- *   number: a comment on any pull request; fixed-number: every run comments on the same one; approve; merge;
+ *   number: a comment or a review on any pull request; fixed-number: every run writes on the same one; approve; merge;
  *   command: a command of its own on the build machine
  * @param {Mission} mission @returns {('number' | 'fixed-number' | 'approve' | 'merge' | 'command')[]}
  */
 export function leftOpen({ tools }) {
   /** @param {string} from @param {(tool: import('./mission.mjs').NarrowTool) => boolean} open */
   const some = (from, open) => tools.some((t) => t.from === from && open(t));
+  /** The number of the pull request that a tool writes on. A review without an event is not submitted. @param {Record<string, any>} [given] */
+  const numberIn = (given) => given?.issue_number ?? given?.pullNumber;
+  /** @param {(tool: import('./mission.mjs').NarrowTool) => boolean} open */
+  const writing = (open) => some('github/add_issue_comment', open)
+    || some('github/pull_request_review_write', (t) => !!(t.fixed?.event ?? t.ask_agent?.event) && open(t));
   return [
-    ...(some('github/add_issue_comment', (t) => !!t.ask_agent?.issue_number) ? [/** @type {const} */ ('number')] : []),
-    ...(some('github/add_issue_comment', (t) => t.fixed?.issue_number !== undefined) ? [/** @type {const} */ ('fixed-number')] : []),
+    ...(writing((t) => !!numberIn(t.ask_agent)) ? [/** @type {const} */ ('number')] : []),
+    ...(writing((t) => numberIn(t.fixed) !== undefined) ? [/** @type {const} */ ('fixed-number')] : []),
     ...(some('github/pull_request_review_write', ({ fixed, ask_agent }) => fixed?.event === 'APPROVE'
       || !!ask_agent?.event && (ask_agent.event.one_of ?? ['APPROVE']).includes('APPROVE')) ? [/** @type {const} */ ('approve')] : []),
     ...(some('github/merge_pull_request', () => true) ? [/** @type {const} */ ('merge')] : []),

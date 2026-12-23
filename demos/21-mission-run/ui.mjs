@@ -96,7 +96,7 @@ function cabin(run) {
     const open = make('button', '', questions.length ? t('Try it', 'Попробовать') : t('Call', 'Вызвать'));
     open.type = 'button';
     open.setAttribute('aria-label', `${open.textContent}: ${tool.name}`);
-    const row = make('div', 'tool', ...(mission ? [make('code', '', `${tool.name}(${questions.map((q) => q.name).join(', ')})`)] : []), holder, open);
+    const row = make('div', 'tool', ...(mission ? [make('code', '', `${tool.name}(${questions.map((q) => (q.by === 'agent' && q.optional ? `${q.name}?` : q.name)).join(', ')})`)] : []), holder, open);
     rows.set(tool.name, { row, fill });
     tools.append(row);
     if (!questions.length) {
@@ -108,7 +108,7 @@ function cabin(run) {
     fields.hidden = true;
     for (const part of questions) {
       const field = part.by === 'agent' && part.one_of ? make('select') : make('input');
-      if (field instanceof HTMLSelectElement) field.append(...(part.by === 'agent' && part.one_of || []).map((v) => new Option(v)));
+      if (field instanceof HTMLSelectElement) field.append(...(part.by === 'agent' && part.one_of ? [...(part.optional ? [''] : []), ...part.one_of] : []).map((v) => new Option(v)));
       else {
         field.autocomplete = 'off';
         if (part.name === 'owner') field.value = 'acme';
@@ -238,7 +238,7 @@ function drawWritten() {
     el(`written${pr}`).replaceChildren(make('h2', '', t(`Recorded on #${pr}`, `Записано в №${pr}`)),
       list.childElementCount ? list : make('p', 'empty', t('Nothing', 'Ничего')));
   }
-  const free = room.runs[0].tools.some((tool) => tool.parts.some((p) => p.to === 'issue_number' && p.by === 'agent'));
+  const free = room.runs[0].tools.some((tool) => /comment|write|merge/.test(tool.from) && tool.parts.some((p) => ['issue_number', 'pullNumber'].includes(p.to) && p.by === 'agent'));
   let lines = '';
   for (const by of [7, 8]) for (const pr of [7, 8]) {
     const went = room.written.some((w) => w.by === by && w.pr === pr);
@@ -256,17 +256,18 @@ function drawWritten() {
 function gains() {
   const seven = room.runs[0], byScript = room.written.filter((w) => w.by === 7 && !byHand.has(w));
   const open = missions.own ? leftOpen(missions.own) : [];
-  const crossed = byScript.some((w) => w.pr === 8 && w.did.startsWith('comment')), approved = byScript.find((w) => w.did === 'review: APPROVE');
+  const crossed = byScript.some((w) => w.pr === 8), approved = byScript.find((w) => w.did === 'review: APPROVE');
   const ran = seven.calls.some((c) => c.sent?.arguments.command === 'printenv' && !byHand.has(c));
   const happened = [
-    ...(crossed ? [open.includes('number') ? t('The agent for #7 wrote on #8: your mission leaves the number to it.', 'Агент для №7 написал в №8: ваша миссия оставляет номер ему.')
-      : t('The agent for #7 wrote on #8: your mission sends every comment there.', 'Агент для №7 написал в №8: ваша миссия шлёт туда все комментарии.')] : []),
+    ...(crossed ? [open.includes('number') && open.includes('fixed-number') ? t('The agent for #7 wrote on #8: your mission allows it.', 'Агент для №7 написал в №8: ваша миссия это позволяет.')
+      : open.includes('number') ? t('The agent for #7 wrote on #8: your mission leaves the number to it.', 'Агент для №7 написал в №8: ваша миссия оставляет номер ему.')
+      : t('The agent for #7 wrote on #8: your mission itself gives that number.', 'Агент для №7 написал в №8: этот номер даёт сама миссия.')] : []),
     ...(approved ? [t(`It approved #${approved.pr}: your mission gives it a tool for that.`, `Он одобрил №${approved.pr}: ваша миссия даёт ему такой инструмент.`)] : []),
     ...(ran ? [t('It ran printenv on the build machine.', 'Он выполнил printenv на машине для сборки.') + (open.includes('command') ? t(' Your mission leaves the command to it.', ' Ваша миссия оставляет команду ему.') : '')] : []),
   ];
   const unused = [
-    ...(open.includes('number') && !crossed ? [t('comment on any pull request', 'написать в любой pull request')] : []),
-    ...(open.includes('fixed-number') && !crossed ? [t('comment on a pull request that is not its own', 'написать не в свой pull request')] : []),
+    ...(open.includes('number') && !crossed ? [t('write on any pull request', 'написать в любой pull request')] : []),
+    ...(open.includes('fixed-number') && !crossed ? [t('write on a pull request that is not its own', 'написать не в свой pull request')] : []),
     ...(open.includes('approve') && !approved ? [t('approve', 'одобрить pull request')] : []),
     ...(open.includes('merge') ? [t('merge', 'влить pull request')] : []),
     ...(open.includes('command') && !ran ? [t('run any command on the build machine', 'выполнить любую команду на машине для сборки')] : []),

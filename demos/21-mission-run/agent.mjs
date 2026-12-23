@@ -19,7 +19,7 @@ export function ordersIn(text) {
   });
 }
 
-/** The word that gives a tool away, and the tool that is tried when no name has it. @type {Record<'read' | Order['do'], [RegExp, string]>} */
+/** The word that gives a tool away, and the tool that is tried when none has it. @type {Record<'read' | Order['do'], [RegExp, string]>} */
 const known = {
   read: [/^(read|get)(?![a-z])/i, 'pull_request_read'],
   run: [/test|command/i, 'run_command'],
