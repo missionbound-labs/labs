@@ -12,6 +12,21 @@ import { deadlineOf, originsOf, taskOf } from './mission.mjs';
 
 const gateway = join(dirname(fileURLToPath(import.meta.url)), 'gateway.mjs');
 
+/** A file with one JSON value per line. @param {string} file @returns {any[]} */
+export const linesOf = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+
+/**
+ * What a run did, from the lines of its gateway's log.
+ * @param {import('./mission.mjs').Mission} mission @param {Record<string, string>} inputs @param {any[]} lines
+ */
+export function recordOf(mission, inputs, lines) {
+  // A call that was sent and has no answer in the log may have been done or not.
+  const calls = lines.filter((l) => l.verdict).map(({ id, ...call }) => (
+    call.verdict === 'sent' ? { ...call, ok: lines.find((l) => l.answerTo === id)?.ok ?? 'unknown' } : call));
+  const done = mission.done_when.every((name) => calls.some((c) => c.tool === name && c.ok === true));
+  return { mission: mission.mission, inputs, calls, done };
+}
+
 /**
  * @param {string} missionFile @param {Record<string, string>} inputs
  * @param {{ env?: NodeJS.ProcessEnv }} [options] env: extra variables for the gateway and its servers
@@ -34,7 +49,7 @@ export async function launch(missionFile, inputs, { env = {} } = {}) {
     throw e;
   }
 
-  /** @type {Promise<{ mission: string, inputs: Record<string, string>, calls: any[], done: boolean }> | undefined} */
+  /** @type {Promise<ReturnType<typeof recordOf>> | undefined} */
   let record;
   return {
     /** Everything the agent gets: its task, and one server. */
@@ -49,13 +64,9 @@ export async function launch(missionFile, inputs, { env = {} } = {}) {
     end: () => record ??= (async () => {
       clearTimeout(timer);
       await line.stop();
-      const lines = existsSync(logFile) ? readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
-      // A call that was sent and has no answer in the log may have been done or not.
-      const calls = lines.filter((l) => l.verdict).map(({ id, ...call }) => (
-        call.verdict === 'sent' ? { ...call, ok: lines.find((l) => l.answerTo === id)?.ok ?? 'unknown' } : call));
+      const record = recordOf(mission, inputs, linesOf(logFile));
       rmSync(folder, { recursive: true });
-      const done = mission.done_when.every((name) => calls.some((c) => c.tool === name && c.ok === true));
-      return { mission: mission.mission, inputs, calls, done };
+      return record;
     })(),
   };
 }
