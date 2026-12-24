@@ -8,7 +8,7 @@ now, not a standard. The last section says what a demo already shows and what is
 | Word | What it is | Has a goal? | Has a state? |
 |---|---|---|---|
 | **World** | What is possible for an agent: the tools that exist for it, and what each can be asked to do | no | no |
-| **Mission** | A goal, a world for it, and the condition that ends it. A description | yes | no |
+| **Mission** | A goal, a world for it, and the condition by which it is done. A description | yes | no |
 | **Run** | One start of a mission, with its own inputs. It reads, it writes, it ends | its mission's | yes |
 
 If you know Kubernetes: a mission is the pod's description, a run is the pod.
@@ -25,7 +25,7 @@ A run starts with its mission's world. If that world changes on the way, it chan
 
 ```mermaid
 flowchart LR
-  M["Mission<br/>goal, world, end"] -->|pr = 7| R7["Run for #7<br/>its own state"]
+  M["Mission<br/>goal, world, done"] -->|pr = 7| R7["Run for #7<br/>its own state"]
   M -->|pr = 8| R8["Run for #8<br/>its own state"]
 ```
 
@@ -33,6 +33,29 @@ flowchart LR
 
 **Isn't a mission just a list of tools with a name?**
 The list is its world. The mission adds what the work is for and when it is over. Two missions can share a world.
+
+**What does a mission have to hold?**
+As little as possible. One rule draws the line: a field exists only if code reads it. What only the model reads is the prompt.
+
+| Part | Why |
+|---|---|
+| Name | A person finds the mission by it |
+| Prompt | The goal, the instructions, what a good result is. Free text, with no structure imposed |
+| Tools and their parameters | This is the boundary |
+| The condition for done, and limits | Only what code can check |
+
+A description for people is optional. The goal has no field of its own: it is in the prompt.
+
+**Can code tell that a mission is done?**
+In part. "Done" is three questions:
+
+| Question | Who answers |
+|---|---|
+| When does the run stop? | The agent has finished; or code stops it, when the time or another limit is used up |
+| Was the needed action done? | Code: the tool named in the mission has worked, and the gateway saw it |
+| Was it done well? | A person, or another model. Code can say so only for some work, such as "the tests passed" |
+
+So a record can say "the comment was left". It should not say "the problem is solved". And an agent's own "done" proves nothing.
 
 **An agent read something hostile. Is the mission spoiled?**
 No, the run is. We call it *tainted*: from then on its text may be steering the agent. The mission is a description
@@ -80,6 +103,7 @@ decides to report, and the gateway states the test result. The agent cannot miss
 4. Rights are settled before the start, and each step can only shorten the list.
 5. During a run its list of tools can only get shorter.
 6. Models help at design time, on drafts a person reviews. During a run, fixed rules decide.
+7. A field of a mission exists only if code reads it. The rest is the prompt.
 
 ## What the demos show today
 
@@ -89,7 +113,8 @@ decides to report, and the gateway states the test result. The agent cannot miss
 | Deny rules on tools that exist | [Demo 03](demos/03-mandate-gate/), [Demo 04](demos/04-temporal-gate/) |
 | Narrow tools written in code | [Demo 02](demos/02-reviewer-cannot-approve/) |
 | A mission as a file, and two runs of it; a model drafts, a person reviews | [Demo 21](demos/21-mission-run/) |
+| Done, as far as code can tell: `done_when` names the tools that have to work, `deadline_s` stops the run | [Demo 21](demos/21-mission-run/) |
 | A result stated by the gateway | [Demo 21](demos/21-mission-run/) |
 | A small part of a ceiling: the mission names a server, the owner of the machine says what that starts | [Demo 21](demos/21-mission-run/), `servers.json` |
-| A list that gets shorter during a run | An idea. The nearest is [Demo 04](demos/04-temporal-gate/): after a ticket is read the export is denied, but it stays on the list |
+| A list that gets shorter during a run | An idea. The nearest is [Demo 04](demos/04-temporal-gate/): after a ticket is read the export is denied, but the tool still exists |
 | Rights intersected with a mission; code over several raw tools | Ideas. No demo yet |
