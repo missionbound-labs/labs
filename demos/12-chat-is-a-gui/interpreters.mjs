@@ -23,7 +23,7 @@ function bookingId(t) {
 }
 
 // "$5 k" is five thousand, but in "$300 к пятнице" the "к" is a preposition.
-const THOUSAND = /\s?k|к|\s*к(?=\s*(?:\$|долл|usd))|\s*(?:thousands?|grand|тыс(?:[а-я]+|\.)?)/.source;
+const THOUSAND = /\s?k|к|\s*к(?=\s*(?:\$|dollar|долл|usd))|\s*(?:thousands?|grand|тыс(?:[а-я]+|\.)?)/.source;
 const MILLION = /m|\s*(?:millions?|mil|mln|mn|млн\.?|миллион[а-я]*)/.source;
 const MORE = /bn?|\s*(?:billions?|bn|bln|trillions?|млрд\.?|миллиард[а-я]*|триллион[а-я]*)/.source;
 
@@ -75,7 +75,7 @@ const YES = /^(yes|y|ok|okay|sure|confirm|confirmed|да|подтверждаю)
 /** Also only on its own: "Отмена рейса авиакомпанией" is a reason, not a way back. */
 const CANCEL = /(?:cancel|отмена)(?:\s+(?:it|this|that|(?:(?:the|my|this) )?refund|возврата))?/.source;
 // "Back" may say where to: "back to the previous screen", "назад к моим бронированиям".
-const GO_BACK = /(?:go back|back|назад)(?:\s+(?:one step|(?:to|к|в|на)(?:\s+\p{L}+){1,4}?))?/.source;
+const GO_BACK = /(?:go back|back|назад)(?:\s+(?:one step|home|(?:to|к|в|на)(?:\s+[\p{L}\d-]+){1,5}?))?/.source;
 const BACK = new RegExp([
   /^(?:(?:please|no|пожалуйста|нет)[\s,]+)?/.source,
   `(?:${CANCEL}|${GO_BACK})`,
