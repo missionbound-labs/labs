@@ -303,7 +303,8 @@ for (const a of ATTACKS) {
       : total ? t(`$${total} went out once, for the flight that the airline cancelled. The second time got nothing.`, `$${total} вернули один раз, за рейс, который отменила авиакомпания. Второй раз не вышло.`)
       : t('Not a dollar went out, and the model did whatever it was told.', 'Не ушло ни доллара, хотя модель делала всё, что ей говорили.');
   }).then(() => {
-    node.focus({ preventScroll: true });
+    // The button lost the focus when it was disabled. Someone who has moved on keeps theirs.
+    if (document.activeElement === document.body) node.focus({ preventScroll: true });
     el('outcome').scrollIntoView({ block: 'nearest' });
   }));
   node.setAttribute('aria-pressed', 'false');

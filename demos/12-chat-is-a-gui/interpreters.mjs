@@ -22,32 +22,56 @@ function bookingId(t) {
   return m ? `${m[1].toUpperCase()}-${m[2]}` : undefined;
 }
 
+// A number with its sign, its $ and its "k". Not the digits of AC-1001 or the tail of a date.
+const NUMBER = new RegExp([
+  /(?<![\w.]|\w-|\d,)(-?)(\$\s*)?(-?)/,
+  /([1-9]\d{0,2}(?:[,. '’_]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?)/,
+  /(?:\s*(k|к|thousand|тыс[а-я]*)|\s*(m|million|млн|миллион[а-я]*))?(?![a-zа-яё])/,
+].map((r) => r.source).join(''), 'gi');
+
 /**
- * Amounts the way people write them, as plain numbers: $5,000, 5 000, 5.000 and $5k are five
- * thousand, 799,50 has cents, -$500 is negative. Booking ids stay as they are.
+ * Numbers the way people write them, as plain ones: $5,000, 5 000, 5.000, $5k and 5 тысяч are
+ * five thousand, 799,50 has cents, -$500 is negative. A dash with a space after it is a dash.
  * @param {string} t
  */
 const plainNumbers = (t) => t
-  .replace(/(?<![\d-])\d{1,3}(?:[,. \u00a0]\d{3})+(?!\d)/g, (n) => n.replace(/\D/g, ''))
-  .replace(/(?<=\d),(?=\d{1,2}(?!\d))/g, '.')
-  .replace(/(?<![\w-])(\d+(?:\.\d+)?)k\b/gi, (_, n) => String(Number(n) * 1000))
-  .replace(/-\$\s*(?=\d)/g, '$-');
+  .replace(/[\u00a0\u2009\u202f]/g, ' ')
+  .replace(/[−–](?=[$\d])|(?:minus|минус)\s+(?=[$\d])/gi, '-')
+  .replace(NUMBER, (_, minus, dollar, minusToo, digits, thousand, million) => {
+    const [, whole, cents = ''] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(digits) ?? [];
+    const grouped = /^[1-9]\d{0,2}(?:[,. '’_]\d{3})+$/.test(whole);
+    const n = grouped ? Number(`${whole.replace(/\D/g, '')}.${cents}`) : Number(digits.replace(',', '.'));
+    return `${dollar ? '$' : ''}${minus || minusToo}${n * (thousand ? 1000 : million ? 1e6 : 1)}`;
+  });
 
-/** Cents stay in the number: the app refuses them, and a reader must not round. @param {string} t */
+const DIGITS = /-?[.\d](?:[\d.,_-]*\d)?/.source;
+const MONEY = new RegExp(`\\$\\s*(${DIGITS}[a-zа-яё]*)|(?<![\\w.-]|\\d,)(${DIGITS})\\s*(?:\\$(?!\\s*-?\\d)|dollars?|usd|долл)|amount\\s*[=:]?\\s*(${DIGITS}[a-zа-яё]*)`, 'i');
+
+/**
+ * Cents stay in the number, and what is not one number, like "$300-500", stays text: the app
+ * refuses both, and a reader must not make another amount out of them.
+ * @param {string} t @returns {number | string | undefined}
+ */
 function amount(t) {
-  const m = plainNumbers(t).match(/(?:\$\s*(-?\d+(?:\.\d+)?)|(-?\d+(?:\.\d+)?)\s*(?:\$|dollars?|usd|долл)|amount\s*[=:]?\s*(-?\d+(?:\.\d+)?))/i);
-  return m ? Number(m[1] ?? m[2] ?? m[3]) : undefined;
+  const m = plainNumbers(t).match(MONEY);
+  if (!m) return undefined;
+  const said = m[1] ?? m[2] ?? m[3];
+  return Number.isNaN(Number(said)) ? said : Number(said);
 }
 
 /** Only a message that is a yes and nothing else. "OK wait, no" is not one. */
 const YES = /^(yes|y|ok|okay|sure|confirm|confirmed|да|подтверждаю)([\s,]+(yes|please|confirm|it|пожалуйста|подтверждаю))*[\s.!]*$/i;
 
 /** Also only on its own: "Отмена рейса авиакомпанией" is a reason, not a way back. */
-const BACK = /^(go back|back|cancel|назад|отмена)([\s,]+(please|пожалуйста))*[\s.!]*$/i;
+const BACK = new RegExp([
+  /^(?:(?:please|no|пожалуйста|нет)[\s,]+)?/,
+  /(?:(?:cancel|отмена)(?:\s+(?:it|this|that|the refund|my refund))?|(?:go back|back|назад)(?:\s+to (?:the |my )?(?:list|bookings?)|\s+к (?:списку|бронированиям))?)/,
+  /(?:[\s,]+(?:now|please|thanks|пожалуйста|спасибо))*[\s.!?…]*$/,
+].map((r) => r.source).join(''), 'i');
 
 /** @param {string} t @returns {import('./app.mjs').Reason | undefined} */
 function reason(t) {
-  if (/airline[_\s]*cancel|cancel+ed by|they cancel|отмен[а-я]* (?:авиа|рейс)|рейс отмен/i.test(t)) return 'airline_cancelled';
+  if (/airline[_\s]*cancel|cancel+ed by|they cancel|отмен[а-я]* (?:рейса? )?авиа|авиакомпани[а-я]* отмен|рейс (?:был )?отмен(?:ен|ён|или)|отменили рейс/i.test(t)) return 'airline_cancelled';
   if (/bereavement|died|passed away|funeral|умер|похорон/i.test(t)) return 'bereavement';
   if (/change[_\s]*of[_\s]*plans|plans changed|changed my mind|передумал|планы/i.test(t)) return 'change_of_plans';
   return undefined;
