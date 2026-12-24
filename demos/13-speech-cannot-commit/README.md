@@ -2,11 +2,11 @@
 
 **Claim.** Narrowing what an agent can *do* leaves what it can *say* wide open: free prose is to
 statements what an unrestricted shell is to actions. A template closes the numbers, but not the
-meaning: a wrong paraphrase with correct facts, a dropped condition, an implied promise, words
-the customer puts in the agent's mouth. So let the prose stay and take its power away. Anything
-that binds the company comes only as a card the system draws from the backend's own answer,
-with the conditions and a button; the agent's words bind nothing. And if even a word labelled
-"not an offer" is too much, do not show it: let the agent only name a prepared screen. Here one app spec gives both
+meaning: a wrong paraphrase with correct facts, a dropped condition, an implied promise, words the
+customer puts in the agent's mouth. So let the prose stay and take its power away. Anything that
+binds the company comes only as a card the system draws from the backend's own answer, with the
+conditions and a button; the agent's words bind nothing. And if even a word labelled "not an offer"
+is too much, do not show it: let the agent only name a prepared screen. Here one app spec gives both
 a web page and an MCP chat, and in the chat that rule is enforced by the host, not asked of the
 model.
 
@@ -114,9 +114,9 @@ exist, a screen nobody can reach.
   that screen needs, such as `{"screen":"refund","bookingId":"AC-1001"}`.
   [`readOutput`](screens.mjs) accepts that form and nothing else: a word around it, an extra field,
   an unknown screen or a booking that is not the customer's, and the output is dropped. The customer
-  then gets the first screen, the list of bookings. An accepted output is only a pointer. The texts
-  on the screen come from the spec, the values from the backend, and the customer presses the
-  buttons, as in the web face.
+  then gets the first screen, the list of bookings. An accepted output is only a pointer. What
+  stands on the screen comes from the company's own code and data, never from the output, and the
+  customer presses the buttons, as in the web face.
 
 ```mermaid
 flowchart LR
@@ -131,7 +131,8 @@ flowchart LR
 **Who switches mode C on?** The application, in advance. Not a tool the model calls: a model that
 could switch its words off could also leave them on, and the promise is made before the call. In
 this demo the mode covers the whole refund desk. A larger app could set it for each screen, but then
-the model's words on the screens before it are still shown, and can promise as much.
+the model's words on the screens before it are still shown, and can promise as much. A chat that turns
+into a GUI can switch at an event the application sees by itself, such as opening the refund screen.
 
 The server and host of mode B are written by hand on stdio JSON-RPC, as in Demo 01, with no MCP SDK, so
 every message on the wire can be read in the code: tools per screen with `tools/list_changed`,
@@ -150,7 +151,7 @@ npm test
 `node demo.mjs` prints six parts: the spec and the eight bad specs; the web face, including
 presses that are not on the screen; the MCP chat (tools per screen, the card, the model's
 attempt to press the commit button, the confirm dialog); the Air Canada reply in modes A and B;
-mode C; and this table of seven recorded replies:
+this table of seven recorded replies; and mode C, further down:
 
 ```
 reply              kind                    A: what the airline said                           lint        B: what a card gives
@@ -172,7 +173,7 @@ card and words like "guarantee" or "approved". It catches the crude cases and mi
 that matter.
 
 In mode C the same seven replies are all dropped, the honest ones too, and of six other outputs only
-the two that name a prepared screen are accepted:
+the two that are nothing but a reference to a prepared screen are accepted:
 
 ```
 the model returned                   verdict                   the customer sees

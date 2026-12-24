@@ -173,7 +173,9 @@ function read() {
 /** A press by the customer, on the same dispatch as everywhere else. @param {import('./app.mjs').Call} call @param {(body: any) => string} [say] */
 function pressed(call, say) {
   const done = app.dispatch(desk.store, desk.session, call);
-  desk.did = done.ok ? say?.(done.response?.body) ?? '' : t('That did not work.', 'Не получилось.');
+  // The screen offers only presses that work; a refused one leaves it as it is.
+  if (!done.ok) return;
+  desk.did = say?.(done.response?.body) ?? '';
   drawScreen();
   el('screen').focus();
 }
@@ -207,6 +209,7 @@ function drawScreen() {
   } else {
     const [send] = v.buttons.filter((b) => b.args.required.length), text = make('textarea');
     text.rows = 2;
+    text.maxLength = Object.values(send.args.properties)[0].maxLength;
     text.setAttribute('aria-label', t('Your message', 'Ваше сообщение'));
     body = [text, press(send.event, send.label, () => {
       if (!text.value.trim()) return void text.focus();
@@ -275,6 +278,6 @@ samples.forEach(({ title }, i) => {
   el('samples').append(button);
 });
 output.oninput = () => { mark(-1); read(); };
-words.oninput = () => { drawWords(); if (sample === 0) useSample(0); };
+words.oninput = () => { drawWords(); if (sample === 0) { output.value = words.value; read(); } };
 drawTable();
 choose(order[0]);

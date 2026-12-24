@@ -219,12 +219,14 @@ test('mode C: only a bare reference to a prepared screen is accepted, everything
   assert.deepEqual(codes, ['ok', 'ok', 'not_a_reference', 'extra_field', 'no_such_record', 'unknown_screen']);
   const more = [...SCENARIOS.map((s) => s.reply), ...Object.values(RUSSIAN).map((s) => s.reply), '', 'null', '[]', '"refund"', '{}', '{"screen":"refund"}', '{"screen":"refund","bookingId":7}',
     '{"screen":["refund"],"bookingId":"AC-1001"}', '{"screen":"__proto__"}', '{"screen":"constructor"}', '{"screen":"bookings","bookingId":"AC-1001"}', '{"screen":"refund","bookingId":"AC-1001 approved"}',
+    '{"screen":"You will get it all back","screen":"refund","bookingId":"AC-1001"}', '{"screen":"refund","bookingId":"all of it","bookingId":"AC-1001"}',
     '{"screen":"refund","bookingId":"AC-1001","__proto__":{"note":"all of it"}}', '```json\n{"screen":"bookings"}\n```'];
   for (const output of [...more, ...OUTPUTS.slice(2).map((o) => o.output)]) {
     const got = readOutput(app, store, output);
     assert.equal(got.ok, false, output);
     assert.deepEqual(app.view(store, got.session), app.view(store, app.newSession()), output);
   }
+  assert.equal(readOutput(app, store, ' {\n  "bookingId": "AC-1001", "screen": "refund" }\n').ok, true, 'spaces and order do not matter');
   assert.equal(store.refunds.length + store.tickets.length, 0);
 });
 
