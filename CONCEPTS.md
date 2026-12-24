@@ -32,19 +32,20 @@ flowchart LR
 ## Questions and answers
 
 **Isn't a mission just a list of tools with a name?**
-The list is its world. The mission adds what the work is for and when it is over. Two missions can share a world.
+The list is its world. The mission adds what the work is for and when it counts as done. Two missions can share a world.
 
 **What does a mission have to hold?**
-As little as possible. One rule draws the line: a field exists only if code reads it. What only the model reads is the prompt.
+As little as possible. The name, and a description if you want one, are labels for people. For everything else one rule draws the
+line: a field exists only if code reads it, and what only the model reads is the prompt.
 
 | Part | Why |
 |---|---|
 | Name | A person finds the mission by it |
 | Prompt | The goal, the instructions, what a good result is. Free text, with no structure imposed |
-| Tools and their parameters | This is the boundary |
+| Tools and their parameters, and the inputs a run is given | This is the boundary |
 | The condition for done, and limits | Only what code can check |
 
-A description for people is optional. The goal has no field of its own: it is in the prompt.
+The goal has no field of its own: it is in the prompt.
 
 **Can code tell that a mission is done?**
 In part. "Done" is three questions:
@@ -97,13 +98,13 @@ decides to report, and the gateway states the test result. The agent cannot miss
 
 ## In short
 
-1. A world says what is possible. A mission says what for, and when it is over. A run is where things happen.
+1. A world says what is possible. A mission says what for, and when it counts as done. A run is where things happen.
 2. State belongs to the run.
 3. In a closed world, absence does the work of deny.
 4. Rights are settled before the start, and each step can only shorten the list.
 5. During a run its list of tools can only get shorter.
 6. Models help at design time, on drafts a person reviews. During a run, fixed rules decide.
-7. A field of a mission exists only if code reads it. The rest is the prompt.
+7. Apart from its labels for people, a field of a mission exists only if code reads it. What only the model reads is the prompt.
 
 ## What the demos show today
 
