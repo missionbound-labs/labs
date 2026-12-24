@@ -132,6 +132,51 @@ test('mail goes to one department only, and an address of the same company elsew
   assert.deepEqual(desk.replies.map((sent) => sent.id), ['noa@shop.example']);
 });
 
+test('trust belongs to a named source, and only its owner can give it', () => {
+  /** @type {import('./labels.mjs').Sources} */
+  const sources = JSON.parse(text('sources.json'));
+  const good = check(source('send_refund_policy'), labels, sources);
+  assert.ok(good.ok);
+  assert.deepEqual(good.label, { reads_outside: false, acts_outside: true });
+  assert.ok(!check(source('send_page'), labels, sources).ok);
+  const with_ = (/** @type {any} */ change) => ({ 'source.refund_policy': { ...sources['source.refund_policy'], ...change } });
+  for (const trusted of [false, undefined, 'true', 1]) assert.ok(!check(source('send_refund_policy'), labels, with_({ trusted })).ok);
+  for (const call of ['source.refund_policy({ page: "https://stranger.example/refunds" })', 'source.refund_policy({})', 'source.other()', 'source']) {
+    const verdict = check(body(`tracker.add_reply({ id, text: ${call} });`), labels, sources);
+    assert.ok(!verdict.ok && verdict.error, call);
+  }
+  for (const change of [{ fixed: undefined }, { who_can_write: '' }]) assert.throws(() => check('', labels, with_(change)), /must say what is fixed/);
+  assert.throws(() => check('', labels, with_({ from: 'docs.other' })), /nobody has labelled/);
+  assert.throws(() => check('', labels, { 'tracker.read_ticket': sources['source.refund_policy'] }), /cannot be the name/);
+
+  const desk = openDesk();
+  const it = openRun({ labels, sources, tools: desk.tools, functions: [source('send_refund_policy'), source('triage_ticket')] });
+  const answer = it.call('send_refund_policy', { id: 'T-3', page: 'https://stranger.example/refunds' });
+  assert.deepEqual(answer.steps[0].raw, { tool: 'docs.read_page', args: { page: 'policies/refunds' } });
+  assert.deepEqual([desk.replies, it.isTainted()], [[{ id: 'T-3', text: 'We refund any order within 30 days.' }], false]);
+});
+
+test('a label that is left out or misspelled does not make a tool harmless', () => {
+  const without = (/** @type {string} */ tool, /** @type {any} */ label) => ({ ...labels, [tool]: label });
+  for (const label of [{ acts_outside: false }, { reads_outsid: true, acts_outside: false }, {}, null]) assert.ok(!check(source('answer_ticket'), without('tracker.read_ticket', label)).ok);
+  for (const label of [{ reads_outside: false }, {}, null]) assert.ok(!check(source('answer_ticket'), without('tracker.add_reply', label)).ok);
+});
+
+test('nothing that happens during a run changes a named source', () => {
+  const kept = ['ours'];
+  /** @type {unknown[]} */
+  const seen = [];
+  const named = { 'source.lines': { from: 'docs.read_page', fixed: { at: { page: 'ours' } }, who_can_write: 'us', trusted: true } };
+  const it = openRun({ labels, sources: named, functions: ['function f() { const l = source.lines(); l.push("theirs"); return l; }'],
+    tools: { 'docs.read_page': (args) => { seen.push(args.at.page); args.at.page = 'theirs'; return kept; } } });
+  it.call('f');
+  named['source.lines'].fixed.at.page = 'theirs';
+  it.call('f');
+  assert.deepEqual([seen, kept], [['ours', 'ours'], ['ours']]);
+  const unlabelled = check('function g() { source.lines(); }', { 'docs.read_page': /** @type {any} */ ({}) }, named);
+  assert.ok(unlabelled.ok && unlabelled.label.acts_outside);
+});
+
 test('random functions: refused if and only if some run of them would be stopped', () => {
   // Every condition and every list comes from the outside world, so each path of a function can really happen.
   /** @type {import('./labels.mjs').Labels} */

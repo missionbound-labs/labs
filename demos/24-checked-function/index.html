@@ -31,10 +31,19 @@
 
 <section>
   <h2 data-ru="Сырые инструменты и их метки">The raw tools and their labels</h2>
-  <p data-ru="Метки ставит человек, до того как кто-то пишет функцию. Функция наследует метки всего, что вызывает. Поменяйте метку, и вердикт изменится.">A person sets the labels before anybody writes a function. The function inherits the labels of everything it calls. Change a label, and the verdict changes.</p>
+  <p data-ru="Метки ставит владелец системы, до того как кто-то пишет функцию. Здесь владелец вы. Функция наследует метки всего, что вызывает. Поменяйте метку, и вердикт изменится.">The owner of the system sets the labels before anybody writes a function. Here you play the owner. The function inherits the labels of everything it calls. Change a label, and the verdict changes.</p>
   <div class="scroll"><table>
     <thead><tr><th data-ru="Инструмент">Tool</th><th data-ru="Приносит чужой текст">Brings outside text</th><th data-ru="Действует снаружи">Acts outside</th></tr></thead>
     <tbody id="labels"></tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2 data-ru="Источники, которым владелец дал имя">The sources that the owner has named</h2>
+  <p data-ru="Один и тот же инструмент открывает и наш регламент, и чужую страницу, поэтому доверие принадлежит месту, а не инструменту. Владелец фиксирует адрес и решает по одному вопросу: кто может там писать? Автор функции видит источник и его метку, но изменить их не может.">One tool opens our own policy and a stranger’s page alike, so trust belongs to the place and not to the tool. The owner fixes the address and decides by one question: who can write there? The author of a function sees the source and its label, and cannot change them.</p>
+  <div class="scroll"><table>
+    <thead><tr><th data-ru="Источник">Source</th><th data-ru="Что за ним стоит">What it stands for</th><th data-ru="Кто может там писать">Who can write there</th><th data-ru="Метка">Label</th></tr></thead>
+    <tbody id="sources"></tbody>
   </table></div>
 </section>
 
@@ -51,7 +60,7 @@
 <section class="limits">
   <h2 data-ru="Чего это не даёт">What this does not give you</h2>
   <p data-ru="Проверка смотрит на порядок вызовов, а не на то, куда попал текст. Поэтому она бракует и безобидную функцию: пример «Готовый ответ» отправляет всегда одну и ту же фразу.">The checker looks at the order of the calls, not at where the text went. So it refuses harmless functions too: the example “A fixed answer” always sends the same sentence.</p>
-  <p data-ru="Она верит меткам. Если инструмент помечен неверно, вердикт тоже неверный.">It believes the labels. If a tool is labelled wrong, the verdict is wrong as well.</p>
+  <p data-ru="Она верит меткам. Если инструмент или источник помечен неверно, вердикт тоже неверный.">It believes the labels. If a tool or a source is labelled wrong, the verdict is wrong as well.</p>
   <p data-ru="Она проверяет одну функцию. Агент может вызвать две хорошие функции подряд, и за этим по-прежнему следит gateway во время запуска.">It checks one function. An agent can call two good ones in a row, and it is still the gateway that watches that during the run.</p>
 </section>
 <footer><span data-ru="ИИ-модели здесь нет, служба поддержки игрушечная, всё работает в браузере тем же кодом, что и в терминале: ">There is no AI model here, the support desk is a toy, and everything runs in your browser with the code of the terminal version: </span><a href="https://github.com/missionbound-labs/labs/tree/main/demos/24-checked-function" data-ru="Demo 24 на GitHub">Demo 24 on GitHub</a>.</footer>

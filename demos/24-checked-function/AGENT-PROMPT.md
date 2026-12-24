@@ -17,7 +17,7 @@ through every path of a function before it runs, and refuses it if outside text 
 - The demo costs nothing: no cloud resources, no account, no API key, no network after the download, nothing to install.
 - Ask me before anything that needs a sign-in, costs money or changes something outside the demo's folder.
 - If Node.js 20 or newer or git is missing, stop and tell me.
-- Do not change `labels.json`, the checker or the tests to get a different verdict.
+- Do not change `labels.json`, `sources.json`, the checker or the tests to get a different verdict.
 
 **Steps**
 
@@ -26,7 +26,7 @@ through every path of a function before it runs, and refuses it if outside text 
    `missionbound-labs/demos/24-checked-function`.
 3. Run `node demo.mjs`.
 4. Run `node --test test.mjs`.
-5. Now be the author. Read `README.md` and `labels.json`, and write a function of your own in `my-function.js`, for work that a
+5. Now be the author. Read `README.md`, `labels.json` and `sources.json`, and write a function of your own in `my-function.js`, for work that a
    support desk would want. Give it at least one branch or loop. Run `node check-file.mjs my-function.js`. If it is refused, show me the path it names, and
    change the function until it passes or explain why it cannot.
 6. If I want to see the page, run `node server.mjs` and give me http://127.0.0.1:18924/.
@@ -36,10 +36,11 @@ through every path of a function before it runs, and refuses it if outside text 
 - Part 1: T-3 gets a reply with the text of T-2 in it.
 - Part 2: `tell_waiting` is stopped at its second reply. Messages sent so far: 1.
 - Part 3: `reply_about_outage` goes through while the service is down, and is stopped while it is up.
-- Part 4: four functions refused, each with a path; `triage_ticket`, `tell_queue_about_outage` and `mail_sales` accepted.
+- Part 4: five functions refused, each with a path; `triage_ticket`, `tell_queue_about_outage`, `mail_sales` and `send_refund_policy` accepted.
 - Part 5: three replies are sent. After `triage_ticket` the same function is refused, and nothing is called.
 - Part 6: a mail to noa@shop.example is sent. One to tal@shop.example is not: "is not in sales".
-- The tests: 13 pass, 0 fail.
+- Part 7: `source.refund_policy()` is read, and T-3 gets one reply.
+- The tests: 16 pass, 0 fail.
 
 If something differs, show me the output and do not repair it on your own.
 

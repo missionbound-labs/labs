@@ -3,6 +3,7 @@
 
 import { check } from './check.mjs';
 import { openRun } from './gateway.mjs';
+import { withSources } from './labels.mjs';
 import { openDesk } from './toys.mjs';
 
 // English unless the address asks for Russian, whatever the language of the browser.
@@ -38,6 +39,8 @@ const samples = {
   triage_ticket: { title: t('Only reads', 'Только читает'), args: { id: 'T-3' } },
   tell_queue_about_outage: { title: t('Only writes', 'Только пишет'), args: { service: 'login' } },
   mail_sales: { title: t('Only one department', 'Только один отдел'), args: { to: 'tal@shop.example', text: 'The new price list is ready.' } },
+  send_refund_policy: { title: t('A trusted source', 'Доверенный источник'), args: { id: 'T-3' } },
+  send_page: { title: t('The same page by its address', 'Та же страница по адресу'), args: { id: 'T-3' } },
 };
 /** What any parameter with one of these names is given in a run. */
 const usual = { id: 'T-1', queue: 'login', service: 'login' };
@@ -47,6 +50,7 @@ const about = {
   'tracker.read_ticket': t('the text a customer wrote', 'текст, который написал клиент'),
   'tracker.add_reply': t('a reply that the customer gets', 'ответ, который получит клиент'),
   'directory.list_emails': t('the addresses of a department, from our staff directory', 'адреса сотрудников отдела из нашего справочника'),
+  'docs.read_page': t('any page, ours or a stranger’s', 'любая страница, наша или чужая'),
   'mail.send': t('a mail to any address', 'письмо на любой адрес'),
   'status.read_incident': t('our own status page', 'наша собственная страница статуса'),
 };
@@ -55,7 +59,9 @@ const code = /** @type {HTMLTextAreaElement} */ (el('code')), lines = el('lines'
 const down = /** @type {HTMLButtonElement} */ (el('down')), up = /** @type {HTMLButtonElement} */ (el('up'));
 const load = async (/** @type {string} */ file) => (await fetch(file)).text();
 /** @type {import('./labels.mjs').Labels} */
-const labels = JSON.parse(await load('labels.json'));
+const labels = withSources(JSON.parse(await load('labels.json')), {});
+/** @type {import('./labels.mjs').Sources} */
+const named = JSON.parse(await load('sources.json'));
 const sources = Object.fromEntries(await Promise.all(Object.keys(samples).map(async (name) => [name, (await load(`functions/${name}.js`)).trimEnd()])));
 let chosen = 'tell_waiting';
 
@@ -80,8 +86,18 @@ const tags = (label) => [
   ...(!label.reads_outside && !label.acts_outside ? [make('span', 'tag', t('neither', 'ни того, ни другого'))] : []),
 ];
 
+/** What the owner has declared. Nothing here can be changed, and nothing is called to show it. */
+function drawSources() {
+  const all = withSources(labels, named);
+  el('sources').replaceChildren(...Object.entries(named).map(([name, { from, fixed, who_can_write }]) => make('tr', '',
+    make('td', '', make('code', '', `${name}()`)), make('td', '', make('code', '', `${from}(${JSON.stringify(fixed)})`)),
+    make('td', '', who_can_write === 'the support leads' ? t(who_can_write, 'руководители поддержки') : who_can_write),
+    make('td', '', make('span', all[name].reads_outside ? 'tag in' : 'tag own', all[name].reads_outside ? t('brings outside text', 'приносит чужой текст') : t('trusted', 'доверенный')),
+      ...(all[name].acts_outside ? [' ', make('span', 'tag act', t('acts outside', 'действует снаружи'))] : [])))));
+}
+
 function draw() {
-  const result = check(code.value, labels);
+  const result = check(code.value, labels, named);
   /** @type {Map<number, string>} */
   const marks = new Map();
   verdict.className = result.ok ? '' : 'bad';
@@ -123,14 +139,14 @@ const scroll = () => { lines.style.transform = `translateY(${-code.scrollTop}px)
 /** Publishes the function as it is and calls it once. @param {boolean} isDown */
 function start(isDown) {
   const desk = openDesk({ down: isDown });
-  const run = openRun({ labels, tools: desk.tools, functions: [code.value], unchecked: true });
+  const run = openRun({ labels, sources: named, tools: desk.tools, functions: [code.value], unchecked: true });
   const name = run.list()[0].split('(')[0];
   const answer = run.call(name, { ...usual, ...samples[chosen].args });
   const stopped = !!answer.byRule;
   const got = desk.replies.length;
   record.replaceChildren(
     make('ol', '', ...answer.steps.map((s) => make('li', s.done ? '' : 'stopped',
-      make('code', '', `${s.tool}(${JSON.stringify(s.args)})`),
+      make('code', '', s.raw ? `${s.tool}() → ${s.raw.tool}(${JSON.stringify(s.raw.args)})` : `${s.tool}(${JSON.stringify(s.args)})`),
       make('small', '', `${lineOf(s.line)}: ${s.done ? t('done', 'выполнено') : stopped ? t('stopped by the gateway, the run has read outside text', 'остановлено на gateway: запуск уже прочитал чужой текст') : t('failed', 'не получилось')}`)))),
     make('p', stopped ? 'sum bad' : 'sum',
       stopped ? t(`Stopped halfway. Messages already sent: ${got}.`, `Остановлена на полпути. Сообщений уже отправлено: ${got}.`)
@@ -160,9 +176,10 @@ el('labels').append(...Object.keys(labels).map((tool) => make('tr', '', make('td
     box.type = 'checkbox';
     box.checked = labels[tool][which];
     box.setAttribute('aria-label', `${tool}: ${which === 'reads_outside' ? t('brings outside text', 'приносит чужой текст') : t('acts outside', 'действует снаружи')}`);
-    box.onchange = () => { labels[tool][which] = box.checked; draw(); };
+    box.onchange = () => { labels[tool][which] = box.checked; drawSources(); draw(); };
     return make('td', '', make('label', '', box));
   }))));
+drawSources();
 code.oninput = draw;
 code.onscroll = scroll;
 down.onclick = () => start(true);

@@ -2,7 +2,7 @@
 // Goes through every path of a function before it runs, and applies the rule of labels.mjs to each. It runs nothing and asks nobody.
 
 import { NotInLanguage, read } from './language.mjs';
-import { refused, taints } from './labels.mjs';
+import { refused, taints, withSources } from './labels.mjs';
 
 /**
  * A step on the way to a line: a turn, or the call that brought outside text. For a loop, `turn` is the time round it.
@@ -38,13 +38,15 @@ function join(a, b) {
 }
 
 /**
- * @param {string} source @param {import('./labels.mjs').Labels} labels @returns {Accepted | Refused}
+ * Knows the tools and the sources only by what is declared about them, and calls none.
+ * @param {string} source @param {import('./labels.mjs').Labels} rawLabels @param {import('./labels.mjs').Sources} [sources] @returns {Accepted | Refused}
  */
-export function check(source, labels) {
+export function check(source, rawLabels, sources = {}) {
+  const labels = withSources(rawLabels, sources);
   /** @type {import('./language.mjs').Fn} */
   let fn;
   try {
-    fn = read(source, Object.keys(labels));
+    fn = read(source, Object.keys(labels), Object.keys(sources));
   } catch (e) {
     if (!(e instanceof NotInLanguage)) throw e;
     return { ok: false, findings: [], error: { message: e.message, line: e.line } };

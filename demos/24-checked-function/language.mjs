@@ -125,11 +125,12 @@ function tokens(source, line = 1) {
 
 /**
  * Reads one function. Every name is known before it is used, and no name hides another.
- * @param {string} source @param {Iterable<string>} toolNames the raw tools, as "server.tool" @returns {Fn}
+ * @param {string} source @param {Iterable<string>} toolNames the raw tools, as "server.tool"
+ * @param {Iterable<string>} [fixed] those of them that take no arguments, because the owner has fixed them all @returns {Fn}
  */
-export function read(source, toolNames) {
+export function read(source, toolNames, fixed = []) {
   if (source.length > LONGEST) throw new NotInLanguage(`the function is longer than ${LONGEST} characters`, 1);
-  const tools = new Set(toolNames), servers = new Set([...tools].map((name) => name.split('.')[0]));
+  const complete = new Set(fixed), tools = new Set(toolNames), servers = new Set([...tools].map((name) => name.split('.')[0]));
   let list = tokens(source), at = 0, depth = 0;
   /** The names of each block we are in, and whether they can change. @type {Map<string, boolean>[]} */
   const scopes = [new Map()];
@@ -272,6 +273,7 @@ export function read(source, toolNames) {
     if (!tools.has(tool)) no(`there is no labelled tool "${tool}"`, line);
     if (!is('(')) no(`"${tool}" can only be called`, line);
     const args = items('(', ')');
+    if (args.length && complete.has(tool)) no(`"${tool}" takes no arguments: its owner has fixed them`, line);
     if (args.length > 1) no(`"${tool}" takes one object with its arguments`, line);
     return { kind: 'tool', tool, args: args[0] ?? null, line };
   }
