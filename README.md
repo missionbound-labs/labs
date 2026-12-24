@@ -66,6 +66,7 @@ Planned, in this order (each number is fixed now, so links will not move):
 | 25 | Wide enough, narrow enough | A calibration stand: widen or narrow an agent's world and see at once whether the mission still finishes and which known attacks get through. One of its missions is impossible: no world the stand can set lets it finish and stops every attack | Your machine |
 
 Demos 22, 23 and 25 are still ideas. What each should show, and what is open, is in [PLANNED.md](PLANNED.md).
+It also has an idea for [a guided path](PLANNED.md#a-guided-path-yes-but-what-if) through the demos.
 
 Demos 03, 04 and 05 tell one story: a support agent reads a ticket with an injected instruction.
 Demo 03 stops it with a session mandate, Demo 04 with a temporal rule (and shows where that
