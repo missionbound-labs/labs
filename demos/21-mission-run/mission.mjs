@@ -2,10 +2,11 @@
 // The whole decision, with no input or output: a mission and the values of one run go in, and out
 // comes the list of tools that exist in this run and the exact call each of them becomes.
 //
-// Every argument of an upstream call has one of three sources:
+// Every argument of an upstream call has one of four sources:
 //   fixed      written in the mission, the same in every run
 //   from_run   given by whoever starts the run, the same for the whole run
 //   ask_agent  chosen by the agent, under the name the mission gives it
+//   report     put together by the gateway: what this run's tools returned, and apart from it the agent's own words
 // Anything else the agent sends is refused, and a mission with a hole in it does not start.
 //
 // A tool with `once` writes at most one time in a run, also when an answer was lost: before each write the
@@ -14,7 +15,9 @@
 /**
  * @typedef {{ as: string, one_of?: string[] }} Question
  * @typedef {{ name: string, description: string, from: string, fixed?: Record<string, any>,
- *   from_run?: Record<string, string>, ask_agent?: Record<string, Question>, once?: Once }} NarrowTool
+ *   from_run?: Record<string, string>, ask_agent?: Record<string, Question>, report?: Record<string, Report>, once?: Once }} NarrowTool
+ * @typedef {{ results_of: string[], note?: { as: string } }} Report
+ *   results_of: the mission's tools whose last answer goes in; note: the agent may add words under this name
  * @typedef {{ mark_in: string, look_with: { from: string, fixed?: Record<string, any>, from_run?: Record<string, string> } }} Once
  *   mark_in: the argument that carries the mark; look_with: the call whose answer shows what is already there
  * @typedef {{ mission: string, prompt: string, inputs: Record<string, string>, deadline_s: number,
@@ -26,8 +29,10 @@
 
 const FIELDS = {
   mission: ['mission', 'prompt', 'inputs', 'deadline_s', 'done_when', 'tools'],
-  tool: ['name', 'description', 'from', 'fixed', 'from_run', 'ask_agent', 'once'],
+  tool: ['name', 'description', 'from', 'fixed', 'from_run', 'ask_agent', 'report', 'once'],
   question: ['as', 'one_of'],
+  report: ['results_of', 'note'],
+  note: ['as'],
   once: ['mark_in', 'look_with'],
   look: ['from', 'fixed', 'from_run'],
 };
@@ -94,9 +99,16 @@ export function openRun(mission, given, upstream, id) {
   taskOf(mission, inputs);
   /** @type {Map<string, { shown: Tool, lower: (args: any) => Decision }>} */
   const tools = new Map();
+  /** What each tool returned last in this run. @type {Results} */
+  const results = new Map();
   for (const tool of mission.tools) {
     if (tools.has(tool.name)) throw new Error(`${tool.name}: named twice`);
-    tools.set(tool.name, narrow(tool, inputs, upstream, id));
+    tools.set(tool.name, narrow(tool, inputs, upstream, id, results));
+  }
+  for (const tool of mission.tools) for (const name of Object.values(tool.report ?? {}).flatMap((r) => r.results_of)) {
+    const source = mission.tools.find((t) => t !== tool && t.name === name);
+    if (!source) throw new Error(`${tool.name}: there is no other tool "${name}" to report on`);
+    reportable(tool, source);
   }
   for (const name of mission.done_when) if (!tools.has(name)) throw new Error(`done_when: no tool "${name}"`);
   return {
@@ -105,7 +117,51 @@ export function openRun(mission, given, upstream, id) {
     tools: [...tools.values()].map((t) => t.shown),
     /** What a call of the agent becomes. @param {string} name @param {any} args @returns {Decision} */
     decide: (name, args) => tools.get(name)?.lower(args ?? {}) ?? { verdict: 'absent' },
+    /** The answer to a call that was sent. A later report states it. @param {string} name @param {import('./mcp.mjs').Answer} answer */
+    heard(name, { result, error }) {
+      const text = error ? error.message : (result.content ?? []).map((/** @type {any} */ c) => c.text ?? '').join(' ');
+      results.set(name, { text, ok: !error && !result.isError, calls: (results.get(name)?.calls ?? 0) + 1 });
+    },
   };
+}
+
+/** @typedef {Map<string, { text: string, ok: boolean, calls: number }>} Results */
+
+/** The two headings of a report. The page finds the agent's part by the second. */
+export const STATED = 'Stated by the gateway, from this run:', WORDS = 'The agent\'s own words, not checked:';
+
+/**
+ * The text of a report. What a tool returned stays on one line, as code: it can hold neither a heading nor an order to GitHub.
+ * The agent's words come last, in a block of code with a fence longer than any in them. Nothing in them can close it, so
+ * where the comment is drawn as Markdown they stay inside. A quote would not do: `</blockquote>` or a footnote leaves it.
+ * @param {Report} report @param {string} words @param {Results} results
+ */
+function written({ results_of }, words, results) {
+  const facts = results_of.map((name) => {
+    const last = results.get(name);
+    if (!last) return `- ${name}: no result, no finished run of it in this gateway`;
+    const text = last.text.replace(/[\s\x85]+/g, ' ').replaceAll('`', "'").trim();
+    return `- ${name}${last.calls > 1 ? `, the last of ${last.calls} calls` : ''}${last.ok ? '' : ', failed'}: \`${text.length > 500 ? `${text.slice(0, 100)} … ${text.slice(-400)}` : text || 'nothing'}\``;
+  });
+  const fence = '`'.repeat(Math.max(3, ...(words.match(/`+/g) ?? []).map((run) => run.length + 1)));
+  const own = words.trim() && `\n\n${WORDS}\n${fence}\n${words.trim()}\n${fence}`;
+  return `${STATED}\n${facts.join('\n')}${own}`;
+}
+
+/**
+ * A result is worth stating only if the agent did not make it, and only in the place it is about.
+ * @param {NarrowTool} tool the one that reports @param {NarrowTool} source the one it reports on
+ */
+function reportable(tool, source) {
+  const open = [tool, source].find((t) => Object.keys(t.ask_agent ?? {}).length);
+  if (open) throw new Error(`${tool.name}: the agent may not choose "${Object.keys(open.ask_agent ?? {})[0]}" of ${open.name}`);
+  if (source.report) throw new Error(`${tool.name}: ${source.name} is a report itself`);
+  const place = Object.values(tool.from_run ?? {}), about = Object.values(source.from_run ?? {});
+  const lost = place.find((input) => !about.includes(input)) ?? (place.length ? undefined : about[0]);
+  if (lost !== undefined) throw new Error(`${tool.name}: it and ${source.name} must both use "${lost}"`);
+  for (const [arg, value] of Object.entries(tool.fixed ?? {})) {
+    if (Object.hasOwn(source.fixed ?? {}, arg) && source.fixed?.[arg] !== value) throw new Error(`${tool.name}: it and ${source.name} have different values for "${arg}"`);
+  }
 }
 
 /**
@@ -141,18 +197,18 @@ function looking({ name, from, once, from_run = {}, ask_agent = {} }, target, se
   return { look: look.call, mark: `[${name}, run ${id}]` };
 }
 
-/** @param {NarrowTool} tool @param {Record<string, string>} inputs @param {Record<string, Tool[]>} upstream @param {string} [id] */
-function narrow(tool, inputs, upstream, id) {
+/** @param {NarrowTool} tool @param {Record<string, string>} inputs @param {Record<string, Tool[]>} upstream @param {string} [id] @param {Results} [results] */
+function narrow(tool, inputs, upstream, id, results = new Map()) {
   onlyKnown(tool.name, tool, FIELDS.tool);
   const [server, name] = tool.from.split('/');
   const target = upstream[server]?.find((t) => t.name === name);
   if (!target) throw new Error(`${tool.name}: ${tool.from} does not exist`);
   const { properties = {}, required = [] } = target.inputSchema;
-  const { fixed = {}, from_run = {}, ask_agent = {} } = tool;
+  const { fixed = {}, from_run = {}, ask_agent = {}, report = {} } = tool;
 
   // No argument has two sources, and no required one is without any. An optional argument without a
   // source is never sent.
-  const sources = [fixed, from_run, ask_agent].flatMap((s) => Object.keys(s));
+  const sources = [fixed, from_run, ask_agent, report].flatMap((s) => Object.keys(s));
   for (const arg of sources) {
     if (!Object.hasOwn(properties, arg)) throw new Error(`${tool.name}: ${tool.from} has no argument "${arg}"`);
     if (sources.indexOf(arg) !== sources.lastIndexOf(arg)) throw new Error(`${tool.name}: "${arg}" has two sources`);
@@ -171,7 +227,16 @@ function narrow(tool, inputs, upstream, id) {
   }
 
   const questions = Object.entries(ask_agent);
-  const names = questions.map(([, q]) => q.as);
+  const reports = Object.entries(report);
+  for (const [arg, r] of reports) {
+    onlyKnown(`${tool.name}.${arg}`, r, FIELDS.report);
+    if (properties[arg].type !== 'string' || properties[arg].enum) throw new Error(`${tool.name}: "${arg}" cannot carry a report`);
+    if (!Array.isArray(r.results_of) || !r.results_of.length) throw new Error(`${tool.name}.${arg}: "results_of" must be a list of tools`);
+    if (r.note !== undefined) onlyKnown(`${tool.name}.${arg}.note`, r.note, FIELDS.note);
+    if (r.note !== undefined && !/^\w+$/.test(r.note.as ?? '')) throw new Error(`${tool.name}.${arg}: "as" must name the note for the agent`);
+  }
+  const notes = reports.flatMap(([, { note }]) => (note ? [note.as] : []));
+  const names = [...questions.map(([, q]) => q.as), ...notes];
   if (new Set(names).size !== names.length) throw new Error(`${tool.name}: asks the agent twice under one name`);
   for (const [arg, q] of questions) {
     onlyKnown(`${tool.name}.${arg}`, q, FIELDS.question);
@@ -188,7 +253,10 @@ function narrow(tool, inputs, upstream, id) {
       description: tool.description,
       inputSchema: {
         type: 'object',
-        properties: Object.fromEntries(questions.map(([arg, q]) => [q.as, q.one_of ? { type: 'string', enum: q.one_of } : { type: properties[arg].type }])),
+        properties: Object.fromEntries([
+          ...questions.map(([arg, q]) => [q.as, q.one_of ? { type: 'string', enum: q.one_of } : { type: properties[arg].type }]),
+          ...notes.map((as) => [as, { type: 'string' }]),
+        ]),
         required: questions.filter(([arg]) => required.includes(arg)).map(([, q]) => q.as),
         additionalProperties: false,
       },
@@ -209,6 +277,11 @@ function narrow(tool, inputs, upstream, id) {
         } catch (e) {
           return { verdict: 'refused', why: `"${q.as}": ${/** @type {Error} */ (e).message}` };
         }
+      }
+      for (const [arg, r] of reports) {
+        const words = r.note && Object.hasOwn(args, r.note.as) ? args[r.note.as] ?? '' : '';
+        if (typeof words !== 'string') return { verdict: 'refused', why: `"${r.note?.as}": text is needed` };
+        call.arguments[arg] = written(r, words, results);
       }
       if (!once) return { verdict: 'send', call };
       call.arguments[/** @type {Once} */ (tool.once).mark_in] += `\n\n${once.mark}`;

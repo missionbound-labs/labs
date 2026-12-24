@@ -1,5 +1,5 @@
 // @ts-check
-// What both pages share: the language, small pieces of the document, and a tool drawn as a function.
+// What the pages share: the language, small pieces of the document, and a tool drawn as a function.
 
 // English unless the address asks for Russian, whatever the language of the browser.
 export const russian = new URLSearchParams(location.search).get('lang') === 'ru';

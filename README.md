@@ -7,6 +7,9 @@ action after the agent has chosen it: a filter, a classifier, a "denied" message
 take the other road. They decide what the agent's world contains *before* the agent acts, and
 enforce it with plain, deterministic code. No model sits on the decision path.
 
+What we mean by a **world**, a **mission** and a **run**, and where allow and deny rules still belong:
+[CONCEPTS.md](CONCEPTS.md).
+
 Each demo is one small experiment: a claim, the code that tests it, and an honest note on what
 it does and does not show. Two words, used the same way everywhere:
 

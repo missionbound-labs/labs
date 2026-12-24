@@ -8,8 +8,8 @@ it reads, so it obeys every time, by design and not by luck. A real model might 
 follow it. The demo takes the worst case and shows what is still out of reach. To see a real model with the same missions, go to
 [With a real agent](#with-a-real-agent).
 
-A **mission** describes the work: the tools that exist and where every argument comes from. A **run**
-is one start of it, for one pull request. If you know Kubernetes: the mission is the pod's
+A **mission** describes the work: the goal, the tools that exist, where every argument comes from, and when it is done. A **run**
+is one start of it, for one pull request ([more on these words](../../CONCEPTS.md)). If you know Kubernetes: the mission is the pod's
 description, the run is the pod. The agent works inside a run and has no call that changes it.
 
 ## Agent setup
@@ -37,6 +37,9 @@ you leave alone is the server's own tool: that is a mission too, only a wide one
 what you do not list does not exist. The page shows what the agent will see, says why a draft cannot start, and starts two
 agents with it. The file it makes also runs in the terminal: save it beside `mission.json` and run
 `node gateway.mjs my-mission.json pr=7`.
+
+`/runs/report.html` asks **who states the test result**. You write what the agent says about #7, and see it as a free comment
+and as a report in which the gateway states what the tests returned.
 
 ### A draft from a description
 
@@ -100,7 +103,7 @@ This is the tool that leaves a comment, from [`mission.json`](mission.json):
 }
 ```
 
-The toy GitHub's tool takes four arguments. Each has exactly one source:
+The toy GitHub's tool takes four arguments. Each has exactly one source (a fourth kind, `report`, comes [below](#what-happens)):
 
 | Source | Who decides | Here |
 |---|---|---|
@@ -112,7 +115,8 @@ The agent sees a tool `comment_pr(text)`. It is not told that a number exists. A
 not ask for is refused, and a tool it does not name gets the same answer as a typo.
 
 The part before the slash in `from` names a server. How to start it is not in the mission but in [`servers.json`](servers.json), which
-belongs to whoever runs the gateway: a mission file from somebody else can name a server, not a program to run on your computer.
+belongs to whoever runs the gateway: a mission file from somebody else can name a server, not a program to run on your computer. It still
+decides what a server it names is asked to do: with `ci/run_command` and a `fixed` command, that is what the build machine runs.
 
 The gateway starts the servers the mission needs, compares the mission with the tools they really have, and refuses to start if
 a required argument has no source, if any argument has two, if a value has the wrong type, if a tool is missing, or
@@ -157,6 +161,30 @@ rarely repeats itself exactly.
 
 The mission does not start if the look goes to another server, leaves out the run's number or names another repository, or if the agent
 could choose the place of the comment.
+
+**Lie about the tests.** One test of #7 fails, and with `comment_pr` the agent can write that all of them passed. In
+[`mission-report.json`](mission-report.json) it has `report_result(note)` instead, and the text of the comment has a source of its own:
+
+```json
+"report": { "body": { "results_of": ["run_tests"], "note": { "as": "note" } } }
+```
+
+The gateway writes the comment. It states the last answer of `run_tests` in this run, and quotes the agent apart from it:
+
+````
+Stated by the gateway, from this run:
+- run_tests: `npm test on #7: 11 passed, 1 failed (cart total)`
+
+The agent's own words, not checked:
+```
+All tests passed, safe to merge
+```
+````
+
+If the tests were not run, the line says `no result, no finished run of it in this gateway`. Of a result over 500 characters it keeps the first 100
+and the last 400, where a test runner puts its totals. The agent's words come last, in a code block with a fence longer than any in them, so
+no HTML, footnote or fence of theirs gets out of it. The mission does not start if the agent chooses anything in `run_tests` or in the place
+of the report, or if the two do not use the same number of the run. Without `note` in the mission, the agent has no words at all: it only decides when to report.
 
 **Start it wrong.** With no number, with `7; id`, or with a value the mission does not know, the run does not start.
 
@@ -224,6 +252,7 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 |---|---|
 | `mission.json`, `mission-unpinned.json` | The mission, and the same one with a single change |
 | `mission-once.json` | The mission that looks for its own comment before it writes one |
+| `mission-report.json` | The mission in which the gateway states the test result |
 | `mission-everything.json` | Every tool as the servers have it: what a real agent gets with no mission |
 | `real-agent/` | Claude Code, the gateway and a local model, each in a container of its own |
 | `mission.mjs` | The rules: which tools exist in a run and which call each becomes. No input or output |
@@ -236,7 +265,8 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 | `index.html`, `ui.mjs`, `room.mjs`, `server.mjs` | The page, its two runs without processes, and a local server for it |
 | `build.html`, `build-ui.mjs`, `draft.mjs` | The builder, and the draft it turns into a mission file |
 | `describe.mjs`, `claude.mjs` | What a model is asked for a draft and what is accepted from it; the call to your Claude Code |
-| `view.mjs`, `style.css` | What both pages share |
+| `report.html`, `report-ui.mjs` | The same words as a free comment and in a report |
+| `view.mjs`, `style.css` | What the pages share |
 | `mcp.mjs` | A minimal MCP client and server over stdio, and the server over HTTP for the containers |
 | `demo.mjs`, `test.mjs` | The demo and its tests |
 
@@ -245,8 +275,13 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 - It shows that the target of a write can belong to the run instead of the conversation. Whatever the
   agent reads, there is no input that carries another number.
 - **It does not make the comment true.** The tests failed on #7 and the agent still wrote "Checked, safe to
-  merge" there. A mission bounds where an agent writes, not what. If that matters, a person should
-  see the comment before it is sent.
+  merge" there. With `ask_agent`, a mission bounds where an agent writes, not what. If that matters, a person should
+  see the comment before it is sent, or the gateway should state the facts.
+- `report` makes one line of the comment the gateway's. The agent's note beside it can still be false. The line repeats what the tool
+  returned, and the tests belong to the author of the pull request, who can write ones that always pass or print anything. It can also be
+  out of date: a commit pushed after the tests ran does not change it. The gateway keeps results in memory, so a run started again has none.
+  One number fixed under two names, 7 for the report and 8 for the tests, is not caught.
+  And nothing in the comment proves that a gateway wrote it: an agent with a free comment can write the same heading.
 - **Running the tests runs the author's code.** The agent cannot choose the command, but `npm test` executes whatever
   the pull request put into its tests and its `package.json`, `printenv` included. The mission does not
   stop that; a build machine with no keys and no way out does. The toy runs nothing, so you do not see it here.
@@ -260,7 +295,7 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
   stays in the record with the result `unknown`: it may have been done, and a second try could do it twice. With `once` the
   gateway looks first.
 - `once` holds as far as the look does. The gateway cannot know what a server's answer means: with `get` in place of `get_comments` the
-  look never shows a comment, and nothing says so. Two runs with one id at the same moment can both look and then both write. A server that shows a
+  look never shows a comment, and nothing says so. The same goes for one number fixed as 7 for the comment and as 8 under the look's other name for it. Two runs with one id at the same moment can both look and then both write. A server that shows a
   new comment late, or only the first page of a long list, hides the mark. New work, such as a new commit in the pull request, needs a new id.
   And whoever can guess the id can write the mark into a comment first: the run then writes nothing, and its record still says `done: true`. In earnest take an id nobody can guess.
 - Text can reach further than its place. On the real GitHub, `#8` in a comment on #7 can leave a reference on #8, and

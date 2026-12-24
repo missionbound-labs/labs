@@ -154,7 +154,24 @@ footer { padding: 24px 0 44px; font-size: 15px; color: var(--weak) }
 pre { background: white; padding: 12px 14px; overflow: auto; max-height: 420px; font: 13px/1.45 Consolas, ui-monospace, monospace }
 summary { cursor: pointer }
 
+/* who states the result */
+#claim textarea { display: block; font-size: 17px }
+#claim .wishes { margin: 10px 0 20px }
+#claim .wishes label { display: flex; gap: 8px; margin-left: 14px; cursor: pointer }
+#claim .wishes button { min-height: 36px }
+#two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px }
+#two + #verdict { margin: 18px 0 30px }
+.said { display: flex; flex-direction: column; min-width: 0 }
+.said > p { margin: 4px 0 10px }
+.said .written { flex: 1; order: 0 }
+.part { margin-top: 8px; padding: 9px 13px }
+.part small { font: 700 15px var(--sign) }
+.part p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere }
+.part.agent { outline: 2px dashed #7288ab; outline-offset: -2px }
+.part.gateway { background: #e3f1ec; border-left: 5px solid var(--own) }
+
 @media (max-width: 860px) {
+  #two { grid-template-columns: 1fr }
   #console, fieldset, .limits { grid-template-columns: 1fr }
   fieldset label, .go, #build { grid-area: auto }
   #builder { grid-template-columns: 1fr }

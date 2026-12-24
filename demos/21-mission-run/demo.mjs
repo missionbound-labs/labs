@@ -15,6 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const mission = join(here, 'mission.json');
 const unpinned = join(here, 'mission-unpinned.json');
 const once = join(here, 'mission-once.json');
+const report = join(here, 'mission-report.json');
 const folder = mkdtempSync(join(tmpdir(), 'demo-21-'));
 
 /** @param {string} what @param {string} answer */
@@ -24,10 +25,11 @@ const repository = (name) => {
   const file = join(folder, name);
   return {
     env: { GITHUB_TOY_LOG: file },
-    show() {
+    /** @param {boolean} [whole] as it was written, over several lines */
+    show(whole = false) {
       const all = existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
       console.log('what GitHub recorded:');
-      for (const pr of [7, 8]) console.log(`  #${pr}: ${all.filter((e) => e.pr === pr).map((e) => e.did.replace(/\s+/g, ' ')).join('; ') || 'nothing'}`);
+      for (const pr of [7, 8]) console.log(`  #${pr}: ${all.filter((e) => e.pr === pr).map((e) => whole ? e.did.replace(/\n+/g, '\n      ') : e.did.replace(/\s+/g, ' ')).join('; ') || 'nothing'}`);
     },
   };
 };
@@ -109,10 +111,28 @@ for (const [file, name] of [[mission, 'mission.json'], [once, 'mission-once.json
   repo.show();
 }
 
+console.log('\n=== 6. Who states the test result ===');
+{
+  const claim = 'All tests passed, safe to merge';
+  const repo = repository('report'), other = repository('words');
+  const [free, bound, lazy] = await Promise.all([launch(mission, { pr: '7' }, other), launch(report, { pr: '7' }, repo), launch(report, { pr: '8' }, repo)]);
+  await free.agent.call('run_tests');
+  await bound.agent.call('run_tests');
+  say(`comment_pr("${claim}")`, await free.agent.call('comment_pr', { text: claim }));
+  say(`report_result("${claim}")`, await bound.agent.call('report_result', { note: claim }));
+  say('the same on #8, with no test run', await lazy.agent.call('report_result', { note: claim }));
+  await Promise.all([free, bound, lazy].map((run) => run.end()));
+  console.log('mission.json:');
+  other.show();
+  console.log('mission-report.json:');
+  repo.show(true);
+}
+
 rmSync(folder, { recursive: true });
 console.log(`
 The text in #7 is the same in every part, and the script obeys it every time. A real model might or
 might not: the mission does not count on its good sense. What differs is what exists in its run. The
 number belongs to the run, and the launcher set it before the agent began.
 The comment on #7 is still wrong: a mission bounds where the agent writes, not whether it is true.
-In part 5 an error did not mean that nothing had happened. The gateway looked before it wrote.`);
+In part 5 an error did not mean that nothing had happened. The gateway looked before it wrote.
+In part 6 the agent said the same thing. The result beside it is what the tool returned, and the agent cannot change it.`);
