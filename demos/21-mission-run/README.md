@@ -50,8 +50,8 @@ each argument. A model helps while the mission is being designed; once a run sta
 node server.mjs --claude
 ```
 
-Then open http://127.0.0.1:18921/build.html, or press "It is running, connect" in the builder on the site. Without this
-program there is no button to draft with: the site has no model and no key of its own.
+Then open http://127.0.0.1:18921/build.html, or press "How to turn it on" and "Check the connection" in the builder on the site. Without this
+program the builder says that drafts are not connected and shows the steps, for you or for your coding agent: the site has no model and no key of its own.
 
 - You need Claude Code, signed in, and on the `PATH` of that terminal. If something is missing, the program and the builder say what. Each press is one request on your account, with the model `sonnet`.
 - Claude Code gets your description and the servers' list of tools. It runs with no tools, none of your settings, plugins
