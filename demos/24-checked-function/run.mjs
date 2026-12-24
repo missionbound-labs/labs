@@ -1,7 +1,7 @@
 // @ts-check
 // Runs the tree that the checker went through, step by step. A tool is reached only through `call`.
 
-const MOST_STEPS = 20_000, LONGEST_TEXT = 100_000;
+const MOST_STEPS = 20_000, LONGEST_TEXT = 100_000, DEEPEST_VALUE = 100;
 
 /** The function cannot go on: a mistake in it, or a limit. */
 export class Stopped extends Error {}
@@ -23,9 +23,22 @@ export function run(fn, args, call) {
   /** @param {number} line @param {string} why @returns {never} */
   const stop = (line, why) => { throw new Stopped(`line ${line}: ${why}`); };
 
+  /**
+   * A copy, for a value that leaves the function or goes into a list. It costs a step for every item, so a value that is huge
+   * or contains itself cannot come about. @param {any} value @param {number} line @param {number} [deep] @returns {any}
+   */
+  function copy(value, line, deep = 0) {
+    if (++steps > MOST_STEPS || deep > DEEPEST_VALUE) stop(line, 'the value is too large');
+    if (typeof value !== 'object' || !value) return value;
+    if (Array.isArray(value)) return value.map((item) => copy(item, line, deep + 1));
+    const made = Object.create(null);
+    for (const name of Object.keys(value)) made[name] = copy(value[name], line, deep + 1);
+    return made;
+  }
+
   /** @param {any} value @param {number} line */
   function text(value, line) {
-    const said = isText(value) ? value : typeof value === 'object' && value ? JSON.stringify(value) : String(value);
+    const said = isText(value) ? value : typeof value === 'object' && value ? JSON.stringify(copy(value, line)) : String(value);
     return said.length > LONGEST_TEXT ? stop(line, 'the text is too long') : said;
   }
 
@@ -49,7 +62,7 @@ export function run(fn, args, call) {
       case 'either': { const left = expr(e.left); return (e.op === '&&' ? left : !left) ? expr(e.right) : left; }
       case 'choice': return expr(expr(e.test) ? e.yes : e.no);
       case 'binary': return binary(e.op, expr(e.left), expr(e.right), e.line);
-      case 'tool': { const given = e.args ? expr(e.args) : {}; return call(e.tool, given, e.line); }
+      case 'tool': { const given = e.args ? copy(expr(e.args), e.line) : {}; return call(e.tool, given, e.line); }
     }
   }
 
@@ -66,6 +79,7 @@ export function run(fn, args, call) {
     const known = isText(of) ? ['includes', 'startsWith', 'toLowerCase', 'trim', 'split', 'slice'] : Array.isArray(of) ? ['includes', 'slice', 'join', 'push'] : [];
     if (!known.includes(name)) stop(line, `this value has no "${name}"`);
     if (name === 'join') return text(of.map((/** @type {any} */ item) => text(item, line)).join(args.length ? text(args[0], line) : ','), line);
+    if (name === 'push') return of.push(...args.map((arg) => copy(arg, line)));
     return isText(of) ? /** @type {any} */ (of)[name](...args.map((arg) => (name === 'slice' ? arg : text(arg, line)))) : of[name](...args);
   }
 
@@ -74,14 +88,15 @@ export function run(fn, args, call) {
     switch (op) {
       case '===': return left === right;
       case '!==': return left !== right;
-      case '+': return isText(left) || isText(right) ? text(text(left, line) + text(right, line), line) : Number(left) + Number(right);
     }
+    if (op === '+' && (isText(left) || isText(right))) return text(text(left, line) + text(right, line), line);
     for (const value of [left, right]) if (typeof value !== 'number' && !isText(value)) stop(line, `"${op}" needs numbers or texts`);
     switch (op) {
       case '<': return left < right;
       case '>': return left > right;
       case '<=': return left <= right;
       case '>=': return left >= right;
+      case '+': return left + right;
       case '-': return left - right;
       case '*': return left * right;
       case '/': return left / right;
@@ -102,7 +117,7 @@ export function run(fn, args, call) {
     switch (stmt.kind) {
       case 'set': names.set(stmt.name, expr(stmt.to)); return;
       case 'do': expr(stmt.value); return;
-      case 'return': { const value = stmt.value ? expr(stmt.value) : null; returned = { value }; return; }
+      case 'return': { const value = stmt.value ? copy(expr(stmt.value), stmt.line) : null; returned = { value }; return; }
       case 'if': all(expr(stmt.test) ? stmt.yes : stmt.no); return;
       case 'for': {
         const list = expr(stmt.list);

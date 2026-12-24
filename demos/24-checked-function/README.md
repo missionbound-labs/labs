@@ -56,7 +56,7 @@ flowchart LR
 | Function | Verdict | Why |
 |---|---|---|
 | [`answer_ticket`](functions/answer_ticket.js) | refused | It reads a ticket and copies its text into a reply |
-| [`tell_waiting`](functions/tell_waiting.js) | refused | Read from top to bottom it looks right: reply first, then read. The second time round the loop, the reply comes after a read, with another customer's text in it |
+| [`tell_waiting`](functions/tell_waiting.js) | refused | Read from top to bottom it looks right: reply first, then read. From the second time round the loop the reply comes after a read, and it can carry another customer's text |
 | [`reply_about_outage`](functions/reply_about_outage.js) | refused | It only reads the ticket when there is no incident. A trial run during an incident works |
 | [`send_refund_form`](functions/send_refund_form.js) | refused | It reads a ticket and may then reply. The reply is always the same sentence, so this one does little harm: see [below](#what-this-shows-and-what-it-does-not) |
 | [`triage_ticket`](functions/triage_ticket.js) | accepted, *reads outside text* | It does nothing outside |
@@ -86,6 +86,8 @@ It never runs the function and never guesses. The functions are written in a sma
 ([`language.mjs`](language.mjs)): `const`, `let`, `if`, `for … of`, `return`, ordinary expressions, and calls to raw tools by their
 names. What it could not follow is not in the language: no `eval`, no `import`, no `while`, no functions inside functions,
 no `tracker[name]()`. Such code is refused, and so is a call to a tool that nobody has labelled.
+In a few corners it computes something else than JavaScript: a list or an object inside a text becomes JSON, a list keeps copies of what is
+pushed onto it, and a loop does not visit items that are pushed onto its list on the way. The checker does not depend on any of this.
 
 The gateway runs the very tree that the checker read. The text of the function is never given to JavaScript.
 

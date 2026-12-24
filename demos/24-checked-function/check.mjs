@@ -142,7 +142,7 @@ export function check(source, labels) {
 /** A finding in words, one step a line. @param {Finding} finding */
 export function explain({ tool, line, route, always }) {
   return [
-    always ? 'Every time it gets to that line:' : 'There is a path on which this happens:',
+    always ? 'By then outside text has been read, whichever way it came. One of the ways:' : 'There is a path on which this happens:',
     ...route.map((step) => `line ${step.line}: ${{
       yes: 'the condition is true', no: 'the condition is false', loop: `time ${step.turn} round the loop`, none: 'the list is empty',
       read: `${step.tool} brings outside text`,

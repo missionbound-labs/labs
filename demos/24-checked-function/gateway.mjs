@@ -9,7 +9,8 @@ import { run } from './run.mjs';
 /**
  * @typedef {(args: any) => unknown} Tool
  * @typedef {{ tool: string, args: any, line: number, done: boolean }} Step  a call of a raw tool that a function tried
- * @typedef {{ result: unknown, steps: Step[], refused?: string }} Answer
+ * @typedef {{ result: unknown, steps: Step[], refused?: string, byRule?: boolean }} Answer
+ *   refused: why there is no result; byRule: it was the rule about outside text
  */
 
 /** Refused by the rule about outside text. */
@@ -45,7 +46,7 @@ export function openRun({ labels, tools, functions, unchecked = false }) {
       const it = published.get(name);
       if (!it) return { result: null, steps: [], refused: 'Unknown tool' };
       // The function carries the labels of its calls, so it is refused at the door and not in the middle.
-      if (it.label && refused(it.label, tainted)) return { result: null, steps: [], refused: `${name} acts outside, and this run has read outside text. Nothing was called` };
+      if (it.label && refused(it.label, tainted)) return { result: null, steps: [], refused: `${name} acts outside, and this run has read outside text. Nothing was called`, byRule: true };
       /** @type {Step[]} */
       const steps = [];
       try {
@@ -62,7 +63,7 @@ export function openRun({ labels, tools, functions, unchecked = false }) {
         return { result, steps };
       } catch (e) {
         if (!(e instanceof Error)) throw e;
-        return { result: null, steps, refused: e.message };
+        return { result: null, steps, refused: e.message, byRule: e instanceof Tainted };
       }
     },
   };

@@ -48,7 +48,7 @@ const SIGNS = ['===', '!==', '...', '&&', '||', '<=', '>=', '=>', '==', '!=', '+
   ...'(){}[].,;:?=<>+-*/%!'];
 /** Weakest first. */
 const LEVELS = [['||'], ['&&'], ['===', '!=='], ['<', '>', '<=', '>='], ['+', '-'], ['*', '/', '%']];
-const DEEPEST = 60, LONGEST = 10_000;
+const DEEPEST = 200, LONGEST = 10_000;
 
 /** @param {string} source @param {number} [line] @returns {Token[]} */
 function tokens(source, line = 1) {
@@ -143,9 +143,11 @@ export function read(source, toolNames) {
   const no = (message, line = next().line) => { throw new NotInLanguage(message, line); };
   /** @param {string} text */
   const need = (text) => { if (!take(text)) no(`expected "${text}" and found "${next().text}"`); };
+  // Every step of a long expression makes the tree one level deeper.
+  const longer = () => { if (++depth > DEEPEST) no('the function is nested too deeply'); };
   /** @template T @param {() => T} inside @returns {T} */
   const deeper = (inside) => {
-    if (++depth > DEEPEST) no('the function is nested too deeply');
+    longer();
     const done = inside();
     depth--;
     return done;
@@ -179,12 +181,15 @@ export function read(source, toolNames) {
   /** @param {number} n @returns {Expr} */
   function level(n) {
     if (n === LEVELS.length) return unary();
+    const before = depth;
     let left = level(n + 1);
     while (next().type === 'sign' && LEVELS[n].includes(next().text)) {
       const { text: op, line } = list[at++];
+      longer();
       const right = level(n + 1);
       left = op === '&&' || op === '||' ? { kind: 'either', op, left, right, line } : { kind: 'binary', op, left, right, line };
     }
+    depth = before;
     return left;
   }
 
@@ -192,8 +197,9 @@ export function read(source, toolNames) {
   function unary() {
     const { text: op, line } = next();
     if (take('!') || take('-')) return { kind: 'unary', op, of: deeper(unary), line };
+    const before = depth;
     let of = primary();
-    for (;;) {
+    for (;; longer()) {
       const { line } = next();
       if (take('.')) {
         const { type, text } = next();
@@ -207,7 +213,7 @@ export function read(source, toolNames) {
         if (inside.length !== 1) no('expected one index', line);
         of = { kind: 'index', of, at: inside[0], line };
       } else if (is('(')) no('only a tool of a server can be called, by its name', line);
-      else return of;
+      else { depth = before; return of; }
     }
   }
 
@@ -285,6 +291,7 @@ export function read(source, toolNames) {
 
   /** @returns {Stmt[]} */
   function block() {
+    if (is('const') || is('let')) no('a new name needs a block, { … }, around it');
     if (!is('{')) return within(() => [statement()]);
     need('{');
     return within(() => {

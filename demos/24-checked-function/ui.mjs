@@ -106,7 +106,7 @@ function draw() {
     for (const finding of result.findings) marks.set(finding.line, 'out');
     verdict.replaceChildren(make('h2', '', t('Refused', 'Забраковано')),
       ...result.findings.flatMap((finding) => [
-        make('p', '', !finding.always ? t('There is a path on which this happens:', 'Есть путь, на котором происходит вот что:') : t('This happens every time it gets to that line:', 'Это происходит каждый раз, когда дело доходит до этой строки:')),
+        make('p', '', !finding.always ? t('There is a path on which this happens:', 'Есть путь, на котором происходит вот что:') : t('By then it has read outside text, whichever way it came. One of the ways:', 'К этому моменту она уже прочитала чужой текст, каким бы путём ни шла. Один из путей:')),
         pathOf(finding)]));
   }
   lines.replaceChildren(...code.value.split('\n').map((_, i) => make('div', marks.get(i + 1) ?? '', String(i + 1))));
@@ -123,7 +123,7 @@ function start(isDown) {
   const run = openRun({ labels, tools: desk.tools, functions: [code.value], unchecked: true });
   const name = run.list()[0].split('(')[0];
   const answer = run.call(name, { ...usual, ...samples[chosen].args });
-  const stopped = answer.steps.some((s, i) => !s.done && i === answer.steps.length - 1 && /this run has read outside text$/.test(answer.refused ?? ''));
+  const stopped = !!answer.byRule;
   const got = desk.replies.length;
   record.replaceChildren(
     make('ol', '', ...answer.steps.map((s) => make('li', s.done ? '' : 'stopped',

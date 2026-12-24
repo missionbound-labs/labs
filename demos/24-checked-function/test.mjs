@@ -66,7 +66,7 @@ test('what the checker could not follow is not in the language', () => {
     'while (on) { }', 'for (let i = 0; i < 9; i = i + 1) { }', 'const g = () => 1;', 'function g() { }', 'import("x");', 'new Date();', 'id();',
     'const x = id.constructor("return 1")();', 'fetch("https://x.example");', 'this.x;', 'try { } catch (e) { }', 'id = 1;', 'const id = 1;', 'const tracker = 1;',
     'nobody;', 'const x = x;', 'id.x = 1;', '`${`a`}`;', 'tracker.read_ticket.call(null, { id });', 'on == 1;', '...ids;', 'id?.x;', '({ ["a"]: 1 });',
-    'if (on) const x = 1; else x;', '{ const inner = 1; } inner;',
+    'if (on) const x = 1; else x;', 'if (on) const x = 1;', `return 1${' + 1'.repeat(2400)};`, `return id${'.a'.repeat(4000)};`, '{ const inner = 1; } inner;',
   ]) assert.match(verdictOf(body(code)), /^line \d+: /, code);
   assert.match(verdictOf(`${body('return 1;')} tracker.add_reply({});`), /^line 3: after the function/);
   assert.match(verdictOf(body(`${'('.repeat(2000)}1${')'.repeat(2000)};`)), /nested too deeply/);
@@ -91,6 +91,10 @@ test('a value holds nothing that JavaScript adds to it, and a function cannot ru
   assert.equal(calc('return id.constructor;'), null);
   assert.equal(calc('return { a: 1 }["__proto__"];'), null);
   assert.throws(() => calc('let n = 0; for (const a of ids) for (const b of ids) n = n + 1;'), /too many steps/);
+  assert.throws(() => calc('const l = []; for (const a of ids) l.push(l); return l;'), /too large/);
+  assert.deepEqual(calc('const l = [1]; l.push(l); return l;'), [1, [1]]);
+  assert.throws(() => calc(`let a = [id]; ${'a = [a, a]; '.repeat(28)} return \`\${a}\`;`), /too large/);
+  assert.throws(() => calc('return [1] + [2];'), /needs numbers or texts/);
   assert.throws(() => calc('let s = id; for (const a of ids) s = s + s;'), /too long/);
 });
 
@@ -98,6 +102,8 @@ test('without the check the rule stops a function halfway', () => {
   const desk = openDesk();
   const answer = openRun({ labels, tools: desk.tools, functions: [source('tell_waiting')], unchecked: true }).call('tell_waiting', { queue: 'login' });
   assert.match(String(answer.refused), /line 4/);
+  assert.equal(answer.byRule, true);
+  assert.equal(openRun({ labels, tools: desk.tools, functions: [source('triage_ticket')] }).call('triage_ticket', { id: 'this run has read outside text' }).byRule, false);
   assert.deepEqual(desk.replies.map((reply) => reply.id), ['T-1']);
 });
 
@@ -146,6 +152,8 @@ test('random functions: refused if and only if some run of them would be stopped
     assert.ok(verdict.ok || !verdict.error, code);
     /** Lines at which some run is stopped. @type {Set<number>} */
     const stopped = new Set();
+    /** Outward calls that some run made. @type {Set<string>} */
+    const made = new Set();
     // Walks through all the answers the outside world could give, up to two items in a list.
     let answers = /** @type {number[]} */ ([]), runs = 0, whole = true;
     for (;;) {
@@ -156,6 +164,7 @@ test('random functions: refused if and only if some run of them would be stopped
       const tools = { 'x.read': () => 1, 'x.act': () => 1, 'x.both': () => 1, 'x.flip': () => next(2) === 1, 'x.list': () => Array(next(3)).fill(0) };
       const answer = openRun({ labels: toy, tools, functions: [code], unchecked: true }).call('f');
       if (answer.refused) stopped.add(answer.steps[answer.steps.length - 1].line);
+      for (const step of answer.steps) if (step.done) made.add(`${step.line} ${step.tool}`);
       answers = answers.slice(0, asked);
       while (answers.length && answers[answers.length - 1] + 1 >= sizes[answers.length - 1]) answers.pop();
       if (!answers.length) break;
@@ -166,7 +175,11 @@ test('random functions: refused if and only if some run of them would be stopped
       const found = new Set(verdict.findings.map((finding) => finding.line));
       for (const line of stopped) assert.ok(found.has(line), code);
       if (whole) assert.ok(stopped.size, code);
-      for (const { route } of verdict.findings) assert.equal(route.filter((step) => step.what === 'read').length, 1, code);
+      for (const { route, always, line, tool } of verdict.findings) {
+        assert.equal(route.filter((step) => step.what === 'read').length, 1, code);
+        // "Whichever way it came" means that no run gets this call done. A line can hold the same call twice.
+        if (always && code.split('\n')[line - 1].split(tool).length === 2) assert.ok(!made.has(`${line} ${tool}`), code);
+      }
     }
     seen[verdict.ok ? 'accepted' : 'refused']++;
   }
