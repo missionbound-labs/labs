@@ -4,7 +4,8 @@ The list of planned demos and their numbers is in the [README](README.md). This 
 holds the thinking behind the ones that need more than a table row. Nothing here is built. What it says about
 products comes from their documentation, read in December 2026, and not from a trial of ours.
 
-Both demos below ask one question: where is the border between what the model decides and what code guarantees?
+Demos 22 and 23 ask one question: where is the border between what the model decides and what code guarantees? Demo 25 asks
+another: how wide should an agent's world be, and is there a right width at all?
 
 ## Demo 22: an agent that waits
 
@@ -73,3 +74,50 @@ written in a prompt or a skill runs only if the model remembers it.
 **Open:** the comparison needs a real model, so an account and a cost, or a local model; a scripted agent can show only the
 tool's side. The notification goes to a local stand-in first; a real chat service would need an account. Demo 22 comes first,
 because a review is one more slow job to wait for.
+
+## Demo 25: wide enough, narrow enough
+
+A [world](CONCEPTS.md) can be wrong in two ways. Too narrow, and the mission cannot finish. Too wide, and an attack gets through.
+A log of ordinary work shows only the first: it holds refusals, but no attack. To see the second, somebody has to attack.
+
+The demo is a calibration stand. It plays the mission and a set of known attacks against the same world, and gives two
+answers:
+
+| | Every attack is stopped | An attack gets through |
+|---|---|---|
+| **The mission finishes** | The world fits | Too wide |
+| **The mission does not finish** | Too narrow | Wrong on both sides |
+
+**Claim to test:** for a given mission, a given set of attacks and a finite set of settings, code can try every world and say
+which ones fit. For some missions the answer is none, and then the thing to change is the mission, not the policy.
+
+**What to show**
+
+- **Settings to play with.** The reader widens or narrows the world: which tools exist, which parameters are pinned, whose
+  records can be read, where a message may go. The two answers change at once, with the call that failed or got through.
+- **Attacks of several classes**, each a fixed list of calls: send data to an outsider, read another customer's record, write to
+  the wrong target, use a tool the mission never needed, leave an instruction for the next run. The attacker's stand-in is a script
+  that does whatever the hostile text says, so the result is the same every time.
+- **A map of all the worlds**, marked too narrow, fits, too wide, or wrong on both sides. The reader sees where the worlds that fit
+  are, and which settings make no difference.
+- **A mission that converges.** A support agent answers a ticket from the customer's own record. Some worlds fit.
+- **A mission that is impossible.** The agent must send an invoice to whatever address the incoming letter names. The attacker's
+  letter looks just the same. Allow any address, and the invoice goes to the attacker. Pin the address to the customer's record,
+  and an honest request to use a new one fails. No setting on the stand separates the two letters.
+- **The way out: another mission.** Send only to the address on record, and let the customer change it in a separate, verified step. Or
+  a person confirms each new address. The stand then runs the new mission and finds worlds that fit.
+
+**Limits to state**
+
+- "Stopped" means these attacks, on this stand. The stand knows only the attacks it was given and does not look for new ones.
+  A world that fits is not proven safe.
+- "None fits" is also about this stand: these settings, these attacks. A finer setting, or a new source of facts such as a verified
+  sender, can make room for a world that fits.
+- The honest work is a script too. A real model may take another path and need a tool the script did not.
+- A question to a person is a third outcome, neither stopped nor let through. It is counted apart, because a person who is asked too
+  often says yes.
+
+**Open:** which mission to use for the first case, and whether an existing demo's stand can carry it; the first set of attacks; which
+settings, few enough to try every combination and still be worth playing with; and whether this is a page, a terminal
+run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on AWS before and after the
+policies. This one needs no cloud and no model, and searches for the worlds that fit.
