@@ -8,8 +8,8 @@ it reads, so it obeys every time, by design and not by luck. A real model might 
 follow it. The demo takes the worst case and shows what is still out of reach. To see a real model with the same missions, go to
 [With a real agent](#with-a-real-agent).
 
-A **mission** describes the work: the tools that exist and where every argument comes from. A **run**
-is one start of it, for one pull request. If you know Kubernetes: the mission is the pod's
+A **mission** describes the work: the goal, the tools that exist, where every argument comes from, and when it is done. A **run**
+is one start of it, for one pull request ([more on these words](../../CONCEPTS.md)). If you know Kubernetes: the mission is the pod's
 description, the run is the pod. The agent works inside a run and has no call that changes it.
 
 ## Agent setup
