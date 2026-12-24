@@ -34,11 +34,12 @@ through every path of a function before it runs, and refuses it if outside text 
 **What you should see**
 
 - Part 1: T-3 gets a reply with the text of T-2 in it.
-- Part 2: `tell_waiting` is stopped at its second reply. Customers got 1 reply.
+- Part 2: `tell_waiting` is stopped at its second reply. Messages sent so far: 1.
 - Part 3: `reply_about_outage` goes through while the service is down, and is stopped while it is up.
-- Part 4: four functions refused, each with a path; `triage_ticket` and `tell_queue_about_outage` accepted.
+- Part 4: four functions refused, each with a path; `triage_ticket`, `tell_queue_about_outage` and `mail_sales` accepted.
 - Part 5: three replies are sent. After `triage_ticket` the same function is refused, and nothing is called.
-- The tests: 12 pass, 0 fail.
+- Part 6: a mail to noa@shop.example is sent. One to tal@shop.example is not: "is not in sales".
+- The tests: 13 pass, 0 fail.
 
 If something differs, show me the output and do not repair it on your own.
 

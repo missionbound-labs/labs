@@ -8,7 +8,7 @@ import { extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const files = ['index.html', 'style.css', 'ui.mjs', 'check.mjs', 'language.mjs', 'labels.mjs', 'run.mjs', 'gateway.mjs', 'toys.mjs', 'labels.json',
-  ...['answer_ticket', 'tell_waiting', 'reply_about_outage', 'send_refund_form', 'triage_ticket', 'tell_queue_about_outage'].map((name) => `functions/${name}.js`)];
+  ...['answer_ticket', 'tell_waiting', 'reply_about_outage', 'send_refund_form', 'triage_ticket', 'tell_queue_about_outage', 'mail_sales'].map((name) => `functions/${name}.js`)];
 /** @type {Record<string, string>} */
 const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json' };
 

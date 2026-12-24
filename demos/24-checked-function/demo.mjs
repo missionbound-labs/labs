@@ -18,7 +18,7 @@ function show(answer, replies) {
   for (const { tool, args, line, done } of answer.steps) say(`   line ${line}: ${tool}(${JSON.stringify(args)}) ${done ? 'done' : 'STOPPED'}`);
   if (answer.refused) say(`   refused: ${answer.refused}`);
   else say(`   result: ${JSON.stringify(answer.result)}`);
-  say(`   customers got ${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}`);
+  say(`   messages sent so far: ${replies.length}`);
 }
 
 say('The raw tools and their labels');
@@ -48,7 +48,7 @@ for (const down of [true, false]) {
 }
 
 say('\n4. The check, before anything runs');
-for (const name of ['answer_ticket', 'tell_waiting', 'reply_about_outage', 'send_refund_form', 'triage_ticket', 'tell_queue_about_outage']) {
+for (const name of ['answer_ticket', 'tell_waiting', 'reply_about_outage', 'send_refund_form', 'triage_ticket', 'tell_queue_about_outage', 'mail_sales']) {
   const verdict = check(await source(name), labels);
   if (verdict.ok) {
     const { label } = verdict;
@@ -59,7 +59,7 @@ for (const name of ['answer_ticket', 'tell_waiting', 'reply_about_outage', 'send
   }
 }
 
-say('\n5. A run with the two accepted functions');
+say('\n5. A run with two of the accepted functions');
 {
   const desk = openDesk();
   const run = openRun({ labels, tools: desk.tools, functions: [await source('triage_ticket'), await source('tell_queue_about_outage')] });
@@ -69,5 +69,16 @@ say('\n5. A run with the two accepted functions');
   ])) {
     say(`   -- ${name}(${Object.values(args).join(', ')})`);
     show(run.call(name, args), desk.replies);
+  }
+}
+
+say('\n6. A condition that no fixed argument can express: mail for one department, when the whole company shares a domain');
+{
+  const desk = openDesk();
+  const run = openRun({ labels, tools: desk.tools, functions: [await source('mail_sales')] });
+  say(`   the agent sees: ${run.list().join(', ')}`);
+  for (const to of ['noa@shop.example', 'tal@shop.example']) {
+    say(`   -- mail_sales(${to}, …)`);
+    show(run.call('mail_sales', { to, text: 'The new price list is ready.' }), desk.replies);
   }
 }
