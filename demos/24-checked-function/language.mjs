@@ -384,10 +384,12 @@ export function read(source, toolNames) {
 
 /** A long chain makes a deep tree without any nesting in the text, so the finished tree is measured too. @param {object} tree */
 function tooDeep(tree) {
-  const left = [{ node: tree, deep: 0 }];
+  /** @type {[object, number][]} */
+  const left = [[tree, 0]];
   for (let next = left.pop(); next; next = left.pop()) {
-    if (next.deep > DEEPEST_TREE) return true;
-    for (const node of Object.values(next.node)) if (typeof node === 'object' && node) left.push({ node, deep: next.deep + 1 });
+    const [part, deep] = next;
+    if (deep > DEEPEST_TREE) return true;
+    for (const inner of Object.values(part)) if (typeof inner === 'object' && inner) left.push([inner, deep + 1]);
   }
   return false;
 }
