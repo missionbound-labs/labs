@@ -489,7 +489,7 @@ function setupCompanion(){
   document.addEventListener('visibilitychange',recheck);
   if(choose||remembered)void checkDriver();
 }
-let preferred=choose?'ru':'en';
+let preferred='en';
 try{preferred=localStorage.getItem('crema-language')||preferred}catch{}
 const requested=new URLSearchParams(location.search).get('lang');
 translate(languages.includes(requested)?requested:preferred);

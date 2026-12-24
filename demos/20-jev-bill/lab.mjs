@@ -6,7 +6,7 @@ const el=id=>/** @type {HTMLElement} */(document.getElementById(id));
 /** @param {string} id */
 const input=id=>/** @type {HTMLInputElement} */(el(id));
 const lang=new URLSearchParams(location.search).get('lang');
-const russian=lang==='ru'||(!lang && navigator.language.startsWith('ru'));
+const russian=lang==='ru';
 /** @param {string} en @param {string} ru */
 const t=(en,ru)=>russian?ru:en;
 if(russian){

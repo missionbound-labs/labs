@@ -14,7 +14,13 @@ function translate(root){
   for(const template of root.querySelectorAll('template'))translate(template.content);
 }
 // Runs on import, before the page scripts copy the templates.
-if(russian&&globalThis.document){
-  document.documentElement.lang='ru';
-  translate(document);
+if(globalThis.document){
+  if(russian){
+    document.documentElement.lang='ru';
+    translate(document);
+  }
+  // Keep the rest of the address, such as ?case=11, when the language changes.
+  const other=new URLSearchParams(location.search);
+  other.set('lang',russian?'en':'ru');
+  document.getElementById('language')?.setAttribute('href','?'+other);
 }
