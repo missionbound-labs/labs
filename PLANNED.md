@@ -120,12 +120,13 @@ not detect attacks, and it does not cover the rest of the business.
    tools allow. In a narrow one it may fool the agent just as well, but it has only the two or three actions that were left.
    "We do not promise that your agent will not be fooled. We limit in advance what that can cost."
 
-The question to go home with: "Which of my agents are like this?"
+The question to go home with: "Which of my agents have a task like that invoice, and what could they do if fooled?"
 
 A detector has to recognise an attack. A narrow world does not: if no tool of the agent can send to an arbitrary address,
-no attack can make the agent do it, known or not. Security people have two names for this. *Attack surface reduction* is fewer
-ways to try; *blast radius reduction* is less damage once something got through. The last scene is about the second. The page keeps
-the plain phrase for the viewer and gives the terms beside it.
+no text it reads can make it do so through its tools, whether the attack is known or not. This holds as long as the limit is enforced
+outside the model. Security people have names for two related effects, and narrowing gives both: *attack surface reduction* is
+fewer ways to try, *blast radius reduction* is less damage once something got through. The last scene shows the second. The demo
+keeps the plain phrase for the viewer and gives the terms beside it.
 
 **What to show**
 
@@ -149,6 +150,7 @@ the plain phrase for the viewer and gives the terms beside it.
 
 - "Stopped" means these attacks, on this stand. The stand knows only the attacks it was given and does not look for new ones.
   A world that fits is not proven safe.
+- The actions that are left can still do harm. Narrowing limits which actions are possible; it does not make them harmless.
 - "None fits" is also about this stand: these settings, these attacks. A finer setting, or a new source of facts such as a verified
   sender, can make room for a world that fits.
 - The honest work is a script too. A real model may take another path and need a tool the script did not.
