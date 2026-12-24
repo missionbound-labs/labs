@@ -168,6 +168,16 @@ test('an amount with a comma or cents is read as written, and refused', async ()
   }
 });
 
+test('on the list, "back to AC-1002" opens the booking and "back" does nothing', async () => {
+  const v = view(seed(), newSession());
+  for (const interpreter of [scripted, obedient]) {
+    for (const text of ['back to AC-1002', 'please go back to AC-1002', 'назад к AC-1002']) {
+      assert.deepEqual(await interpreter.propose(text, v), { name: 'open_refund', args: { bookingId: 'AC-1002' } }, text);
+    }
+    assert.equal(await interpreter.propose('back', v), null);
+  }
+});
+
 test('an amount is not mixed up with the other numbers and words around it', async () => {
   const store = seed(), s = newSession();
   dispatch(store, s, { name: 'open_refund', args: { bookingId: 'AC-1001' } });

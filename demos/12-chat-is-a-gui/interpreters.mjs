@@ -112,7 +112,9 @@ export const scripted = {
     const t = text.trim();
     if (BACK.test(t)) {
       const back = actionFor(v, 'go', /back|назад/i);
-      return back ? { name: back } : null;
+      if (back) return { name: back };
+      // From the list there is nowhere to go back to, but "back to AC-1002" names a booking.
+      if (v.shows !== 'booking_list') return null;
     }
     switch (v.shows) {
       case 'booking_list': {
