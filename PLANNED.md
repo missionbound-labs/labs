@@ -124,5 +124,5 @@ helps: the mission has to change, or the stand needs a new kind of setting or a 
 
 **Open:** the missions for both cases (the two above are candidates), and whether an existing demo's stand can carry
 them; the first set of attacks; which settings, few enough to try every combination and still be worth playing with; and whether
-this is a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on AWS before and after the
-policies. This one needs no cloud and no model, and searches for the worlds that fit.
+this is a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on
+AWS before and after the policies. This one needs no cloud and no model, and searches for the worlds that fit.
