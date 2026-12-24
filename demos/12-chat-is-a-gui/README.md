@@ -262,6 +262,8 @@ It does not show:
 - **That a generated config is what the business wanted.** The check catches configs that are
   unsafe by construction. It cannot tell a generous policy from a mistaken one; the diff puts
   every change of numbers or arrows in front of a person, and that person decides.
+- **How Claude reads the text.** The `llm` interpreter has not been run against the API in this
+  repository. What it proposes goes through the same `dispatch()` as the others.
 - **That the generator works.** `generate.mjs --llm` has not been run against the API in this
   repository; the shipped config is hand-written. The check and the bad configs run offline.
 - **That the bot works against real Telegram here.** The handler, the button versions, the

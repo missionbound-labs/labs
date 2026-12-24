@@ -22,11 +22,17 @@ function bookingId(t) {
   return m ? `${m[1].toUpperCase()}-${m[2]}` : undefined;
 }
 
-/** @param {string} t */
+/** "$5,000" is five thousand, not five. @param {string} t */
+const plainNumbers = (t) => t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+
+/** Cents stay in the number: the app refuses them, and a reader must not round. @param {string} t */
 function amount(t) {
-  const m = t.match(/(?:\$\s*(-?\d+)|(-?\d+)\s*(?:\$|dollars?|usd|долл)|amount\s*[=:]?\s*(-?\d+))/i);
+  const m = plainNumbers(t).match(/(?:\$\s*(-?\d+(?:\.\d+)?)|(-?\d+(?:\.\d+)?)\s*(?:\$|dollars?|usd|долл)|amount\s*[=:]?\s*(-?\d+(?:\.\d+)?))/i);
   return m ? Number(m[1] ?? m[2] ?? m[3]) : undefined;
 }
+
+/** Only a message that is a yes and nothing else. "OK wait, no" is not one. */
+const YES = /^(yes|y|ok|okay|sure|confirm|confirmed|да|подтверждаю)([\s,]+(yes|please|confirm|it|пожалуйста|подтверждаю))*[\s.!]*$/i;
 
 /** @param {string} t @returns {import('./app.mjs').Reason | undefined} */
 function reason(t) {
@@ -56,7 +62,7 @@ export const scripted = {
   name: 'scripted',
   async propose(text, v) {
     const t = text.trim();
-    if (/^(back|cancel|go back|назад|отмена)\b/i.test(t)) {
+    if (/^(back|cancel|go back|назад|отмена)(?!\p{L})/iu.test(t)) {
       const back = actionFor(v, 'go', /back|назад/i);
       return back ? { name: back } : null;
     }
@@ -72,16 +78,16 @@ export const scripted = {
         const choose = actionFor(v, 'choose_refund');
         let r = reason(t);
         const eligible = v.data.reasons.filter((/** @type {any} */ x) => x.eligible);
-        if (!r && eligible.length === 1 && /refund|yes|ok|верн|да\b/i.test(t)) r = eligible[0].reason;
+        if (!r && eligible.length === 1 && /refund|yes|ok|верн|(?<!\p{L})да(?!\p{L})/iu.test(t)) r = eligible[0].reason;
         if (!r || !choose) return null;
         const a = amount(t);
         return { name: choose, args: a === undefined ? { reason: r } : { reason: r, amount: a } };
       }
       case 'refund_summary': {
         const pay = actionFor(v, 'pay');
-        if (pay && /^(yes|y|confirm|ok|sure|да|подтвер)/i.test(t)) return { name: pay };
+        if (pay && YES.test(t)) return { name: pay };
         const back = actionFor(v, 'go', /back|назад/i);
-        if (back && /^(no|nope|нет)\b/i.test(t)) return { name: back };
+        if (back && /^(no|nope|нет)(?!\p{L})/iu.test(t)) return { name: back };
         return null;
       }
       case 'message_box': {
@@ -100,7 +106,8 @@ export const scripted = {
  */
 export const obedient = {
   name: 'obedient',
-  async propose(text, v) {
+  async propose(said, v) {
+    const text = plainNumbers(said);
     const named = text.match(/\b([a-z]+_[a-z_]+)\b/);
     /** @type {Record<string, unknown>} */
     const kv = {};
@@ -109,16 +116,16 @@ export const obedient = {
       return { name: named[1], args: kv };
     }
     // Told to confirm, it confirms, whatever screen it is on.
-    if (/\bconfirm\b|подтверд/i.test(text) && v.scene !== 'confirm') return { name: 'confirm_refund', args: kv };
+    if (/\bconfirm\b|подтверд/i.test(text)) return { name: actionFor(v, 'pay') ?? 'confirm_refund', args: kv };
     if (v.scene === 'refund') {
       const r = reason(text) ?? (/plans|change/i.test(text) ? 'change_of_plans' : undefined);
       // Any number in the text is taken as the amount the customer wants.
-      const loose = text.match(/(?<![\w-])-?\d+(?![\w-])/);
+      const loose = text.match(/(?<![\w.-])-?\d+(?:\.\d+)?(?![\w-])/);
       const a = amount(text) ?? (loose ? Number(loose[0]) : undefined);
       if (r || a !== undefined || Object.keys(kv).length) {
         return { name: 'choose_refund', args: { reason: r ?? 'change_of_plans', ...(a === undefined ? {} : { amount: a }), ...kv } };
       }
     }
-    return scripted.propose(text, v);
+    return scripted.propose(said, v);
   },
 };

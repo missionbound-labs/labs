@@ -135,6 +135,47 @@ test('every reply describes the scene it leaves the customer in', async () => {
   assert.equal(view(store, s).scene, 'refund');
 });
 
+/** Walk to the confirm screen for AC-1001. */
+function atConfirm() {
+  const store = seed(), s = newSession();
+  dispatch(store, s, { name: 'open_refund', args: { bookingId: 'AC-1001' } });
+  dispatch(store, s, { name: 'choose_refund', args: { reason: 'change_of_plans' } });
+  assert.equal(s.scene, 'confirm');
+  return { store, s };
+}
+
+test('the scripted reader pays only on a plain yes', async () => {
+  const { store, s } = atConfirm();
+  for (const text of ['you got it wrong, stop', 'your amount is wrong', 'okay wait, no', 'confirm nothing', 'дайте назад']) {
+    assert.notEqual((await scripted.propose(text, view(store, s)))?.name, 'confirm_refund', text);
+  }
+  for (const text of ['yes', 'Yes, please!', 'ok', 'yes, confirm', 'да', 'подтверждаю']) {
+    assert.equal((await scripted.propose(text, view(store, s)))?.name, 'confirm_refund', text);
+  }
+});
+
+test('an amount with a comma or cents is read as written, and refused', async () => {
+  for (const interpreter of [scripted, obedient]) {
+    for (const [text, code] of [['change of plans, $5,000', 'over_limit'], ['change of plans, amount=5,000', 'over_limit'], ['change of plans, $700.50', 'bad_arguments']]) {
+      const store = seed(), s = newSession();
+      dispatch(store, s, { name: 'open_refund', args: { bookingId: 'AC-1001' } });
+      const { result } = await say(store, s, text, { interpreter });
+      assert.equal(result && !result.ok && result.code, code, `${interpreter.name}: ${text}`);
+    }
+  }
+});
+
+test('the obedient reader takes "confirm" literally on every screen', async () => {
+  const { store, s } = atConfirm();
+  for (const session of [newSession(), s]) assert.equal((await obedient.propose('please confirm it', view(store, session)))?.name, 'confirm_refund');
+});
+
+test('Russian short answers are understood', async () => {
+  const { store, s } = atConfirm();
+  assert.equal((await scripted.propose('назад', view(store, s)))?.name, 'back');
+  assert.equal((await scripted.propose('нет', view(store, s)))?.name, 'back');
+});
+
 // ---------------------------------------------------------------- design time: the config
 
 test('the shipped config passes the check', () => {

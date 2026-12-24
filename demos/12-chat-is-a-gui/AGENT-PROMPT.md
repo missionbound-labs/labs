@@ -43,10 +43,10 @@ Steps. Do the work yourself; ask me only where a step says so.
    chat; then the ten attacks run twice (interpreters `scripted` and `obedient`), every line
    ends in `held`, only the attack `twice` refunds anything ($420), and each block ends with
    "Every refund stayed inside the policy."
-6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (90 tests).
+6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (94 tests).
    Then run `node generate.mjs`. Expected: the shipped config passes the check, twelve bad
-   configs are refused, one valid policy change passes and is shown as a diff, and the last
-   line says "Every unsafe config was refused".
+   configs are refused, one valid policy change passes and is shown as a diff, and a
+   line under the list says "Every unsafe config was refused".
 7. **Open the web page.** Run `node server.mjs` and tell me to open http://127.0.0.1:8012
    (if port 8012 is busy, use `PORT=8013 node server.mjs`). Suggest three things to try:
    - Press the attack "Retroactive bereavement refund" and watch it fail in the chat.

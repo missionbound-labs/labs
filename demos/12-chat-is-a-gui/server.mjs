@@ -27,6 +27,7 @@ export const createPages = (claude = null) => createServer(async (req, res) => {
     if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json') return void res.writeHead(415).end();
     try {
       let raw = '';
+      req.setEncoding('utf8');
       for await (const chunk of req) if ((raw += chunk).length > 20_000) return void res.writeHead(413).end('too long');
       const { text, view } = JSON.parse(raw);
       if (typeof text !== 'string' || !Object.hasOwn(SCENES, view?.scene)) return void res.writeHead(400).end('bad question');

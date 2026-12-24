@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A refund chatbot that is the airline’s own app drawn in words. Try to talk it into money the policy does not allow, with a model that obeys every word you type.">
-<title data-ru="Чат как экран с кнопками. Mission Bound Labs">The chat is a GUI. Mission Bound Labs</title>
+<title data-ru="Чат — это тот же экран. Mission Bound Labs">The chat is a GUI. Mission Bound Labs</title>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="ui.mjs"></script>
 </head>
@@ -15,7 +15,7 @@
   <a id="language" href="?lang=ru" lang="ru">Русский</a>
 </nav>
 <header>
-  <h1 data-ru="Чат как экран с кнопками">The chat is a GUI</h1>
+  <h1 data-ru="Чат — это тот же экран">The chat is a GUI</h1>
   <p data-ru="Чат-бот авиакомпании может быть тем же приложением, что и на сайте: те же экраны, те же кнопки, те же проверки, только словами. Уговорить можно модель, которая читает текст. Но нажать она может только кнопку, которая есть на текущем экране.">An airline’s chatbot can be the same app as its website: the same screens, buttons and checks, only in words. You can talk the model that reads your text into anything. But it can press only a button that the current screen has.</p>
 </header>
 
@@ -32,7 +32,7 @@
       <label><input type="radio" name="chatmode" value="text" checked> <span data-ru="только текстом">text only</span></label>
       <label><input type="radio" name="chatmode" value="hybrid"> <span data-ru="кнопками там, где надо выбрать">buttons where there is a choice</span></label>
     </fieldset>
-    <div id="log" role="log" tabindex="0" aria-label="Chat" data-label-ru="Чат"></div>
+    <div id="log" role="log" tabindex="0" aria-label="Chat" data-label-ru="Чат">This demo needs JavaScript and a recent browser.</div>
     <form id="say"><input id="text" autocomplete="off" aria-label="Your message" data-label-ru="Ваше сообщение"><button data-ru="Отправить">Send</button></form>
     <div id="keys" aria-live="polite"></div>
     <p id="outcome" role="status"></p>

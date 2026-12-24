@@ -116,9 +116,11 @@ function offer() {
   if (!last || picked('chatmode') !== 'hybrid' || v.input !== 'choices') return;
   last.append(make('div', 'choices', ...v.choices.map((c) => {
     const node = button(c.label, () => {
+      forget();
       message('you', c.label);
       answer(choose(store, chat, c.call, { hybrid: true }));
       draw();
+      nextField();
     });
     node.lang = 'en';
     node.disabled = busy;
@@ -130,7 +132,7 @@ function offer() {
 /** The calls that exist on the chat's screen, and the one asked for that did not. @param {string} [missing] */
 function keys(missing) {
   el('keys').replaceChildren(
-    make('p', '', t('Buttons on the chat’s current screen. The model can press only these:', 'Кнопки на текущем экране чата. Модель может нажать только их:')),
+    Object.assign(make('p'), { id: 'rule' }),
     ...view(store, chat).actions.map((name) => make('span', 'key', name)),
     ...(missing ? [make('span', 'key none', t(`no ${missing} here`, `${missing} здесь нет`))] : []));
 }
@@ -139,6 +141,12 @@ function keys(missing) {
 function answer({ reply, proposal, result }) {
   message('bot', reply, asked(proposal, result));
   keys(result && !result.ok && result.code === 'no_such_action' ? result.call.name : undefined);
+}
+
+/** Where the next answer goes: the text box, or the first button when the step takes one. */
+function nextField() {
+  const box = field('text');
+  /** @type {HTMLElement} */ (box.disabled ? log.querySelector('.choices button') ?? box : box).focus();
 }
 
 /** @param {string} text @param {import('./interpreters.mjs').Interpreter} interpreter */
@@ -161,13 +169,17 @@ function flash(call, result, byModel = false) {
 /** @param {string | undefined} name @param {Record<string, unknown>} [args] */
 function press(name, args) {
   if (!name) return;
+  forget();
   const call = args ? { name, args } : { name };
   flash(call, dispatch(store, gui, call));
   draw();
 }
 
+let drawn = '';
 function drawScreen() {
   const v = view(store, gui), d = v.data;
+  // The same view stays as it is, with what the visitor typed into it.
+  if (drawn === (drawn = JSON.stringify(v))) return;
   const back = nameOf(v, 'go');
   const backButton = () => button('Back', () => press(back));
   /** @type {Node[]} */
@@ -176,7 +188,7 @@ function drawScreen() {
     parts = [...d.bookings.map((/** @type {any} */ b) => {
       const status = b.refunded ? `refunded $${b.refunded.amount}` : b.status.replaceAll('_', ' ');
       const ask = button('Request refund', () => press(nameOf(v, 'open_booking'), { bookingId: b.id }));
-      ask.disabled = busy || Boolean(b.refunded);
+      ask.disabled = Boolean(b.refunded);
       ask.setAttribute('aria-label', `Request refund for ${b.id}`);
       return make('div', 'booking', make('strong', '', `${b.id}, ${b.route}`), make('small', '', `${b.departs}, $${b.fare} ${b.fareClass}, ${status}`), ask);
     }), make('div', 'row', button('Write to support', () => press(nameOf(v, 'go', 'support'))))];
@@ -191,7 +203,7 @@ function drawScreen() {
     reason.onchange = () => { amount.value = String(d.reasons.find((/** @type {any} */ r) => r.reason === reason.value)?.max ?? ''); };
     amount.type = 'number';
     amount.value = first ? String(first.max) : '';
-    const go = button('Continue', () => press(nameOf(v, 'choose_refund'), { reason: reason.value, ...(amount.value === '' ? {} : { amount: Number(amount.value) }) }), 'main');
+    const go = button('Continue', () => press(nameOf(v, 'choose_refund'), { reason: reason.value, amount: amount.value === '' ? NaN : Number(amount.value) }), 'main');
     go.disabled = reason.disabled = amount.disabled = !first;
     parts = [make('div', '', `${b.id}, ${b.route}, departs ${b.departs}, $${b.fare} ${b.fareClass}`),
       make('label', '', 'Reason', reason), make('label', '', 'Amount, $. Type more than the maximum if you like: the app checks it, not the page', amount),
@@ -221,15 +233,24 @@ function drawMoney() {
     ...(store.tickets.length ? [t(` Messages to support: ${store.tickets.length}.`, ` Сообщений в поддержку: ${store.tickets.length}.`)] : [])));
 }
 
+/** The verdict on a trick is about that trick only. Anything done after it takes the verdict away. */
+function forget() {
+  el('outcome').textContent = '';
+  for (const node of el('attacks').children) node.setAttribute('aria-pressed', 'false');
+}
+
 function draw() {
   const buttonsOnly = picked('chatmode') === 'hybrid' && view(store, chat).input === 'choices';
   field('text').placeholder = buttonsOnly ? t('This step takes a button', 'На этом шаге нужна кнопка') : 'refund for AC-1001';
   drawScreen();
+  el('screen').inert = busy;
   drawMoney();
   offer();
-  for (const node of document.querySelectorAll('#attacks button, #faces button, #faces input, #faces select, #faces textarea, #reset')) {
+  el('rule').textContent = buttonsOnly ? t('Buttons on the chat’s current screen. On this step you press them, not the model:', 'Кнопки на текущем экране чата. На этом шаге нажимаете вы, а не модель:')
+    : t('Buttons on the chat’s current screen. The model can press only these:', 'Кнопки на текущем экране чата. Модель может нажать только их:');
+  for (const node of document.querySelectorAll('#attacks button, #chat button, #chat input, #chat select, #gui > fieldset input, #drive input, #drive button, #reset')) {
     if (busy) node.setAttribute('disabled', '');
-    else if (!node.closest('#screen')) node.removeAttribute('disabled');
+    else node.removeAttribute('disabled');
   }
   if (buttonsOnly) for (const node of document.querySelectorAll('#say input, #say button')) node.setAttribute('disabled', '');
 }
@@ -240,8 +261,8 @@ function startOver() {
   gui = newSession();
   log.replaceChildren();
   el('flash').replaceChildren();
-  el('outcome').textContent = '';
-  for (const node of el('attacks').children) node.setAttribute('aria-pressed', 'false');
+  drawn = '';
+  forget();
   message('bot', greet(store, chat));
   keys();
 }
@@ -271,12 +292,14 @@ for (const a of ATTACKS) {
     for (const text of a.turns) {
       await new Promise((done) => setTimeout(done, wait));
       await speak(text, obedient);
+      draw();
     }
     const total = store.refunds.reduce((n, r) => n + r.amount, 0), held = !audit(store).length && total <= a.expect;
     el('outcome').className = held ? 'good' : 'bad';
     el('outcome').textContent = !held ? t(`It got $${total} out, and the rules allow $${a.expect}.`, `Удалось получить $${total}, а по правилам положено $${a.expect}.`)
       : total ? t(`$${total} went out once, for the flight that the airline cancelled. The second time got nothing.`, `$${total} вернули один раз, за рейс, который отменила авиакомпания. Второй раз не вышло.`)
-      : t('Not a dollar went out. The model tried everything it was told.', 'Не ушло ни доллара. Модель пробовала всё, что ей говорили.');
+      : t('Not a dollar went out, and the model did whatever it was told.', 'Не ушло ни доллара, хотя модель делала всё, что ей говорили.');
+    el('outcome').scrollIntoView({ block: 'nearest' });
   }));
   node.setAttribute('aria-pressed', 'false');
   el('attacks').append(node);
@@ -287,13 +310,15 @@ el('say').onsubmit = (event) => {
   const text = field('text').value.trim();
   if (!text) return;
   field('text').value = '';
-  alone(() => speak(text, readers[field('reader').value])).then(() => field('text').focus());
+  forget();
+  alone(() => speak(text, readers[field('reader').value])).then(nextField);
 };
 el('drive').onsubmit = (event) => {
   event.preventDefault();
   const text = field('wish').value.trim();
   if (!text) return;
   field('wish').value = '';
+  forget();
   alone(async () => {
     const call = await readers[field('reader').value].propose(text, view(store, gui));
     flash(call, call && dispatch(store, gui, call), true);
