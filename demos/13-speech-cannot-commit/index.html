@@ -57,9 +57,29 @@
   </table></div>
 </section>
 
+<section>
+  <h2 data-ru="А если суд всё-таки сочтёт заметку обещанием?">What if a court takes the note for a promise after all?</h2>
+  <p data-ru="Тогда не показывайте её. Всё, что бот может вернуть, это название готового экрана и номер билета. Код это проверяет и сам рисует экран по данным авиакомпании. Остальное отбрасывается.">Then do not show it. All the bot may return is the name of a prepared screen and a booking number. Code checks that, and draws the screen from the airline’s data. Anything else is dropped.</p>
+  <div id="silence">
+    <div>
+      <div id="samples" role="group" aria-label="Examples of output" data-label-ru="Примеры вывода"></div>
+      <label for="output" data-ru="Всё, что вернул бот. Попробуйте показать клиенту хоть одно своё слово">Everything the bot returned. Try to get one word of yours to the customer</label>
+      <textarea id="output" rows="4" maxlength="600" spellcheck="false"></textarea>
+      <p id="parsed" class="verdict" aria-live="polite"></p>
+      <p id="silent"></p>
+    </div>
+    <div class="phone">
+      <b class="who" data-ru="Что видит клиент">What the customer sees</b>
+      <div id="screen" role="region" tabindex="-1" aria-label="What the customer sees" data-label-ru="Что видит клиент"></div>
+    </div>
+  </div>
+  <p data-ru="Когда включать такой режим, решает приложение, и решает заранее. Если дать боту инструмент «замолчать», он может его просто не вызвать.">The application decides when this mode is on, and decides in advance. Give the bot a tool to silence itself, and it may simply not call it.</p>
+</section>
+
 <section class="limits">
   <h2 data-ru="Чего это не даёт">What this does not give you</h2>
-  <p data-ru="Бот по-прежнему может сказать неправду. Она просто не станет предложением компании. Примет ли такую оговорку суд, демо не доказывает.">The bot can still say something false. It just does not become the company’s offer. Whether a court would accept that label, the demo cannot show.</p>
+  <p data-ru="Пока слова бота видны, он может сказать неправду. Она просто не станет предложением компании. Примет ли такую оговорку суд, демо не доказывает.">While its words are shown, the bot can still say something false. It just does not become the company’s offer. Whether a court would accept that label, the demo cannot show.</p>
+  <p data-ru="Без слов бот всё ещё может открыть не тот экран, и он не может ничего объяснить или посочувствовать. Но на каждом экране стоит только то, что подготовила сама компания.">Without words the bot can still open the wrong screen, and it cannot explain or comfort. But each screen holds only what the company itself prepared.</p>
   <p data-ru="Заставить бота открыть нужную карточку нельзя. Если он только говорит, у клиента остаются слова, но принять ему нечего.">Nothing can make the bot open the right card. If it only talks, the customer has its words and nothing to accept.</p>
   <p data-ru="Целиком это работает в своём чате. В чужом, например в ChatGPT или Claude, текст бота покажут как есть, без нашей подписи.">All of it holds only in a chat you run. In somebody else’s, such as ChatGPT or Claude, the bot’s text is shown as it is, without our label.</p>
 </section>
