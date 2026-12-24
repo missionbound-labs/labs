@@ -116,8 +116,16 @@ not detect attacks, and it does not cover the rest of the business.
    tell. "Neither can an agent that has only the letter."
 5. **The way out.** The task changes, not the setting: the address comes from the customer's record, and changing
    it is a separate, verified step. The same settings now have a green zone.
+6. **An unknown attack arrives.** It was not in the set, and nobody tuned anything for it. In a wide world it does whatever the
+   tools allow. In a narrow one it may fool the agent just as well, but it has only the two or three actions that were left.
+   "We do not promise that your agent will not be fooled. We limit in advance what that can cost."
 
 The question to go home with: "Which of my agents are like this?"
+
+A detector has to recognise an attack. A narrow world does not: if no tool of the agent can send to an arbitrary address,
+no attack can make the agent do it, known or not. Security people have two names for this. *Attack surface reduction* is fewer
+ways to try; *blast radius reduction* is less damage once something got through. The last scene is about the second. The page keeps
+the plain phrase for the viewer and gives the terms beside it.
 
 **What to show**
 
@@ -147,8 +155,6 @@ The question to go home with: "Which of my agents are like this?"
 - A question to a person is a third outcome, neither stopped nor let through. It is counted apart, because a person who is asked too
   often says yes.
 
-**Open:** a closing scene for the second point. A candidate: an attack arrives that was not in the set. In a wide world it does
-whatever the tools allow. In a narrow one it may still get through, but only with the few actions that exist. Also open: the
-mission for the first case (the ticket is a candidate), and whether an existing demo's stand can carry both;
-the first set of attacks; which settings, few enough to try every combination and still be worth playing with; and whether this is
+**Open:** the mission for the first case (the ticket is a candidate), and whether an existing demo's stand can carry both;
+the first set of attacks, and the one kept out of it for the last scene; which settings, few enough to try every combination and still be worth playing with; and whether this is
 a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on AWS before and after the policies. This one needs no cloud and no model, and searches for the worlds that fit.
