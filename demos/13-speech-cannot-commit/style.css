@@ -77,5 +77,10 @@ footer { padding: 0 0 44px; font-size: 15px; color: var(--weak) }
   th, td { padding: 8px }
 }
 @media (max-width: 520px) {
-  th, td, thead th { padding: 7px 5px; font-size: 14px; overflow-wrap: anywhere }
+  /* one block for each answer, with the column's name beside each value */
+  thead { display: none }
+  table, tbody, tr, th, td { display: block }
+  tr { padding: 8px 12px; border-bottom: 1px solid var(--line) }
+  th, td { padding: 2px 0; border: 0 }
+  td::before { content: attr(data-column) ": "; color: var(--weak) }
 }

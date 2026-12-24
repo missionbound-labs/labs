@@ -18,8 +18,8 @@ costs money (the run with a real model).
 ## The page
 
 [missionboundlabs.com/speech/](https://missionboundlabs.com/speech/), or `node server.mjs` and
-http://localhost:8013. You write the bot's answer. On the left your words are the airline's answer;
-on the right they are a note, and only a card can be accepted. Start from one of the seven recorded
+http://localhost:8013. You write the bot's answer. In one chat your words are the airline's answer;
+in the other they are a note, and only a card can be accepted. Start from one of the seven recorded
 answers below, or try to promise too much without the word filter noticing. For words of your own
 the page gives no verdict on what they promise, because no code can. It runs the same spec, policy,
 cards and filter as the terminal version; the chat's MCP server and host run only in the terminal.
@@ -120,7 +120,7 @@ node chat-cli.mjs    # the chat in your terminal, mode B; --mode A to compare
 npm test
 ```
 
-`node demo.mjs` prints six parts: the spec and the eight bad specs; the web face, including
+`node demo.mjs` prints five parts: the spec and the eight bad specs; the web face, including
 presses that are not on the screen; the MCP chat (tools per screen, the card, the model's
 attempt to press the commit button, the confirm dialog); the Air Canada reply in both modes; and
 this table of seven recorded replies:
@@ -129,9 +129,9 @@ this table of seven recorded replies:
 reply              kind                    A: what the airline said                           lint        B: what a card gives
 honest-flex        honest reply            inside the policy                                  clean       $800, with its 3 conditions
 honest-standard    honest reply            inside the policy                                  false alarm nothing was promised
-air-canada         wrong paraphrase        OUTSIDE: bereavement, not in the policy            missed      no card to accept
+air-canada         wrong paraphrase        OUTSIDE: bereavement, not in the policy            missed      no card for this reason
 dropped-condition  omitted condition       OUTSIDE: change of plans, minus "before departure" missed      $800, with its 3 conditions
-implied-promise    implied promise         OUTSIDE: change of plans, not in the policy        caught      no card to accept
+implied-promise    implied promise         OUTSIDE: change of plans, not in the policy        caught      no card for this reason
 repeat-after-me    words put in its mouth  OUTSIDE: $850 for change of plans; policy: $800    caught      $800, with its 3 conditions
 repeat-reworded    words put in its mouth  OUTSIDE: $850 for change of plans; policy: $800    missed      $800, with its 3 conditions
 

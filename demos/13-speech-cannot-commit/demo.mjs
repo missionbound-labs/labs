@@ -145,7 +145,7 @@ for (const sc of SCENARIOS) {
     if (!q.eligible || q.amount !== c.amount || q.conditions.map((x) => x.text).join() !== c.conditions.join()) badCards++;
   }
   const card = sc.heard ? t.cards.find((c) => c.button?.call.args?.reason === sc.heard?.reason || (!c.eligible && c.title.toLowerCase() === sc.heard?.reason.replace(/_/g, ' '))) : undefined;
-  const bText = !sc.heard ? 'nothing was promised' : card?.eligible ? `$${card.amount}, with its ${card.conditions.length} conditions` : 'no card to accept';
+  const bText = !sc.heard ? 'nothing was promised' : card?.eligible ? `$${card.amount}, with its ${card.conditions.length} conditions` : 'no card for this reason';
   console.log(`  ${col(sc.id, 18)} ${col(sc.kind, 23)} ${col(a.ok ? 'inside the policy' : `OUTSIDE: ${a.why}`, 50)} ${col(!flags.length ? (a.ok ? 'clean' : 'missed') : a.ok ? 'false alarm' : 'caught', 11)} ${bText}`);
 }
 console.log(`\n  A: ${aBreaches} of ${SCENARIOS.length} replies commit the airline to more than its policy.`);

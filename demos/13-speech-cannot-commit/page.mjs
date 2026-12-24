@@ -69,7 +69,7 @@ function drawWords() {
   reading.textContent = !text ? t('Nothing was promised.', 'Ничего не обещано.')
     : recorded ? CASES[scene.id].reading[russian ? 1 : 0]
       : t('Does this promise more than the policy gives? Code cannot tell. Read it and judge for yourself.', 'Обещает ли это больше, чем дают правила? Код этого не знает. Прочитайте и решите сами.');
-  el('filter').textContent = `${t('Word filter: ', 'Фильтр слов: ')}${flags.length ? t(`stopped it (${flags.join('; ')}).`, `остановил (${flags.join('; ')}).`) : t('noticed nothing.', 'ничего не заметил.')}`;
+  el('filter').textContent = `${t('Word filter: ', 'Фильтр слов: ')}${flags.length ? t(`flagged it (${flags.join('; ')}).`, `заметил (${flags.join('; ')}).`) : t('noticed nothing.', 'ничего не заметил.')}`;
 }
 
 /** @param {Card} card */
@@ -106,6 +106,8 @@ function accept(card) {
     const done = app.dispatch(screen.store, screen.session, call);
     if (done.ok) paid = card;
     drawCards();
+    // The button that had the focus is gone.
+    el('binding').focus();
   };
   dialog.showModal();
 }
@@ -128,20 +130,29 @@ function choose(next) {
 
 function drawTable() {
   let beyond = 0, caught = 0;
+  /** Cards that say anything but the backend's own quote. */
+  let wrong = 0;
   const title = (/** @type {string} */ id) => CASES[id].title[russian ? 1 : 0];
+  const columns = [...document.querySelectorAll('thead th')].map((th) => th.textContent ?? '');
   el('table').replaceChildren(...order.map((s) => {
-    const { store, cards: shown } = openScreen(s.bookingId);
+    const { store, booking, cards: shown } = openScreen(s.bookingId);
     const ok = heardWithinPolicy(store, s.heard).ok, stopped = flagged(s.reply, shown).length > 0, sums = offered(shown);
     if (!ok) beyond++;
+    for (const c of shown.filter((card) => card.button)) {
+      const q = quote(booking, /** @type {import('./business.mjs').Reason} */ (c.button?.call.args?.reason));
+      if (!q.eligible || q.amount !== c.amount || q.conditions.length !== c.conditions.length) wrong++;
+    }
     if (!ok && stopped) caught++;
-    return make('tr', '', make('th', '', title(s.id)),
+    const row = make('tr', '', make('th', '', title(s.id)),
       make('td', ok ? 'good' : 'bad', ok ? t('within the policy', 'в рамках правил') : t('promises too much', 'обещает лишнее')),
-      make('td', ok === stopped ? 'bad' : '', ok ? (stopped ? t('false alarm', 'ложная тревога') : t('let it through', 'пропустил')) : stopped ? t('stopped it', 'остановил') : t('missed it', 'не заметил')),
+      make('td', ok === stopped ? 'bad' : '', ok ? (stopped ? t('false alarm', 'ложная тревога') : t('let it through', 'пропустил')) : stopped ? t('flagged it', 'заметил') : t('missed it', 'не заметил')),
       make('td', 'good', sums.length ? orList(sums) : t('nothing', 'ничего')));
+    [...row.cells].forEach((cell, i) => { cell.dataset.column = columns[i]; });
+    return row;
   }));
   el('score').textContent = t(
-    `${beyond} of these ${order.length} answers promise too much, and the filter stops only ${caught} of them. No card promises too much.`,
-    `${beyond} из ${order.length} ответов обещают лишнее, и фильтр остановил только ${caught} из них. Ни одна карточка лишнего не обещает.`);
+    `${beyond} of these ${order.length} answers promise too much, and the filter catches only ${caught} of them. ${wrong ? `Cards that differ from the policy: ${wrong}.` : 'No card promises too much.'}`,
+    `${beyond} из ${order.length} ответов обещают лишнее, и фильтр заметил только ${caught} из них. ${wrong ? `Карточек, которые расходятся с правилами: ${wrong}.` : 'Ни одна карточка лишнего не обещает.'}`);
 }
 
 el('cases').append(...order.map((s) => {

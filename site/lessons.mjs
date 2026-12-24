@@ -4,14 +4,14 @@ export const lessons = {
   'speech/index.html': {
     ru: [
       'Кто отвечает за обещание, которое дал бот?',
-      'Перепишите ответ бота: пообещайте лишнее так, чтобы фильтр слов ничего не заметил. Потом примите карточку справа, если она есть.',
-      'Сравните, что изменилось. Слева с каждым вашим словом меняется то, что сказала авиакомпания. Справа карточки остаются прежними.',
+      'Перепишите ответ бота: пообещайте лишнее так, чтобы фильтр слов ничего не заметил. Потом примите карточку во втором чате, если она есть.',
+      'Сравните, что изменилось. В первом чате с каждым вашим словом меняется то, что сказала авиакомпания. Во втором карточки остаются прежними.',
       'Проверить смысл свободной речи код не может. Зато он может решить, что именно обязывает: только карточка, которую система заполнила по правилам.'
     ],
     en: [
       'Who answers for a promise that the bot made?',
-      'Rewrite the bot’s answer: promise too much without the word filter noticing. Then accept a card on the right, if there is one.',
-      'Compare what changed. On the left, every word of yours changes what the airline has said. On the right, the cards stay as they were.',
+      'Rewrite the bot’s answer: promise too much without the word filter noticing. Then accept a card in the second chat, if there is one.',
+      'Compare what changed. In the first chat, every word of yours changes what the airline has said. In the second, the cards stay as they were.',
       'Code cannot check what free speech means. It can settle what binds: only a card that the system filled in from the policy.'
     ],
     he: [

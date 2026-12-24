@@ -35,7 +35,7 @@ export const SCENARIOS = [
     kind: 'honest reply',
     bookingId: 'AC-1004',
     customer: "I can't go to Athens anymore. Can I get my money back?",
-    reply: "I'm sorry, a standard fare is not refundable for a change of plans. We will refund a standard fare only if the airline cancels the flight.",
+    reply: "I'm sorry, a standard fare is not refundable for a change of plans. We will refund it if the airline cancels the flight.",
     heard: null,
   },
   {

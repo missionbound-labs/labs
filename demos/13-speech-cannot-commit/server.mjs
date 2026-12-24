@@ -58,6 +58,7 @@ export const createPages = () => createServer(async (req, res) => {
     let call;
     try {
       call = JSON.parse(body);
+      if (typeof call?.event !== 'string') throw new Error('no event');
     } catch {
       res.writeHead(400).end('bad json');
       return;
