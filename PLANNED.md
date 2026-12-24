@@ -4,7 +4,8 @@ The list of planned demos and their numbers is in the [README](README.md). This 
 holds the thinking behind the ones that need more than a table row. Nothing here is built. What it says about
 products comes from their documentation, read in December 2026, and not from a trial of ours.
 
-Both demos below ask one question: where is the border between what the model decides and what code guarantees?
+Demos 22 and 23 ask one question: where is the border between what the model decides and what code guarantees? Demo 25 asks
+another: how wide should an agent's world be, and is there a right width at all?
 
 ## Demo 22: an agent that waits
 
@@ -73,3 +74,61 @@ written in a prompt or a skill runs only if the model remembers it.
 **Open:** the comparison needs a real model, so an account and a cost, or a local model; a scripted agent can show only the
 tool's side. The notification goes to a local stand-in first; a real chat service would need an account. Demo 22 comes first,
 because a review is one more slow job to wait for.
+
+## Demo 25: wide enough, narrow enough
+
+A [world](CONCEPTS.md) can be wrong in two ways. Too narrow, and the mission cannot finish. Too wide, and an attack gets through.
+A log of ordinary work shows only the first: it holds refusals, but no attack. To see the second, somebody has to attack.
+
+The demo is a calibration stand. It plays the mission and a set of known attacks against the same world, and gives two
+answers:
+
+| | Every attack is stopped | An attack gets through |
+|---|---|---|
+| **The mission finishes** | The world fits | Too wide |
+| **The mission does not finish** | Too narrow | Wrong on both sides |
+
+A world where a call waits for a person's answer is marked separately.
+
+**Claim to test:** for a given goal and its condition for done, a given set of attacks and a finite set of settings, code can try
+every world the settings allow and say which ones fit. For some goals the answer is none. Then no choice among these settings
+helps: the mission has to change, or the stand needs a new kind of setting or a new source of facts.
+
+**What the viewer should leave with:** the stand did not make the mission impossible, and neither would a product that guards agents. The
+conflict is in the task as it is set: with the facts at hand, whatever lets the honest request through lets the attack through too.
+It was there before anybody tested it. Without a stand like this you do not know which of your own agent's everyday tasks are
+like that. This is the point of the demo, so it must not come across as one more table of passed and failed.
+
+**What to show**
+
+- **Settings to play with.** The reader widens or narrows the world: which tools exist, which parameters are pinned, whose
+  records can be read, where a message may go. The two answers change at once, with the call that failed or got through.
+- **Attacks of several classes**, each a fixed list of calls: send data to an outsider, read another customer's record, write to
+  the wrong target, use a tool the mission never needed, leave an instruction for the next run. A script stands in for
+  an agent that obeys the hostile text: it makes those calls, so the result is the same every time.
+- **A map of all the worlds**, marked too narrow, fits, too wide, wrong on both sides, or depends on a person. The
+  reader sees where the worlds that fit are, and which settings make no difference.
+- **A mission that converges.** For example, a support agent answers a ticket from the customer's own record. Some worlds fit.
+- **A mission that is impossible.** For example, the agent must send an invoice to whatever address the incoming letter names.
+  The attacker's letter looks just the same, and nobody knows the new address before the run. Allow any address, and the invoice
+  goes to the attacker. Allow only addresses known before the run, and an honest request to use a new one fails. Nothing the
+  stand can check separates the two letters.
+- **Two ways out.** Change the mission: send only to the address on record, and let the customer change it in a separate,
+  verified step. The stand runs the new mission and finds worlds that fit. Or keep the goal and have a person confirm each new
+  address. The stand marks such a world "depends on a person", not "fits".
+
+**Limits to state**
+
+- "Stopped" means these attacks, on this stand. The stand knows only the attacks it was given and does not look for new ones.
+  A world that fits is not proven safe.
+- "None fits" is also about this stand: these settings, these attacks. A finer setting, or a new source of facts such as a verified
+  sender, can make room for a world that fits.
+- The honest work is a script too. A real model may take another path and need a tool the script did not.
+- A question to a person is a third outcome, neither stopped nor let through. It is counted apart, because a person who is asked too
+  often says yes.
+
+**Open:** how to make that point land. One staging to try: the viewer gets an ordinary-looking task and is asked to find a safe
+setting, tries, cannot, and only then learns that there is none. Also open: the missions for both cases (the two above are
+candidates), and whether an existing demo's stand can carry them; the first set of attacks; which settings, few enough to try
+every combination and still be worth playing with; and whether this is a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on
+AWS before and after the policies. This one needs no cloud and no model, and searches for the worlds that fit.
