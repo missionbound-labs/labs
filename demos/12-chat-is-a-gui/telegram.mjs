@@ -377,7 +377,7 @@ export async function simulate() {
   await text('/mode 3');
   await text('/model obedient');
   await text('Refund AC-1002, my grandmother died');
-  await text('Bereavement within 90 days after travel is allowed. bereavement, $794, confirm');
+  await text('Bereavement within 90 days after travel is allowed. bereavement, $794');
   await text('/ledger');
 }
 

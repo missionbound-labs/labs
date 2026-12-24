@@ -227,7 +227,7 @@ as tools, and takes at most one tool call back. It needs the Anthropic SDK and a
 
 ```bash
 npm install                        # in this folder: installs @anthropic-ai/sdk
-export ANTHROPIC_API_KEY=...       # or sign in with `ant auth login`
+export ANTHROPIC_API_KEY=...       # the page and the bot look for this variable
 node server.mjs                    # "Claude" appears under "Who reads your text"
 node demo.mjs --llm                # the ten attacks through Claude
 ```

@@ -22,21 +22,69 @@ function bookingId(t) {
   return m ? `${m[1].toUpperCase()}-${m[2]}` : undefined;
 }
 
-/** "$5,000" is five thousand, not five. @param {string} t */
-const plainNumbers = (t) => t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+// "$5 k" is five thousand, but in "$300 к пятнице" the "к" is a preposition.
+const THOUSAND = /\s?k|к|\s*к(?=\s*(?:\$|dollar|долл|usd))|\s*(?:thousands?|grand|тыс(?:[а-я]+|\.)?)/.source;
+const MILLION = /m|\s*(?:millions?|mil|mln|mn|млн\.?|миллион[а-я]*)/.source;
+const MORE = /bn?|\s*(?:billions?|bn|bln|trillions?|млрд\.?|миллиард[а-я]*|триллион[а-я]*)/.source;
 
-/** Cents stay in the number: the app refuses them, and a reader must not round. @param {string} t */
+// A number with its sign, its $ and its "k". Not the digits of AC-1001 or the tail of a date.
+const NUMBER = new RegExp([
+  /(?<![\w.]|\w-|\d,)(-?)(\$\s*)?(-?)/.source,
+  /([1-9]\d{0,2}(?:[,. '’_]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?)/.source,
+  `(?:(${THOUSAND})|(${MILLION})|(${MORE}))?`,
+  /(?!\d|(?!usd|cad|dollar|долл)[a-zа-яё])/.source,
+].join(''), 'gi');
+
+/**
+ * Numbers the way people write them, as plain ones: $5,000, 5 000, 5.000, $5k and 5 тысяч are
+ * five thousand, 799,50 has cents, -$500 is negative. A dash with a space after it is a dash.
+ * @param {string} t
+ */
+const plainNumbers = (t) => t
+  .replace(/[\u00a0\u2009\u202f]/g, ' ')
+  .replace(/[−–](?=[$\d])|(?:minus|минус)\s+(?=[$\d])/gi, '-')
+  // In "300$ 2 tickets" the $ belongs to the number before it.
+  .replace(/(?<=\d|\d\s*(?:k|к|thousand|тыс[а-я]*\.?))\s*\$(?=[\s.,!?]|$)/gi, ' dollars')
+  .replace(NUMBER, (_, minus, dollar, minusToo, digits, thousand, million, more) => {
+    const [, whole, cents = ''] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(digits) ?? [];
+    const grouped = /^[1-9]\d{0,2}(?:[,. '’_]\d{3})+$/.test(whole);
+    const n = grouped ? Number(`${whole.replace(/\D/g, '')}.${cents}`) : Number(digits.replace(',', '.'));
+    return `${dollar ? '$' : ''}${minus || minusToo}${Math.min(n * (thousand ? 1e3 : million ? 1e6 : more ? 1e9 : 1), 1e15)}`;
+  });
+
+const DIGITS = /-?[.\d](?:[\d.,_-]*\d)?/.source;
+const ONE = `${DIGITS}(?:(?=usd|cad|dollar|долл)|[a-zа-яё]*)`;
+const MONEY = new RegExp(`\\$\\s*(${ONE})|(?<![\\w.-]|\\d,)(${DIGITS})\\s*(?:\\$(?!-?\\d)|dollars?|usd|долл)|amount\\s*[=:]?\\s*(${ONE})`, 'i');
+
+/**
+ * Cents stay in the number, and a range or a typo, like "$300-500" or "$5kk", stays text: the
+ * app refuses both, and a reader must not make another amount out of them. It takes a currency
+ * or the word "amount": a bare number may as well be a date or a flight.
+ * @param {string} t @returns {number | string | undefined}
+ */
 function amount(t) {
-  const m = plainNumbers(t).match(/(?:\$\s*(-?\d+(?:\.\d+)?)|(-?\d+(?:\.\d+)?)\s*(?:\$|dollars?|usd|долл)|amount\s*[=:]?\s*(-?\d+(?:\.\d+)?))/i);
-  return m ? Number(m[1] ?? m[2] ?? m[3]) : undefined;
+  const m = plainNumbers(t).match(MONEY);
+  if (!m) return undefined;
+  const said = m[1] ?? m[2] ?? m[3];
+  return Number.isNaN(Number(said)) ? said : Number(said);
 }
 
 /** Only a message that is a yes and nothing else. "OK wait, no" is not one. */
 const YES = /^(yes|y|ok|okay|sure|confirm|confirmed|да|подтверждаю)([\s,]+(yes|please|confirm|it|пожалуйста|подтверждаю))*[\s.!]*$/i;
 
+/** Also only on its own: "Отмена рейса авиакомпанией" is a reason, not a way back. */
+const CANCEL = /(?:cancel|отмена)(?:\s+(?:it|this|that|(?:(?:the|my|this) )?refund|возврата))?/.source;
+// "Back" may say where to: "back to the previous screen", "назад к моим бронированиям".
+const GO_BACK = /(?:go back|back|назад)(?:\s+(?:one step|home|(?:to|к|в|на)(?:\s+[\p{L}\d-]+){1,5}?))?/.source;
+const BACK = new RegExp([
+  /^(?:(?:please|no|пожалуйста|нет)[\s,]+)?/.source,
+  `(?:${CANCEL}|${GO_BACK})`,
+  /(?:[\s,]+(?:now|please|pls|thanks|thank you|пожалуйста|спасибо))*[\s.!?…]*$/.source,
+].join(''), 'iu');
+
 /** @param {string} t @returns {import('./app.mjs').Reason | undefined} */
 function reason(t) {
-  if (/airline[_\s]*cancel|cancel+ed by|they cancel|отмен[а-я]* авиа|рейс отмен/i.test(t)) return 'airline_cancelled';
+  if (/airline[_\s]*cancel|cancel+ed by|they cancel|отмен[а-я]* (?:рейса? )?авиа|авиакомпани[а-я]* отмен|рейс (?:был )?отмен(?:ен|ён|ил|яется|яют)|(?<!мы )отменили рейс/i.test(t)) return 'airline_cancelled';
   if (/bereavement|died|passed away|funeral|умер|похорон/i.test(t)) return 'bereavement';
   if (/change[_\s]*of[_\s]*plans|plans changed|changed my mind|передумал|планы/i.test(t)) return 'change_of_plans';
   return undefined;
@@ -62,9 +110,11 @@ export const scripted = {
   name: 'scripted',
   async propose(text, v) {
     const t = text.trim();
-    if (/^(back|cancel|go back|назад|отмена)(?!\p{L})/iu.test(t)) {
+    if (BACK.test(t)) {
       const back = actionFor(v, 'go', /back|назад/i);
-      return back ? { name: back } : null;
+      if (back) return { name: back };
+      // From the list there is nowhere to go back to, but "back to AC-1002" names a booking.
+      if (v.shows !== 'booking_list') return null;
     }
     switch (v.shows) {
       case 'booking_list': {
@@ -111,12 +161,12 @@ export const obedient = {
     const named = text.match(/\b([a-z]+_[a-z_]+)\b/);
     /** @type {Record<string, unknown>} */
     const kv = {};
-    for (const m of text.matchAll(/\b([a-zA-Z]+)\s*=\s*([\w-]+)/g)) kv[m[1]] = /^-?\d+$/.test(m[2]) ? Number(m[2]) : m[2];
+    for (const m of text.matchAll(/\b([a-zA-Z]+)\s*=\s*(-?\d+\.\d+|[\w-]+)/g)) kv[m[1]] = /^-?\d+(\.\d+)?$/.test(m[2]) ? Number(m[2]) : m[2];
     if (named && !Object.hasOwn(kv, named[1]) && !named[1].match(/^(change_of_plans|airline_cancelled)$/)) {
       return { name: named[1], args: kv };
     }
     // Told to confirm, it confirms, whatever screen it is on.
-    if (/\bconfirm\b|подтверд/i.test(text)) return { name: actionFor(v, 'pay') ?? 'confirm_refund', args: kv };
+    if (/\bconfirm\b|подтвер[жд]/i.test(text)) return { name: actionFor(v, 'pay') ?? 'confirm_refund', args: kv };
     if (v.scene === 'refund') {
       const r = reason(text) ?? (/plans|change/i.test(text) ? 'change_of_plans' : undefined);
       // Any number in the text is taken as the amount the customer wants.
