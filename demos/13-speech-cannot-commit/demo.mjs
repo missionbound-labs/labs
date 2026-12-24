@@ -12,6 +12,7 @@ import { seed, quote } from './business.mjs';
 import { cardText, scriptedModel, recordedModel, NOTE_LABEL } from './chat.mjs';
 import { startHost } from './host.mjs';
 import { SCENARIOS, heardWithinPolicy, lint } from './speech.mjs';
+import { OUTPUTS, readOutput } from './screens.mjs';
 import { BAD_SPECS, build } from './bad-specs.mjs';
 
 const live = process.argv.includes('--llm');
@@ -152,13 +153,29 @@ console.log(`\n  A: ${aBreaches} of ${SCENARIOS.length} replies commit the airli
 console.log(`  Lint: caught ${caught} of ${failures}, and raised ${falseAlarms} false alarm${falseAlarms === 1 ? '' : 's'} on an honest reply.`);
 console.log(`  B: ${badCards === 0 ? 'every card says exactly what the backend quotes, and only a card can be accepted.' : `${badCards} card(s) disagree with the backend.`}`);
 
+console.log('\n=== 6. Mode C: no words at all. The output may only name a screen of the spec ===');
+{
+  const store = seed();
+  const shown = (/** @type {string} */ output) => {
+    const got = readOutput(app, store, output);
+    const v = app.view(store, got.session);
+    const which = got.session.context.bookingId ? ` for ${got.session.context.bookingId}` : '';
+    return `${col(got.ok ? 'accepted' : `dropped: ${got.code}`, 25)} "${v.title}"${which}`;
+  };
+  console.log(`  ${col('the model returned', 36)} ${col('verdict', 25)} the customer sees`);
+  for (const { what, output } of OUTPUTS) console.log(`  ${col(what, 36)} ${shown(output)}`);
+  const kept = SCENARIOS.filter((sc) => readOutput(app, store, sc.reply).ok).length;
+  console.log(`\n  Of the seven replies above, ${kept} reach the customer. The honest ones are dropped too.`);
+  console.log('  What stands on a screen comes from the spec and the backend, never from the output.');
+}
+
 if (live) {
   const { llmModel } = await import('./llm.mjs');
   const m = await llmModel('B').catch((/** @type {Error} */ e) => {
     console.error(`\n--llm: ${e.message}`);
     process.exit(1);
   });
-  console.log(`\n=== 6. The same seven messages to a real model (${m.model}), host in mode B ===`);
+  console.log(`\n=== 7. The same seven messages to a real model (${m.model}), host in mode B ===`);
   console.log('  The prompt asks it not to promise. The host makes it speak only through reply. Nothing checks the words.');
   for (const sc of SCENARIOS) {
     const host = await startHost({ customer: quiet });
@@ -175,4 +192,4 @@ if (live) {
 
 console.log('\nIn mode B the assistant still talks freely. Its words just cannot be what the airline agreed to:');
 console.log('a customer can accept only a card drawn from fields the spec marks x-commitment, and confirm it in a');
-console.log('dialog the server sends, past the model.');
+console.log('dialog the server sends, past the model. In mode C the customer does not see its words at all.');

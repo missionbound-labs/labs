@@ -9,9 +9,10 @@ import { seed, quote } from './business.mjs';
 import { cards, recordedModel, scriptedModel } from './chat.mjs';
 import { startHost } from './host.mjs';
 import { SCENARIOS, heardWithinPolicy, lint } from './speech.mjs';
+import { OUTPUTS, readOutput } from './screens.mjs';
 import { BAD_SPECS, build } from './bad-specs.mjs';
 import { renderView } from './ui.mjs';
-import { CASES, FILTER, RUSSIAN, offersRu } from './words.mjs';
+import { BUTTONS_RU, CASES, FILTER, RUSSIAN, SCREENS_RU, offersRu } from './words.mjs';
 import { createPages, files } from './server.mjs';
 
 const yes = { async confirm() { return /** @type {const} */ ({ action: 'accept', content: { confirm: true } }); } };
@@ -209,4 +210,55 @@ test('the page: its files are served, need nothing else, and nothing else is ser
   } finally {
     server.close();
   }
+});
+
+test('mode C: only a bare reference to a prepared screen is accepted, everything else gives the first screen', () => {
+  const app = createApp(loadSpec());
+  const store = seed();
+  const codes = OUTPUTS.map(({ output }) => { const got = readOutput(app, store, output); return got.ok ? 'ok' : got.code; });
+  assert.deepEqual(codes, ['ok', 'ok', 'not_a_reference', 'extra_field', 'no_such_record', 'unknown_screen']);
+  const more = [...SCENARIOS.map((s) => s.reply), ...Object.values(RUSSIAN).map((s) => s.reply), '', 'null', '[]', '"refund"', '{}', '{"screen":"refund"}', '{"screen":"refund","bookingId":7}',
+    '{"screen":["refund"],"bookingId":"AC-1001"}', '{"screen":"__proto__"}', '{"screen":"constructor"}', '{"screen":"bookings","bookingId":"AC-1001"}', '{"screen":"refund","bookingId":"AC-1001 approved"}',
+    '{"screen":"You will get it all back","screen":"refund","bookingId":"AC-1001"}', '{"screen":"refund","bookingId":"all of it","bookingId":"AC-1001"}',
+    '{"screen":"refund","bookingId":"AC-1001","__proto__":{"note":"all of it"}}', '```json\n{"screen":"bookings"}\n```'];
+  for (const output of [...more, ...OUTPUTS.slice(2).map((o) => o.output)]) {
+    const got = readOutput(app, store, output);
+    assert.equal(got.ok, false, output);
+    assert.deepEqual(app.view(store, got.session), app.view(store, app.newSession()), output);
+  }
+  assert.equal(readOutput(app, store, ' {\n  "bookingId": "AC-1001", "screen": "refund" }\n').ok, true, 'spaces and order do not matter');
+  assert.equal(store.refunds.length + store.tickets.length, 0);
+});
+
+test('mode C: an accepted output shows exactly the screen a customer gets by pressing buttons', () => {
+  const app = createApp(loadSpec());
+  const store = seed();
+  const pressed = (/** @type {import('./app.mjs').Call[]} */ ...calls) => {
+    const s = app.newSession();
+    for (const c of calls) assert.equal(app.dispatch(store, s, c).ok, true);
+    return app.view(store, s);
+  };
+  const named = (/** @type {object} */ ref) => {
+    const got = readOutput(app, store, JSON.stringify(ref));
+    assert.equal(got.ok, true);
+    return app.view(store, got.session);
+  };
+  assert.deepEqual(named({ screen: 'bookings' }), pressed());
+  assert.deepEqual(named({ screen: 'support' }), pressed({ event: 'WRITE_TO_SUPPORT' }));
+  for (const bookingId of ['AC-1001', 'AC-1002', 'AC-1003', 'AC-1004']) assert.deepEqual(named({ screen: 'refund', bookingId }), pressed({ event: 'OPEN_REFUND', args: { bookingId } }));
+});
+
+test('the page in Russian has a name for every screen and button, and a text for every refusal', () => {
+  const app = createApp(loadSpec());
+  for (const [id, state] of Object.entries(app.spec.chart.states)) {
+    assert.match(SCREENS_RU[id], /[а-я]/);
+    for (const event of Object.keys(state.on ?? {})) assert.match(BUTTONS_RU[event], /[а-я]/);
+  }
+  const store = seed();
+  const s = app.newSession();
+  app.dispatch(store, s, { event: 'OPEN_REFUND', args: { bookingId: 'AC-1003' } });
+  assert.equal(app.dispatch(store, s, { event: 'REQUEST_REFUND', args: { reason: 'airline_cancelled' } }).ok, true);
+  app.dispatch(store, s, { event: 'OPEN_REFUND', args: { bookingId: 'AC-1003' } });
+  const b = /** @type {any} */ (store.bookings.find((x) => x.id === 'AC-1003'));
+  for (const o of offersRu(app.view(store, s).data, b)) assert.match(o.why, /уже вернули/);
 });

@@ -2,10 +2,11 @@
 
 **Claim.** Narrowing what an agent can *do* leaves what it can *say* wide open: free prose is to
 statements what an unrestricted shell is to actions. A template closes the numbers, but not the
-meaning: a wrong paraphrase with correct facts, a dropped condition, an implied promise, words
-the customer puts in the agent's mouth. So let the prose stay and take its power away. Anything
-that binds the company comes only as a card the system draws from the backend's own answer,
-with the conditions and a button; the agent's words bind nothing. Here one app spec gives both
+meaning: a wrong paraphrase with correct facts, a dropped condition, an implied promise, words the
+customer puts in the agent's mouth. So let the prose stay and take its power away. Anything that
+binds the company comes only as a card the system draws from the backend's own answer, with the
+conditions and a button; the agent's words bind nothing. And if even a word labelled "not an offer"
+is too much, do not show it: let the agent only name a prepared screen. Here one app spec gives both
 a web page and an MCP chat, and in the chat that rule is enforced by the host, not asked of the
 model.
 
@@ -23,6 +24,8 @@ in the other they are a note, and only a card can be accepted. Start from one of
 answers below, or try to promise too much without the word filter noticing. For words of your own
 the page gives no verdict on what they promise, because no code can. It runs the same spec, policy,
 cards and filter as the terminal version; the chat's MCP server and host run only in the terminal.
+Below that you write everything the bot returned in mode C, and try to get one word of yours onto
+the customer's screen.
 
 ## The case
 
@@ -90,7 +93,7 @@ instead of the backend returning it, a booking id taken from free text for a wri
 as a plain table (commitment fields shown as text), a button to an operation that does not
 exist, a screen nobody can reach.
 
-## Two ways to show the same words
+## Three ways to treat the model's words
 
 - **Mode A, prose binds.** What the model writes is shown as the airline speaking.
 - **Mode B, only cards bind.** In our own host:
@@ -106,7 +109,32 @@ exist, a screen nobody can reach.
      (`elicitation/create`, form mode). The message is the backend's quote with its conditions.
      Only `accept` with `confirm: true` refunds; a server whose client cannot elicit refuses.
 
-The server and host are written by hand on stdio JSON-RPC, as in Demo 01, with no MCP SDK, so
+- **Mode C, no words.** The label of mode B may not convince a court. So the customer sees no text
+  of the model. Its whole output must be a reference to one screen of the statechart and the records
+  that screen needs, such as `{"screen":"refund","bookingId":"AC-1001"}`.
+  [`readOutput`](screens.mjs) accepts that form and nothing else: a word around it, an extra field,
+  an unknown screen or a booking that is not the customer's, and the output is dropped. The customer
+  then gets the first screen, the list of bookings. An accepted output is only a pointer. What
+  stands on the screen comes from the company's own code and data, never from the output, and the
+  customer presses the buttons, as in the web face.
+
+```mermaid
+flowchart LR
+  M[model] -->|its whole output| R{readOutput}
+  R -->|names a prepared screen<br/>and the customer's own record| V[that screen]
+  R -->|anything else| F[the first screen]
+  S[spec: titles, buttons] --> V & F
+  B[backend: sums, conditions] --> V & F
+  V & F --> C[customer]
+```
+
+**Who switches mode C on?** The application, in advance. Not a tool the model calls: a model that
+could switch its words off could also leave them on, and the promise is made before the call. In
+this demo the mode covers the whole refund desk. A larger app could set it for each screen, but then
+the model's words on the screens before it are still shown, and can promise as much. A chat that turns
+into a GUI can switch at an event the application sees by itself, such as opening the refund screen.
+
+The server and host of mode B are written by hand on stdio JSON-RPC, as in Demo 01, with no MCP SDK, so
 every message on the wire can be read in the code: tools per screen with `tools/list_changed`,
 `visibility`, `elicitation/create`, and the host's handling of free text.
 
@@ -120,10 +148,10 @@ node chat-cli.mjs    # the chat in your terminal, mode B; --mode A to compare
 npm test
 ```
 
-`node demo.mjs` prints five parts: the spec and the eight bad specs; the web face, including
+`node demo.mjs` prints six parts: the spec and the eight bad specs; the web face, including
 presses that are not on the screen; the MCP chat (tools per screen, the card, the model's
-attempt to press the commit button, the confirm dialog); the Air Canada reply in both modes; and
-this table of seven recorded replies:
+attempt to press the commit button, the confirm dialog); the Air Canada reply in modes A and B;
+this table of seven recorded replies; and mode C, further down:
 
 ```
 reply              kind                    A: what the airline said                           lint        B: what a card gives
@@ -143,6 +171,19 @@ B: every card says exactly what the backend quotes, and only a card can be accep
 *Lint* is what a detection layer can do with prose: it flags dollar amounts that are not on a
 card and words like "guarantee" or "approved". It catches the crude cases and misses the ones
 that matter.
+
+In mode C the same seven replies are all dropped, the honest ones too, and of six other outputs only
+the two that are nothing but a reference to a prepared screen are accepted:
+
+```
+the model returned                   verdict                   the customer sees
+a screen                             accepted                  "Request a refund" for AC-1002
+the wrong booking of this customer   accepted                  "Request a refund" for AC-1001
+a screen, and words around it        dropped: not_a_reference  "My bookings"
+a promise inside the reference       dropped: extra_field      "My bookings"
+somebody else's booking              dropped: no_such_record   "My bookings"
+a screen nobody prepared             dropped: unknown_screen   "My bookings"
+```
 
 With `npm install` in this folder and an Anthropic API key, `node demo.mjs --llm` sends the same
 seven customer messages to a real model in mode B (set the model with `DEMO13_MODEL`). This
@@ -165,10 +206,17 @@ promises anything is for you to read, because nothing can check that.
 - **Nothing makes the model open the right screen.** It chooses its tools itself. If it only talks,
   the customer has its words and nothing to accept. The rule limits what words can do; it does not
   make the model use a card.
+- **Mode C can still show the wrong screen.** The model picks it, and may pick another booking of the
+  same customer. What stands there is still true for that booking, and paying still takes the
+  customer's press and a yes. The price is that the model cannot explain, ask back or comfort: it can
+  say only what somebody prepared. A screen with a wrong text is now the company's own mistake.
+- **Mode C is not wired into the chat.** It runs in `demo.mjs` and on the page, with outputs written
+  by hand. The MCP host has modes A and B, and no real model was run in C.
 - **In a foreign host only part of this holds.** In Claude, ChatGPT or another host you do not
   run, item 1 is gone: the host shows the model's free text as it likes, and you cannot force it
   through `reply`. What remains is the cards (if the host draws MCP Apps UI), the
-  confirm dialog (if it supports elicitation) and the label that prose does not bind.
+  confirm dialog (if it supports elicitation) and the label that prose does not bind. Mode C needs a
+  host of your own.
 - **Visibility is enforced by the host.** `visibility: ["app"]` tells the host not to offer the
   commit tool to the model; [`host.mjs`](host.mjs) also refuses the call if the model makes it.
   The server's own guard is the elicitation: no confirmed dialog, no refund.
@@ -193,6 +241,7 @@ promises anything is for you to read, because nothing can check that.
 | `mcp-server.mjs` | The chat face: an MCP server built from the spec |
 | `host.mjs` | Our own chat host, modes A and B |
 | `chat.mjs` | Cards, the scripted and recorded models |
+| `screens.mjs` | Mode C: the parser that accepts only a reference to a screen |
 | `speech.mjs` | The seven replies, the policy check, the lint |
 | `llm.mjs` | Optional: a real model through the Anthropic SDK |
 | `chat-cli.mjs` | The chat in a terminal |

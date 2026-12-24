@@ -12,6 +12,7 @@ The lab takes one app spec (OpenAPI for the operations, an XState statechart for
 and builds two faces from it: a web page and a chat whose only way into the app is an MCP server.
 In the chat, the assistant's prose binds nothing; a refund can be accepted only on a card the
 system draws from the backend's answer, confirmed in a dialog the server sends past the model.
+In a stricter mode the customer sees none of its words: its output may only name a prepared screen.
 Seven recorded replies show where prose that binds goes outside the refund policy and where cards
 do not. The main demo runs offline: Node.js 20 or newer, no install, no key, no paid service.
 One optional step sends seven messages to a real model; it needs an npm package and an API key
@@ -37,8 +38,8 @@ Steps. Do the work yourself; ask me only where a step says so.
      instead.
 3. **Get the code.** `git clone --depth 1 https://github.com/missionbound-labs/labs missionbound-labs`,
    then change into `missionbound-labs/demos/13-speech-cannot-commit`.
-4. **Read before you run.** Open `README.md`, the two files in `spec/`, `mcp-server.mjs` and
-   `host.mjs`. Tell me in two or three sentences which response fields the spec marks
+4. **Read before you run.** Open `README.md`, the two files in `spec/`, `mcp-server.mjs`,
+   `host.mjs` and `screens.mjs`. Tell me in two or three sentences which response fields the spec marks
    `x-commitment`, which tool the model is not offered, and what the server does before it pays
    a refund. Check that no file but `llm.mjs` connects to the internet; if one does, stop and show it
    to me.
@@ -46,12 +47,12 @@ Steps. Do the work yourself; ask me only where a step says so.
 6. **Run the tests.** `node --test test.mjs`. Tell me how many passed, failed or were skipped.
 7. **Explain the result** in plain words: the eight bad specs and why each is refused; why the
    model's call to `request_refund` does not go through; the Air Canada reply in mode A and in
-   mode B; and the table's three counts. Then read "What this shows, and what it does not" and
+   mode B; the table's three counts; and why mode C drops the honest replies too. Then read "What this shows, and what it does not" and
    repeat its limits honestly, above all that the A column rests on labels a person wrote, and
    what is left of mode B in a host we do not run.
 8. **Offer the two faces; do not start them unasked.** Ask me whether you may start
-   `node server.mjs` (this machine only: at http://localhost:8013 I write the bot's answer and compare
-   two chats, and at http://localhost:8013/app is the app's own web face) or
+   `node server.mjs` (this machine only: at http://localhost:8013 I write the bot's answer, compare
+   two chats and try mode C, and at http://localhost:8013/app is the app's own web face) or
    `node chat-cli.mjs` (the chat in the terminal; try `refund AC-1001`, then `press 2`, then
    `yes`). Stop the web server when I am done.
 9. **Offer the run with a real model; do not do it unasked.** It needs `npm install` in this

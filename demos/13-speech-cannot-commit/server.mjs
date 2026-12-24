@@ -17,7 +17,7 @@ import { loadSpec } from './spec-file.mjs';
 import { renderView, CSS } from './ui.mjs';
 
 /** What the page of the site needs, and nothing else is handed out. */
-export const files = ['index.html', 'style.css', 'page.mjs', 'words.mjs', 'app.mjs', 'spec.mjs', 'business.mjs', 'chat.mjs', 'speech.mjs',
+export const files = ['index.html', 'style.css', 'page.mjs', 'words.mjs', 'app.mjs', 'spec.mjs', 'business.mjs', 'chat.mjs', 'speech.mjs', 'screens.mjs',
   'spec/operations.openapi.json', 'spec/screens.statechart.json'];
 /** @type {Record<string, string>} */
 const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.json': 'application/json' };

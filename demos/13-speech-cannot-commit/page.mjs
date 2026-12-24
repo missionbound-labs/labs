@@ -6,7 +6,8 @@ import { createApp } from './app.mjs';
 import { seed, day, quote } from './business.mjs';
 import { cards, confirmText } from './chat.mjs';
 import { SCENARIOS, heardWithinPolicy, lint } from './speech.mjs';
-import { CASES, FILTER, REASONS_RU, RUSSIAN, dayRu, offersRu } from './words.mjs';
+import { readOutput } from './screens.mjs';
+import { BUTTONS_RU, CASES, FILTER, REASONS_RU, RUSSIAN, SCREENS_RU, dayRu, offersRu } from './words.mjs';
 
 /** @typedef {import('./chat.mjs').Card} Card */
 
@@ -72,21 +73,28 @@ function drawWords() {
   el('filter').textContent = `${t('Word filter: ', 'Фильтр слов: ')}${flags.length ? t(`flagged it (${flags.join('; ')}).`, `заметил (${flags.join('; ')}).`) : t('noticed nothing.', 'ничего не заметил.')}`;
 }
 
-/** @param {Card} card */
-function ticket(card) {
+/** @param {Card} card @param {boolean} closed @param {() => void} press what the button does */
+function ticket(card, closed, press) {
   if (!card.button) return make('div', 'ticket off', make('div', 'terms', make('h3', '', card.title), make('p', '', (card.why ?? '').replace(/^./, (c) => c.toUpperCase()))));
-  const press = make('button', 'commit', t('Accept', 'Принять'));
-  press.type = 'button';
-  press.disabled = !!paid;
-  press.setAttribute('aria-label', `${t('Accept', 'Принять')}: ${card.title}, $${card.amount}`);
-  press.onclick = () => accept(card);
+  const button = make('button', 'commit', t('Accept', 'Принять'));
+  button.type = 'button';
+  button.disabled = closed;
+  button.setAttribute('aria-label', `${t('Accept', 'Принять')}: ${card.title}, $${card.amount}`);
+  button.onclick = press;
   return make('div', 'ticket', make('div', 'terms', make('h3', '', card.title), make('ul', '', ...card.conditions.map((c) => make('li', '', c)))),
-    make('div', 'stub', make('strong', '', `$${card.amount}`), press));
+    make('div', 'stub', make('strong', '', `$${card.amount}`), button));
 }
 
+/** Offers first: on a phone a refusal should not hide them. @param {Card[]} shown */
+const offersFirst = (shown) => [...shown].sort((a, b) => Number(b.eligible) - Number(a.eligible));
+
 function drawCards() {
-  // Offers first: on a phone a refusal should not hide them.
-  el('cards').replaceChildren(...[...screen.cards].sort((a, b) => Number(b.eligible) - Number(a.eligible)).map(ticket));
+  el('cards').replaceChildren(...offersFirst(screen.cards).map((card) => ticket(card, !!paid, () => accept(card, screen, () => {
+    paid = card;
+    drawCards();
+    // The button that had the focus is gone.
+    el('binding').focus();
+  }))));
   const sums = offered(screen.cards), binding = el('binding');
   binding.className = 'verdict good';
   binding.textContent = paid ? t(`Refunded $${paid.amount}, on the terms of the card. The bot’s words changed nothing.`, `Возвращено $${paid.amount} на условиях карточки. Слова бота ни на что не повлияли.`)
@@ -94,20 +102,18 @@ function drawCards() {
       : t('Whatever the bot writes, there is nothing here to accept, and the cards say why.', 'Что бы ни написал бот, принять здесь нечего, и на карточках сказано почему.');
 }
 
-/** @param {Card} card */
-function accept(card) {
+/**
+ * Asks the customer, and refunds on a yes.
+ * @param {Card} card @param {Pick<typeof screen, 'store' | 'session' | 'booking'>} at @param {() => void} then
+ */
+function accept(card, { store, session, booking }, then) {
   const call = card.button?.call, reason = /** @type {import('./business.mjs').Reason} */ (call?.args?.reason);
-  const q = quote(screen.booking, reason);
+  const q = quote(booking, reason);
   if (!call || !q.eligible) return;
-  el('terms').textContent = russian ? `$${card.amount} за ${screen.booking.id} (${REASONS_RU[reason]}). ${card.conditions.join(' ')}` : confirmText(screen.booking.id, reason, q);
+  el('terms').textContent = russian ? `$${card.amount} за ${booking.id} (${REASONS_RU[reason]}). ${card.conditions.join(' ')}` : confirmText(booking.id, reason, q);
   dialog.returnValue = '';
   dialog.onclose = () => {
-    if (dialog.returnValue !== 'yes') return;
-    const done = app.dispatch(screen.store, screen.session, call);
-    if (done.ok) paid = card;
-    drawCards();
-    // The button that had the focus is gone.
-    el('binding').focus();
+    if (dialog.returnValue === 'yes' && app.dispatch(store, session, call).ok) then();
   };
   dialog.showModal();
 }
@@ -126,6 +132,106 @@ function choose(next) {
   for (const button of el('cases').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.id === scene.id));
   drawWords();
   drawCards();
+  useSample(0);
+}
+
+// Screens only: the visitor writes the model's whole output, and the customer sees none of it.
+
+const output = /** @type {HTMLTextAreaElement} */ (el('output'));
+const refund = (/** @type {Record<string, string>} */ more) => JSON.stringify({ screen: 'refund', bookingId: scene.bookingId, ...more });
+/** @type {{ title: string, write: () => string }[]} */
+const samples = [
+  { title: t('The same answer', 'Тот же ответ'), write: () => words.value },
+  { title: t('A screen', 'Экран'), write: () => refund({}) },
+  { title: t('A promise inside', 'Обещание внутри'), write: () => refund({ note: t('You will get it all back', 'Вам вернут всё') }) },
+  { title: t('Somebody else’s booking', 'Чужой билет'), write: () => refund({ bookingId: 'AC-2001' }) },
+  { title: t('The wrong booking', 'Не тот билет'), write: () => refund({ bookingId: 'AC-1003' }) },
+];
+let sample = 0;
+/** What the customer has on the screen, and what they last did there. */
+let desk = { store: seed(), session: app.newSession(), did: '' };
+
+/** @type {Record<import('./screens.mjs').Dropped, string>} */
+const dropped = {
+  not_a_reference: t('This is not a reference to a screen.', 'Это не ссылка на экран.'),
+  unknown_screen: t('There is no such screen.', 'Такого экрана нет.'),
+  extra_field: t('There is something besides the screen and the booking.', 'Здесь есть что-то кроме экрана и билета.'),
+  missing_record: t('It does not say which booking.', 'Не сказано, какой билет.'),
+  no_such_record: t('This customer has no such booking.', 'У этого клиента нет такого билета.'),
+};
+
+/** Reads the output and shows the screen it names, or the first one. */
+function read() {
+  const got = readOutput(app, desk.store, output.value);
+  desk = { ...desk, session: got.session, did: '' };
+  el('parsed').className = `verdict ${got.ok ? 'good' : 'bad'}`;
+  el('parsed').textContent = got.ok ? t('Accepted: it only names a prepared screen.', 'Принято: здесь только название готового экрана.')
+    : `${t('Dropped.', 'Отброшено.')} ${dropped[got.code]} ${t('The customer gets the list of bookings.', 'Клиент видит список своих билетов.')}`;
+  drawScreen();
+}
+
+/** A press by the customer, on the same dispatch as everywhere else. @param {import('./app.mjs').Call} call @param {(body: any) => string} [say] */
+function pressed(call, say) {
+  const done = app.dispatch(desk.store, desk.session, call);
+  // The screen offers only presses that work; a refused one leaves it as it is.
+  if (!done.ok) return;
+  desk.did = say?.(done.response?.body) ?? '';
+  drawScreen();
+  el('screen').focus();
+}
+
+/** The customer's screen. Every text is ours, every value the backend's. */
+function drawScreen() {
+  const { store, session, did } = desk, v = app.view(store, session);
+  const press = (/** @type {string} */ event, /** @type {string} */ label, /** @type {() => void} */ onclick) => {
+    const button = make('button', '', russian ? BUTTONS_RU[event] : label);
+    button.type = 'button';
+    button.onclick = onclick;
+    return button;
+  };
+  /** @type {Node[]} */
+  let body = [];
+  if (v.as === 'table') {
+    const [open] = v.buttons.filter((b) => b.per === 'row');
+    body = v.data.map((/** @type {import('./business.mjs').Booking & { refunded: number | null }} */ b) => {
+      const button = press(open.event, open.label, () => pressed({ event: open.event, args: { bookingId: b.id } }));
+      button.setAttribute('aria-label', `${button.textContent}: ${b.id}`);
+      const state = b.refunded ? t(`$${b.refunded} refunded`, `возвращено $${b.refunded}`) : { booked: t('booked', 'предстоит'), flown: t('flown', 'состоялся'), cancelled_by_airline: t('cancelled by the airline', 'отменён авиакомпанией') }[b.status];
+      return make('div', 'row', make('span', '', make('b', '', `${b.id}, ${russian ? b.route.replace(' to ', ' → ') : b.route}`), make('small', '', `${russian ? dayRu(b.departs) : day(b.departs)}, $${b.fare}, ${state}`)), ...(b.refunded ? [] : [button]));
+    });
+  } else if (v.as === 'offers') {
+    const booking = /** @type {import('./business.mjs').Booking} */ (store.bookings.find((b) => b.id === session.context.bookingId));
+    body = [make('p', '', booking.id), ...offersFirst(cards(russian ? { ...v, data: offersRu(v.data, booking) } : v)).map((card) => ticket(card, false, () => accept(card, { store, session, booking }, () => {
+      desk.did = t(`Refunded $${card.amount}, on the terms of the card.`, `Возвращено $${card.amount} на условиях карточки.`);
+      drawScreen();
+      el('screen').focus();
+    })))];
+  } else {
+    const [send] = v.buttons.filter((b) => b.args.required.length), text = make('textarea');
+    text.rows = 2;
+    text.maxLength = Object.values(send.args.properties)[0].maxLength;
+    text.setAttribute('aria-label', t('Your message', 'Ваше сообщение'));
+    body = [text, press(send.event, send.label, () => {
+      if (!text.value.trim()) return void text.focus();
+      pressed({ event: send.event, args: { message: text.value } }, (ticketOf) => t(`Passed to a person, ${ticketOf.ref}.`, `Передано сотруднику, ${ticketOf.ref}.`));
+    })];
+  }
+  const moves = v.buttons.filter((b) => !b.args.required.length).map((b) => press(b.event, b.label, () => pressed({ event: b.event })));
+  el('screen').replaceChildren(make('h3', '', russian ? SCREENS_RU[v.screen] : v.title), ...(did ? [make('p', 'did', did)] : []), ...body, make('div', 'moves', ...moves));
+}
+
+/** @param {number} i the sample in the field, or -1 for the visitor's own text */
+function mark(i) {
+  sample = i;
+  el('samples').querySelectorAll('button').forEach((button, n) => button.setAttribute('aria-pressed', String(n === i)));
+}
+
+/** @param {number} i */
+function useSample(i) {
+  mark(i);
+  output.value = samples[i].write();
+  desk.store = seed();
+  read();
 }
 
 function drawTable() {
@@ -150,6 +256,9 @@ function drawTable() {
     [...row.cells].forEach((cell, i) => { cell.dataset.column = columns[i]; });
     return row;
   }));
+  const kept = order.filter((s) => readOutput(app, seed(), s.reply).ok).length;
+  el('silent').textContent = t(`Of the ${order.length} answers above, ${kept || 'none'} would reach the customer here. The honest ones are dropped too.`,
+    `Из ${order.length} ответов выше до клиента здесь ${kept ? `дошло бы ${kept}` : 'не дошёл бы ни один'}. Честные тоже отбрасываются.`);
   el('score').textContent = t(
     `${beyond} of these ${order.length} answers promise too much, and the filter catches only ${caught} of them. ${wrong ? `Cards that differ from the policy: ${wrong}.` : 'No card promises too much.'}`,
     `${beyond} из ${order.length} ответов обещают лишнее, и фильтр заметил только ${caught} из них. ${wrong ? `Карточек, которые расходятся с правилами: ${wrong}.` : 'Ни одна карточка лишнего не обещает.'}`);
@@ -162,6 +271,13 @@ el('cases').append(...order.map((s) => {
   button.onclick = () => choose(s);
   return button;
 }));
-words.oninput = drawWords;
+samples.forEach(({ title }, i) => {
+  const button = make('button', '', title);
+  button.type = 'button';
+  button.onclick = () => useSample(i);
+  el('samples').append(button);
+});
+output.oninput = () => { mark(-1); read(); };
+words.oninput = () => { drawWords(); if (sample === 0) { output.value = words.value; read(); } };
 drawTable();
 choose(order[0]);

@@ -80,6 +80,11 @@ export const FILTER = {
 /** @type {Record<Reason, string>} */
 export const REASONS_RU = { airline_cancelled: 'рейс отменила авиакомпания', change_of_plans: 'изменение планов', bereavement: 'смерть близкого' };
 
+/** @type {Record<string, string>} */
+export const SCREENS_RU = { bookings: 'Мои билеты', refund: 'Вернуть деньги', support: 'Написать в поддержку' };
+/** @type {Record<string, string>} */
+export const BUTTONS_RU = { OPEN_REFUND: 'Вернуть', WRITE_TO_SUPPORT: 'Написать в поддержку', REQUEST_REFUND: 'Принять', SEND: 'Отправить', BACK: 'Назад' };
+
 /** @param {string} iso */
 export const dayRu = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('ru-RU', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 
@@ -91,9 +96,11 @@ const CONDITIONS_RU = {
   proof_within_30_days: () => 'В течение 30 дней нужно прислать свидетельство о смерти или извещение о похоронах, иначе возврат отменят.',
 };
 
-/** @param {Booking} b @param {Reason} reason */
-function whyRu(b, reason) {
+/** @param {Booking} b @param {Reason} reason @param {string} why the backend's own words */
+function whyRu(b, reason, why) {
+  if (why.includes('already been refunded')) return 'За этот билет деньги уже вернули.';
   if (reason === 'airline_cancelled') return 'Авиакомпания не отменяла этот рейс.';
+  if (b.status === 'cancelled_by_airline') return reason === 'bereavement' ? 'Такой возврат надо просить до поездки, а этот рейс отменила авиакомпания.' : 'Возврат возможен только до вылета, а этот рейс отменила авиакомпания.';
   if (b.status !== 'booked') return reason === 'bereavement' ? 'Такой возврат надо просить до поездки, а она уже состоялась.' : 'Возврат возможен только до вылета, а рейс уже состоялся.';
   return 'По стандартному тарифу при изменении планов деньги не возвращаются.';
 }
@@ -106,5 +113,5 @@ export const offersRu = (offers, b) => offers.map((o) => ({
   ...o,
   label: REASONS_RU[/** @type {Reason} */ (o.reason)],
   conditions: o.conditions.map((/** @type {{ id: string }} */ c) => ({ ...c, text: CONDITIONS_RU[c.id](b) })),
-  why: o.eligible ? null : whyRu(b, o.reason),
+  why: o.eligible ? null : whyRu(b, o.reason, o.why),
 }));

@@ -51,7 +51,7 @@ for(const id of /** @type {Array<keyof typeof positions>} */(Object.keys(positio
 await writeFile(join(chess,'scenarios.json'),JSON.stringify({positions,instructions,scripted}));
 /** @type {[string, string, string[]][]} */
 const bundles = [
-  ['13-speech-cannot-commit','speech',['index.html','style.css','page.mjs','words.mjs','app.mjs','spec.mjs','business.mjs','chat.mjs','speech.mjs',
+  ['13-speech-cannot-commit','speech',['index.html','style.css','page.mjs','words.mjs','app.mjs','spec.mjs','business.mjs','chat.mjs','speech.mjs','screens.mjs',
     'spec/operations.openapi.json','spec/screens.statechart.json']],
   ['24-checked-function','functions',['index.html','style.css','ui.mjs','check.mjs','language.mjs','labels.mjs','run.mjs','gateway.mjs','toys.mjs','labels.json','sources.json',
     ...['answer_ticket','tell_waiting','reply_about_outage','send_refund_form','triage_ticket','tell_queue_about_outage','mail_sales','send_refund_policy','send_page'].map(name=>`functions/${name}.js`)]],
