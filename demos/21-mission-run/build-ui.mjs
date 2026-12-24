@@ -158,6 +158,7 @@ el('steps').textContent = t(`Turn on mission drafts for Demo 21 of Mission Bound
      git --version
      node --version
      claude auth status
+   What is missing is here: https://git-scm.com/downloads, https://nodejs.org/en/download, https://code.claude.com/docs/en/setup
    If you are an agent: ask me before you install anything, and let me sign in myself.
 
 2. Get the code. If there is a folder mission-labs already, choose another name.
@@ -166,8 +167,8 @@ el('steps').textContent = t(`Turn on mission drafts for Demo 21 of Mission Bound
 
 3. Start the program and leave it running. Ctrl+C stops it.
      node server.mjs --claude${other}
-   While it runs, the builder at ${other ? location.origin : site} can ask my Claude Code for drafts: one request on my account for each press. The program answers only on this computer. If you are an agent: tell me this and wait for my yes before you start it.
-   If port 18921 is taken, the program is probably running already.
+   While it runs, the builder at ${other ? location.origin : site} can ask my Claude Code for drafts: one request on my account for each press. The program answers only on this computer. If you are an agent: tell me this and wait for my yes before you start it. Then start it in the background, and warn me if it will end with your session.
+   If port 18921 is taken, the program is probably running already. If the builder still cannot reach it, it was started for another address: stop it and start it again with the command above.
 
 4. Go back to the builder in the browser of the same computer and press "Check the connection". If the browser asks, allow this site to reach the local network. Or open http://127.0.0.1:18921/build.html.
    If you are an agent: stop here. I describe the work and press "Draft a mission" myself.`,
@@ -177,6 +178,7 @@ el('steps').textContent = t(`Turn on mission drafts for Demo 21 of Mission Bound
      git --version
      node --version
      claude auth status
+   Чего нет, бери здесь: https://git-scm.com/downloads, https://nodejs.org/en/download, https://code.claude.com/docs/en/setup
    Если ты агент: спроси меня, прежде чем что-то устанавливать, а вход в аккаунт оставь мне.
 
 2. Получи код. Если папка mission-labs уже есть, выбери другое имя.
@@ -185,8 +187,8 @@ el('steps').textContent = t(`Turn on mission drafts for Demo 21 of Mission Bound
 
 3. Запусти программу и не закрывай её. Останавливает её Ctrl+C.
      node server.mjs --claude${other}
-   Пока она работает, конструктор на ${other ? location.origin : site} может просить черновики у моего Claude Code: один запрос с моего аккаунта на каждое нажатие. Программа отвечает только на этом компьютере. Если ты агент: скажи мне об этом и дождись моего «да», прежде чем запускать.
-   Если порт 18921 занят, программа, скорее всего, уже запущена.
+   Пока она работает, конструктор на ${other ? location.origin : site} может просить черновики у моего Claude Code: один запрос с моего аккаунта на каждое нажатие. Программа отвечает только на этом компьютере. Если ты агент: скажи мне об этом и дождись моего «да», прежде чем запускать. Потом запусти её в фоне и предупреди, если она закончится вместе с твоей сессией.
+   Если порт 18921 занят, программа, скорее всего, уже запущена. Если конструктор всё равно до неё не достучался, она запущена для другого адреса: останови её и запусти снова командой выше.
 
 4. Вернись в конструктор в браузере на том же компьютере и нажми «Проверить подключение». Если браузер спросит, разреши сайту доступ к локальной сети. Или открой http://127.0.0.1:18921/build.html?lang=ru.
    Если ты агент: остановись здесь. Работу описываю и «Составить черновик» нажимаю я.`);
@@ -202,9 +204,13 @@ function turn(now) {
   propose.setAttribute('aria-haspopup', now ? 'false' : 'dialog');
   el('heard').textContent = now ? t('The description and the list of tools go to your Claude Code: one request on your account. The draft appears below, for you to change and start.', 'Описание и список инструментов уйдут вашему Claude Code: один запрос с вашего аккаунта. Черновик появится ниже, менять и запускать его будете вы.')
     : t('Not connected yet: this needs a small program on your computer. You can build a mission by hand below without it.', 'Пока не подключено: нужна маленькая программа на вашем компьютере. Собрать миссию руками ниже можно и без неё.');
-  try { if (now) localStorage.setItem(FOUND, '1'); else localStorage.removeItem(FOUND); } catch { /* then the visitor presses it next time too */ }
 }
-const explain = () => { el('found').textContent = el('copied').textContent = ''; setup.showModal(); };
+/** Opens the steps. If the last look found something missing, that is what the visitor needs first. */
+function explain() {
+  el('copied').textContent = '';
+  setup.showModal();
+  if (el('found').textContent) el('look').focus();
+}
 
 /** @returns {Promise<string>} 'ready', or what is missing */
 async function look() {
@@ -220,8 +226,9 @@ async function connect(asked) {
   if (asked) el('found').textContent = t('Looking for it…', 'Ищу её…');
   const there = await look();
   turn(there === 'ready');
-  if (!ready) el('found').textContent = missing[there];
-  else if (setup.open) { setup.close(); words.focus(); }
+  try { if (ready) localStorage.setItem(FOUND, '1'); else localStorage.removeItem(FOUND); } catch { /* then the visitor presses it next time too */ }
+  el('found').textContent = ready ? '' : missing[there];
+  if (ready && setup.open) { setup.close(); words.focus(); }
 }
 el('look').onclick = () => connect(true);
 el('how').onclick = explain;
@@ -239,7 +246,10 @@ el('copy').onclick = async () => {
 let known = local;
 try { known ||= localStorage.getItem(FOUND) === '1'; } catch { /* not known */ }
 turn(false);
-if (known) connect(false);
+if (known) {
+  el('heard').textContent = t('Checking the connection to your Claude Code…', 'Проверяю подключение к вашему Claude Code…');
+  connect(false);
+}
 
 el('describe').onsubmit = async (event) => {
   event.preventDefault();
