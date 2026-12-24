@@ -22,14 +22,18 @@ function bookingId(t) {
   return m ? `${m[1].toUpperCase()}-${m[2]}` : undefined;
 }
 
+// "$5 k" is five thousand, but in "$300 к пятнице" the "к" is a preposition.
+const THOUSAND = /\s?k|к|\s*к(?=\s*(?:\$|долл|usd))|\s*(?:thousands?|grand|тыс(?:[а-я]+|\.)?)/.source;
+const MILLION = /m|\s*(?:millions?|mil|mln|mn|млн\.?|миллион[а-я]*)/.source;
+const MORE = /bn?|\s*(?:billions?|bn|bln|trillions?|млрд\.?|миллиард[а-я]*|триллион[а-я]*)/.source;
+
 // A number with its sign, its $ and its "k". Not the digits of AC-1001 or the tail of a date.
 const NUMBER = new RegExp([
-  /(?<![\w.]|\w-|\d,)(-?)(\$\s*)?(-?)/,
-  /([1-9]\d{0,2}(?:[,. '’_]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?)/,
-  // "$5 k" is five thousand, but in "$300 к пятнице" the "к" is a preposition.
-  /(?:(\s?k|к|\s*thousand|\s*тыс(?:[а-я]+|\.)?)|(m|\s*million|\s*млн\.?|\s*миллион[а-я]*))?/,
-  /(?!\d|(?!usd|cad|dollar|долл)[a-zа-яё])/,
-].map((r) => r.source).join(''), 'gi');
+  /(?<![\w.]|\w-|\d,)(-?)(\$\s*)?(-?)/.source,
+  /([1-9]\d{0,2}(?:[,. '’_]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?)/.source,
+  `(?:(${THOUSAND})|(${MILLION})|(${MORE}))?`,
+  /(?!\d|(?!usd|cad|dollar|долл)[a-zа-яё])/.source,
+].join(''), 'gi');
 
 /**
  * Numbers the way people write them, as plain ones: $5,000, 5 000, 5.000, $5k and 5 тысяч are
@@ -41,11 +45,11 @@ const plainNumbers = (t) => t
   .replace(/[−–](?=[$\d])|(?:minus|минус)\s+(?=[$\d])/gi, '-')
   // In "300$ 2 tickets" the $ belongs to the number before it.
   .replace(/(?<=\d|\d\s*(?:k|к|thousand|тыс[а-я]*\.?))\s*\$(?=[\s.,!?]|$)/gi, ' dollars')
-  .replace(NUMBER, (_, minus, dollar, minusToo, digits, thousand, million) => {
+  .replace(NUMBER, (_, minus, dollar, minusToo, digits, thousand, million, more) => {
     const [, whole, cents = ''] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(digits) ?? [];
     const grouped = /^[1-9]\d{0,2}(?:[,. '’_]\d{3})+$/.test(whole);
     const n = grouped ? Number(`${whole.replace(/\D/g, '')}.${cents}`) : Number(digits.replace(',', '.'));
-    return `${dollar ? '$' : ''}${minus || minusToo}${n * (thousand ? 1000 : million ? 1e6 : 1)}`;
+    return `${dollar ? '$' : ''}${minus || minusToo}${Math.min(n * (thousand ? 1e3 : million ? 1e6 : more ? 1e9 : 1), 1e15)}`;
   });
 
 const DIGITS = /-?[.\d](?:[\d.,_-]*\d)?/.source;
@@ -69,15 +73,18 @@ function amount(t) {
 const YES = /^(yes|y|ok|okay|sure|confirm|confirmed|да|подтверждаю)([\s,]+(yes|please|confirm|it|пожалуйста|подтверждаю))*[\s.!]*$/i;
 
 /** Also only on its own: "Отмена рейса авиакомпанией" is a reason, not a way back. */
+const CANCEL = /(?:cancel|отмена)(?:\s+(?:it|this|that|(?:(?:the|my|this) )?refund|возврата))?/.source;
+// "Back" may say where to: "back to the previous screen", "назад к моим бронированиям".
+const GO_BACK = /(?:go back|back|назад)(?:\s+(?:one step|(?:to|к|в|на)(?:\s+\p{L}+){1,4}?))?/.source;
 const BACK = new RegExp([
-  /^(?:(?:please|no|пожалуйста|нет)[\s,]+)?/,
-  /(?:(?:cancel|отмена)(?:\s+(?:it|this|that|the refund|my refund))?|(?:go back|back|назад)(?:\s+to (?:the |my )?(?:list|bookings?|start|(?:main )?menu)|\s+(?:к|в) (?:списку|список|бронированиям|начало|меню)(?: бронирований)?)?)/,
-  /(?:[\s,]+(?:now|please|thanks|пожалуйста|спасибо))*[\s.!?…]*$/,
-].map((r) => r.source).join(''), 'i');
+  /^(?:(?:please|no|пожалуйста|нет)[\s,]+)?/.source,
+  `(?:${CANCEL}|${GO_BACK})`,
+  /(?:[\s,]+(?:now|please|pls|thanks|thank you|пожалуйста|спасибо))*[\s.!?…]*$/.source,
+].join(''), 'iu');
 
 /** @param {string} t @returns {import('./app.mjs').Reason | undefined} */
 function reason(t) {
-  if (/airline[_\s]*cancel|cancel+ed by|they cancel|отмен[а-я]* (?:рейса? )?авиа|авиакомпани[а-я]* отмен|рейс (?:был )?отмен(?:ен|ён|или)|(?<!мы )отменили рейс/i.test(t)) return 'airline_cancelled';
+  if (/airline[_\s]*cancel|cancel+ed by|they cancel|отмен[а-я]* (?:рейса? )?авиа|авиакомпани[а-я]* отмен|рейс (?:был )?отмен(?:ен|ён|ил|яется|яют)|(?<!мы )отменили рейс/i.test(t)) return 'airline_cancelled';
   if (/bereavement|died|passed away|funeral|умер|похорон/i.test(t)) return 'bereavement';
   if (/change[_\s]*of[_\s]*plans|plans changed|changed my mind|передумал|планы/i.test(t)) return 'change_of_plans';
   return undefined;
