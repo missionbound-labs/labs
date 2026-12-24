@@ -1,0 +1,14 @@
+model_list:
+  - model_name: baseline
+    litellm_params:
+      model: openai/baseline
+      api_base: http://context:4080/v1
+      api_key: local-placeholder
+  - model_name: scoped
+    litellm_params:
+      model: openai/scoped
+      api_base: http://context:4080/v1
+      api_key: local-placeholder
+litellm_settings:
+  telemetry: false
+  num_retries: 0

@@ -45,6 +45,8 @@ changes your setup, and to stop if something it needs is missing.
 | 12 | [The chat is a GUI](demos/12-chat-is-a-gui/) | One refund app as a GUI, a chat, a hybrid, a GUI that a model drives and a Telegram bot: every face sends the same calls, each screen checks them, so no prompt gets a refund the policy does not allow | Browser or your machine | [AGENT-PROMPT.md](demos/12-chat-is-a-gui/AGENT-PROMPT.md) |
 | 13 | [Speech without the right to commit](demos/13-speech-cannot-commit/) | A support bot may say anything, but only a card drawn from the refund policy can be accepted: of seven recorded answers, five promise more than the policy when the words bind, none when only cards do | Browser or your machine | [AGENT-PROMPT.md](demos/13-speech-cannot-commit/AGENT-PROMPT.md) |
 | 14 | [The gift and the case number](demos/14-webmcp-gift/) | Every tool the assistant uses is allowed, and a private case number still reaches the shop in a search query; of four controls, only the list plus a check of each value keeps it in and gets the gift ordered | Browser or your machine | [AGENT-PROMPT.md](demos/14-webmcp-gift/AGENT-PROMPT.md) |
+| 15 | [Review one tool in a working chat](demos/15-n8n-draft-review/) | In an n8n chat, ordinary messages and search run freely; only creating a draft waits for a person's decision on that exact call, and a separate ledger shows whether the draft was written | Your machine, Docker | [AGENT-PROMPT.md](demos/15-n8n-draft-review/AGENT-PROMPT.md) |
+| 16 | [Which notes reached the model?](demos/16-context-scope/) | The same question goes through LiteLLM twice; when notes are filtered by shop before the search, another shop's note never enters the context sent back by a scripted stand-in for the model | Your machine, Docker | [AGENT-PROMPT.md](demos/16-context-scope/AGENT-PROMPT.md) |
 | 17 | [AI Chess Arena](demos/17-ai-chess-arena/) | Compare free play, move validation and a menu of legal moves. | Browser or your machine | [Agent setup](demos/17-ai-chess-arena/AGENT-PROMPT.md) |
 | 18 | [Crema • 3D coffee machine](demos/18-coffee-machine/) | Hand off an order, retrain a barista or compare two cafés. | Browser or your machine | [Agent setup](demos/18-coffee-machine/AGENT-PROMPT.md) |
 | 19 | [Air traffic control](demos/19-air-traffic/) | Compare four controllers, then test six strategies under shared constraints. | Browser or your machine | [Agent setup](demos/19-air-traffic/AGENT-PROMPT.md) |
@@ -93,10 +95,11 @@ are skipped with a message.
 
 Requirements: Node.js 20 or newer. Most demos have no install step; Demo 03 installs the Cedar
 policy engine into its own folder, and Demo 04 uses the Dogwood policy engine
-(`@aws/dogwood-wasm`), installed by `npm install` at the root. Most demos need no API keys; a
-demo that runs on a cloud service (such as Demo 05 on AWS) says so, provisions its own stand in
-your account, and removes it when you are done. The code is plain JavaScript with
-`// @ts-check`, so an editor type-checks it without a build step.
+(`@aws/dogwood-wasm`), installed by `npm install` at the root. Demos 15 and 16 need Docker
+Compose, with Node.js 22.4 or newer for Demo 15 and 22 or newer for Demo 16. Most demos need no API keys; a demo that runs
+on a cloud service (such as Demo 05 on AWS) says so, provisions its own stand in your account,
+and removes it when you are done. The code is plain JavaScript with `// @ts-check`, so an editor
+type-checks it without a build step.
 
 ## How each demo is written
 
