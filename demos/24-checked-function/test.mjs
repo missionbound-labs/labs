@@ -124,6 +124,14 @@ test('a refused function cannot be published, and a labelled one is refused at t
   assert.equal(it.call('tracker.add_reply', { id: 'T-1', text: 'x' }).refused, 'Unknown tool');
 });
 
+test('mail goes to one department only, and an address of the same company elsewhere gets nothing', () => {
+  const desk = openDesk();
+  const it = openRun({ labels, tools: desk.tools, functions: [source('mail_sales')] });
+  assert.equal(it.call('mail_sales', { to: 'noa@shop.example', text: 'hi' }).result, 'sent');
+  for (const to of ['tal@shop.example', 'noa@shop.example ', 'NOA@shop.example', ['noa@shop.example'], undefined, 'noa@shop.example,tal@shop.example']) it.call('mail_sales', { to, text: 'hi' });
+  assert.deepEqual(desk.replies.map((sent) => sent.id), ['noa@shop.example']);
+});
+
 test('random functions: refused if and only if some run of them would be stopped', () => {
   // Every condition and every list comes from the outside world, so each path of a function can really happen.
   /** @type {import('./labels.mjs').Labels} */

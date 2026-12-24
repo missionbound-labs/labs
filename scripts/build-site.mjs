@@ -52,7 +52,7 @@ await writeFile(join(chess,'scenarios.json'),JSON.stringify({positions,instructi
 /** @type {[string, string, string[]][]} */
 const bundles = [
   ['24-checked-function','functions',['index.html','style.css','ui.mjs','check.mjs','language.mjs','labels.mjs','run.mjs','gateway.mjs','toys.mjs','labels.json',
-    ...['answer_ticket','tell_waiting','reply_about_outage','send_refund_form','triage_ticket','tell_queue_about_outage'].map(name=>`functions/${name}.js`)]],
+    ...['answer_ticket','tell_waiting','reply_about_outage','send_refund_form','triage_ticket','tell_queue_about_outage','mail_sales'].map(name=>`functions/${name}.js`)]],
   ['21-mission-run','runs',['index.html','build.html','report.html','style.css','ui.mjs','build-ui.mjs','report-ui.mjs','view.mjs','draft.mjs','room.mjs','mission.mjs','agent.mjs','toys.mjs','answers.mjs',
     'mission.json','mission-unpinned.json','mission-report.json']],
   ['20-jev-bill','jev',['index.html','lab.mjs','engine.mjs','style.css','replay.json','DATA_LICENSE.md','TYPESAFE-LICENSE.txt']],

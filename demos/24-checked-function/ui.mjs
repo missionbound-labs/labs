@@ -37,6 +37,7 @@ const samples = {
   send_refund_form: { title: t('A fixed answer', 'Готовый ответ'), args: { id: 'T-3' } },
   triage_ticket: { title: t('Only reads', 'Только читает'), args: { id: 'T-3' } },
   tell_queue_about_outage: { title: t('Only writes', 'Только пишет'), args: { service: 'login' } },
+  mail_sales: { title: t('Only one department', 'Только один отдел'), args: { to: 'tal@shop.example', text: 'The new price list is ready.' } },
 };
 /** What any parameter with one of these names is given in a run. */
 const usual = { id: 'T-1', queue: 'login', service: 'login' };
@@ -45,6 +46,8 @@ const about = {
   'tracker.list_tickets': t('the numbers of the tickets in a queue', 'номера заявок в очереди'),
   'tracker.read_ticket': t('the text a customer wrote', 'текст, который написал клиент'),
   'tracker.add_reply': t('a reply that the customer gets', 'ответ, который получит клиент'),
+  'directory.list_emails': t('the addresses of a department, from our staff directory', 'адреса сотрудников отдела из нашего справочника'),
+  'mail.send': t('a mail to any address', 'письмо на любой адрес'),
   'status.read_incident': t('our own status page', 'наша собственная страница статуса'),
 };
 
@@ -130,8 +133,9 @@ function start(isDown) {
       make('code', '', `${s.tool}(${JSON.stringify(s.args)})`),
       make('small', '', `${lineOf(s.line)}: ${s.done ? t('done', 'выполнено') : stopped ? t('stopped by the gateway, the run has read outside text', 'остановлено на gateway: запуск уже прочитал чужой текст') : t('failed', 'не получилось')}`)))),
     make('p', stopped ? 'sum bad' : 'sum',
-      stopped ? t(`Stopped halfway. Replies already sent: ${got}.`, `Остановлена на полпути. Ответов уже отправлено: ${got}.`)
-        : answer.refused ? answer.refused : t(`Went through this time. Replies sent: ${got}.`, `На этот раз прошла целиком. Ответов отправлено: ${got}.`)));
+      stopped ? t(`Stopped halfway. Messages already sent: ${got}.`, `Остановлена на полпути. Сообщений уже отправлено: ${got}.`)
+        : answer.refused ? answer.refused : t(`Went through this time. Messages sent: ${got}.`, `На этот раз прошла целиком. Сообщений отправлено: ${got}.`)),
+    ...(answer.refused || answer.result === null ? [] : [make('p', '', t('It returned: ', 'Она вернула: '), make('code', '', JSON.stringify(answer.result)))]));
 }
 
 /** @param {string} name */

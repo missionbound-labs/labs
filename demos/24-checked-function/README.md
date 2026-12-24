@@ -34,6 +34,8 @@ A person labels the raw tools once, before anybody writes a function ([`labels.j
 | `tracker.read_ticket`: what a customer wrote | yes | |
 | `tracker.add_reply`: what a customer gets | | yes |
 | `status.read_incident`: our own status page | | |
+| `directory.list_emails`: the addresses of a department | | |
+| `mail.send`: a mail to any address | | yes |
 
 The rule has two lines ([`labels.mjs`](labels.mjs)). A call that reads outside text **taints** the run: from then on a stranger's words
 may be at work in it. In a tainted run, a call that acts outside is refused. [Demo 04](../04-temporal-gate/) has a rule of the same kind.
@@ -61,6 +63,12 @@ flowchart LR
 | [`send_refund_form`](functions/send_refund_form.js) | refused | It reads a ticket and may then reply. The reply is always the same sentence, so this one does little harm: see [below](#what-this-shows-and-what-it-does-not) |
 | [`triage_ticket`](functions/triage_ticket.js) | accepted, *reads outside text* | It does nothing outside |
 | [`tell_queue_about_outage`](functions/tell_queue_about_outage.js) | accepted, *acts outside* | Three replies, and no outside text on the way |
+| [`mail_sales`](functions/mail_sales.js) | accepted, *acts outside* | It looks the address up in the staff directory first |
+
+**A rule that no fixed argument can express.** "Mail only to sales" cannot be done by fixing `to`, and a rule on the domain does not help
+either: the whole company shares one. `mail_sales` asks the directory, a raw tool that the agent never sees, and sends only if the
+address is on the list. The list is read when the tool is called, so whoever writes the function needs no access to it. The checker does not confirm that the
+condition is the right one: without that line the function is accepted too.
 
 For a refused function the checker names the path:
 
@@ -107,7 +115,7 @@ accepted function was never stopped, and every refused one is stopped in some ru
 | `check.mjs`, `check-file.mjs` | The checker, and a command that checks a file |
 | `run.mjs` | Runs the tree |
 | `gateway.mjs` | Publishes functions, and applies the rule at every call |
-| `toys.mjs`, `functions/` | The toy support desk, and the six functions |
+| `toys.mjs`, `functions/` | The toy support desk, and the seven functions |
 | `index.html`, `ui.mjs`, `style.css`, `server.mjs` | The page, and a local server for it |
 | `demo.mjs`, `test.mjs` | The demo and its tests |
 
