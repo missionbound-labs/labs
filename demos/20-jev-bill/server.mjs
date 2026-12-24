@@ -19,4 +19,4 @@ createServer(async (req,res)=>{
     const data=await readFile(new URL(file,base));
     res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store'}).end(data);
   }catch{res.writeHead(404).end()}
-}).listen(18920,'127.0.0.1',()=>console.log('http://127.0.0.1:18920/'+(built?'jev/?lang=ru':'')));
+}).listen(18920,'127.0.0.1',()=>console.log('http://127.0.0.1:18920/'+(built?'jev/':'')));

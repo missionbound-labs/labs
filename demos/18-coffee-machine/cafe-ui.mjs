@@ -1,12 +1,13 @@
 // @ts-check
+import {say} from './lang.mjs';
 import {schedule,openShop,step,done,recipes} from './cafe.mjs';
 import net from './cafe-weights.json' with {type:'json'};
 import {storefront} from './cafe-art.mjs';
 /** @typedef {import('./cafe.mjs').Shop} Shop */
 /** @param {string} id @returns {any} */
 const $=id=>document.getElementById(id);
-const names=['Алгоритм · по очереди','Нейросеть'];
-const actions={coffee:'Готовит кофе',oven:'Греет круассан',serve:'Выдаёт заказ'};
+const names=[say('Algorithm · in order','Алгоритм · по очереди'),say('Neural network','Нейросеть')];
+const actions={coffee:say('Making coffee','Готовит кофе'),oven:say('Warming a croissant','Греет круассан'),serve:say('Serving an order','Выдаёт заказ')};
 const views=names.map((name,i)=>{
   const el=$('shop').content.firstElementChild.cloneNode(true);
   $('shops').append(el);
@@ -20,12 +21,12 @@ const views=names.map((name,i)=>{
   /** @param {Shop} shop */
   function stats(shop){
     const job=shop.job;
-    queue.textContent='В очереди · '+shop.queue.length;
+    queue.textContent=say('In the queue · ','В очереди · ')+shop.queue.length;
     metrics[0].textContent=shop.served;
     metrics[1].textContent=shop.lost;
-    metrics[2].textContent=shop.served?Math.round(shop.wait/shop.served)+' с':'—';
+    metrics[2].textContent=shop.served?Math.round(shop.wait/shop.served)+say(' s',' с'):'—';
     metrics[3].textContent=shop.money+' ₪';
-    action.textContent=done(shop,tickets)?'Смена окончена':job?actions[job.kind]+' · №'+job.id:shop.queue.length?'Ждёт приготовления':'Ждёт гостей';
+    action.textContent=done(shop,tickets)?say('Shift over','Смена окончена'):job?actions[job.kind]+say(' · #',' · №')+job.id:shop.queue.length?say('Waiting for the appliances','Ждёт приготовления'):say('Waiting for guests','Ждёт гостей');
     info.textContent=job&&!done(shop,tickets)?recipes[tickets[job.id-1].recipe].name:'';
   }
   return {draw,stats};
@@ -35,7 +36,7 @@ let tickets=schedule(1),now=0,playing=true,previous=0,last=-1;
 /** @type {Shop[][]} */
 let frames=[];
 let fork=-1;
-const tasks={coffee:'запускает кофемашину',oven:'ставит выпечку в печь',serve:'идёт на выдачу'};
+const tasks={coffee:say('starts the coffee machine','запускает кофемашину'),oven:say('puts a pastry in the oven','ставит выпечку в печь'),serve:say('goes to serve','идёт на выдачу')};
 function jumpTo(second=0){
   playing=false;advance(second);controls();
   $('play').focus({preventScroll:true});
@@ -54,8 +55,8 @@ function advance(target){
     const a=pair[0].job,b=pair[1].job;
     if(fork<0&&a&&b&&(a.kind!==b.kind||a.id!==b.id)){
       fork=pair[0].now;
-      $('jump').textContent='Первое расхождение · '+clock(fork);
-      $('difference').textContent='Алгоритм '+tasks[a.kind]+' (№'+a.id+'). Нейросеть '+tasks[b.kind]+' (№'+b.id+').';
+      $('jump').textContent=say('First difference · ','Первое расхождение · ')+clock(fork);
+      $('difference').textContent=say('The algorithm ','Алгоритм ')+tasks[a.kind]+say(' (#',' (№')+a.id+say('). The neural network ','). Нейросеть ')+tasks[b.kind]+say(' (#',' (№')+b.id+').';
     }
     frames.push(pair);
   }
@@ -76,14 +77,14 @@ function advance(target){
 function status(shop,id){
   const g=shop.guests[id-1],j=shop.job;
   const wait=(g.end<0?shop.now:g.end)-g.ticket.at;
-  const label=g.status==='lost'?'Ушёл':g.status==='served'?'Выдано':
-    j?.id===id?actions[j.kind]:g.coffee&&g.oven?'Готово':
-    shop.coffee?.id===id&&shop.oven?.id===id?'Кофе и печь':shop.coffee?.id===id?'Кофемашина':shop.oven?.id===id?'Печь':'Ждёт';
-  return label+' · '+wait+' с';
+  const label=g.status==='lost'?say('Left','Ушёл'):g.status==='served'?say('Served','Выдано'):
+    j?.id===id?actions[j.kind]:g.coffee&&g.oven?say('Ready','Готово'):
+    shop.coffee?.id===id&&shop.oven?.id===id?say('Coffee and oven','Кофе и печь'):shop.coffee?.id===id?say('Coffee machine','Кофемашина'):shop.oven?.id===id?say('Oven','Печь'):say('Waiting','Ждёт');
+  return label+' · '+wait+say(' s',' с');
 }
 function controls(){
   const over=ended(frames[Math.floor(now)]);
-  $('play').textContent=over?'↺ Повтор':playing?'Ⅱ Пауза':'▶ Старт';
+  $('play').textContent=over?say('↺ Replay','↺ Повтор'):playing?say('Ⅱ Pause','Ⅱ Пауза'):say('▶ Start','▶ Старт');
   $('step').disabled=over;
 }
 /** @param {Shop[]} pair */
@@ -91,15 +92,15 @@ function paintStats(pair){
   const [a,b]=pair;
   $('clock').textContent=clock(last);
   $('time').value=last;
-  $('arrivals').textContent='Пришли '+a.guests.length+' из '+tickets.length;
+  $('arrivals').textContent=say('Arrived ','Пришли ')+a.guests.length+say(' of ',' из ')+tickets.length;
   const latest=a.guests.at(-1)?.ticket;
-  $('newest').textContent=latest?'№'+latest.id+' · '+recipes[latest.recipe].name:'';
+  $('newest').textContent=latest?say('#','№')+latest.id+' · '+recipes[latest.recipe].name:'';
   views.forEach((v,i)=>v.stats(pair[i]));
   $('result').hidden=!ended(pair);
   if(ended(pair)){
     const diff=a.served-b.served||b.wait-a.wait;
-    $('winner').textContent=diff>0?'Победил алгоритм':diff<0?'Победила нейросеть':'Ничья';
-    $('summary').textContent='Обслужено гостей — '+a.served+' и '+b.served+' из '+tickets.length+'. '+(a.served===b.served?'При равном счёте сравниваем ожидание.':'Выигрывает тот, кто обслужил больше гостей.');
+    $('winner').textContent=diff>0?say('The algorithm won','Победил алгоритм'):diff<0?say('The neural network won','Победила нейросеть'):say('A draw','Ничья');
+    $('summary').textContent=say('Guests served: ','Обслужено гостей — ')+a.served+say(' and ',' и ')+b.served+say(' of ',' из ')+tickets.length+'. '+(a.served===b.served?say('With an equal score, the shorter wait wins.','При равном счёте сравниваем ожидание.'):say('Whoever serves more guests wins.','Выигрывает тот, кто обслужил больше гостей.'));
   }
   const tbody=$('orders');
   while(tbody.rows.length>a.guests.length)tbody.deleteRow(0);
@@ -108,7 +109,7 @@ function paintStats(pair){
     button.textContent=clock(t.at);
     button.onclick=()=>jumpTo(t.at);
     row.insertCell().append(button);
-    row.insertCell().textContent='№'+id+' · '+recipes[t.recipe].name;
+    row.insertCell().textContent=say('#','№')+id+' · '+recipes[t.recipe].name;
     row.insertCell();row.insertCell();
   }
   for(let i=0;i<a.guests.length;i++){

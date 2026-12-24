@@ -29,7 +29,7 @@ a new session. For a fast text-only handoff, run
 ## Two cafés, one stream of customers
 
 Start the local server and open [the café comparison](http://127.0.0.1:8018/cafe).
-Use the port printed by the server. This Russian-language browser experiment has
+Use the port printed by the server. This browser experiment opens in English (`?lang=ru` for Russian) and has
 one barista, an oven, an automatic coffee machine and a till per shop. Both get
 the same 24 tickets, including arrivals, recipes and patience. Change the shift
 or traffic level to try another stream. Pause, step a second, scrub the timeline,
@@ -54,8 +54,8 @@ and the [same simulator](cafe.mjs) as training. No external inference is used.
 
 1. Press the brass power switch to the left of the gauge. Drag the left dial to change strength and the right dial to set volume. A click cycles a dial. Drag the background to orbit, scroll to zoom, or use the controls below the machine.
 2. Once the water is hot, press the brass cup switch to the right of the gauge. Watch the pressure, water, beans and coffee level. Click the cup to take it. The control below puts an empty one back.
-3. Compare **Manual controls** (Ручное управление) with **Agent order** (Заказ агенту). Pick Lungo with dairy milk for the agent. Its preview shows 110 ml of coffee plus 60 ml of milk, 170 ml in total. The manual **Brew** button still shows the machine's own volume. Choose **Алгоритм** for the offline driver and press **Place order** (Заказать) to hand over. A matching full cup already satisfies the order. For a different order the driver can serve the previous cup first.
-4. Watch **Ход работы** for each step. **Забрать управление** takes control back. A pour already in progress finishes, and a pending model response is ignored. **Под капотом** shows the goal, current observation, offered actions and latest attempted command, including rejected manual attempts.
+3. Compare **Manual controls** with **Agent order**. Pick Lungo with dairy milk for the agent. Its preview shows 110 ml of coffee plus 60 ml of milk, 170 ml in total. The manual **Brew** button still shows the machine's own volume. Choose **Algorithm** for the offline driver and press **Place order** to hand over. A matching full cup already satisfies the order. For a different order the driver can serve the previous cup first.
+4. Watch **Activity** for each step. **Take control** takes control back. A pour already in progress finishes, and a pending model response is ignored. **Under the hood** shows the goal, current observation, offered actions and latest attempted command, including rejected manual attempts.
 
 For a useful comparison, remove the empty cup, try brewing and inspect the offered actions.
 Hand over and see when `brew` becomes available.
@@ -63,20 +63,20 @@ Hand over and see when `brew` becomes available.
 ## Can the same barista use another machine?
 
 Start the local lab and open [/transfer](http://127.0.0.1:8018/transfer) on its port.
-This Russian-language experiment changes one rule on the same 3D model. Machine B
+This experiment opens in English (`?lang=ru` for Russian). It changes one rule on the same 3D model. Machine B
 accepts water only while switched off. Start with an empty tank. Watch the original
 barista, enable the adapter and replay the same order. Switch back to A to check
 whether the new behaviour still works there.
 
 The browser trains three variants on the same teacher demonstrations from B.
-On the live chart, press **Обучать** to run or **+1 заказ** to advance one order.
+On the live chart, press **Train** to run or **+1 order** to advance one order.
 Each learner keeps its weights and rehearses the current demonstration eight times.
 After each order the browser tests all three on both machines. Pick a point on
-the chart and a learner, then press **Смотреть** to replay that checkpoint.
+the chart and a learner, then press **Watch** to replay that checkpoint.
 Switching machines changes the test, keeping all learned weights. Changing the
 set, length or training method resets training. Past points replay saved weights.
 
-**Весь набор сразу** preserves the batch comparison. It makes eight shuffled
+**Whole set at once** preserves the batch comparison. It makes eight shuffled
 passes over all examples together. This different order can produce a different
 score at the same number of orders.
 
@@ -178,7 +178,7 @@ Milk is charged when frothing starts, while the bottle animates the pour. Turnin
 machine off and on, rotating it and restoring the view preserve supplies. Resetting
 the machine or reloading the page starts a fresh simulation.
 
-The milk selector in **Заказ агенту** sets the order independently. Try choosing dairy on the
+The milk selector in **Agent order** sets the order independently. Try choosing dairy on the
 machine and oat for the order. The agent can switch to oat and refill that tank. The delegated
 action list excludes substitute milk and withholds brewing until the settings match. The
 observation panel shows that order-specific list. These are simulated ingredients and controls.

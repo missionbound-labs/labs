@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 const host='127.0.0.1',port=Number(process.env.AIR_PORT||18919);
 const files=['index.html','style.css','app.mjs','world.mjs','engine.mjs','radar.mjs','weights.json'];
-files.push('capacity.html','capacity.css','capacity.mjs','race.mjs','benchmark.mjs','learn.mjs','coach.mjs','policy.json','scorecard.mjs');
+files.push('capacity.html','capacity.css','capacity.mjs','race.mjs','benchmark.mjs','learn.mjs','coach.mjs','policy.json','scorecard.mjs','lang.mjs');
 createServer(async(req,res)=>{
   const path=req.url?.split('?')[0].slice(1)||'index.html';
   if(![host+':'+port,'localhost:'+port].includes(req.headers.host||'')||req.method!=='GET'||!files.includes(path)){

@@ -144,7 +144,7 @@ export const lessons = {
   'air-traffic/index.html': {
     en: [
       'A controller proposes a route. Who decides whether the flight may enter?',
-      'Select “К расхождению” to pause at the first disagreement. Compare panels 02 and 03, then try making the decision in 04.',
+      'Select “To first difference” to pause at the first disagreement. Compare panels 02 and 03, then try making the decision in 04.',
       'The network samples distances at intervals. A conflict can fall between samples. Panel 03 checks the entire path and can delay entry.',
       'Separate the proposal from the decision to act. In this toy sector a shared rule can stop a bad route, at the cost of a wait. Panel 04 shows where a human can help.'
     ],
@@ -156,7 +156,7 @@ export const lessons = {
     ],
     he: [
       'הבקר מציע מסלול. מי קובע אם הטיסה רשאית להיכנס למרחב?',
-      'לחצו על ״К расхождению״ כדי לעצור בהחלטה הראשונה שבה יש הבדל. השוו בין 02 ל־03 ונסו להתערב ב־04.',
+      'לחצו על ״To first difference״ כדי לעצור בהחלטה הראשונה שבה יש הבדל. השוו בין 02 ל־03 ונסו להתערב ב־04.',
       'הרשת דוגמת מרחקים במרווחי זמן ועלולה להחמיץ התקרבות בין הדגימות. בחלון 03 המערכת בודקת את כל המסלול ויכולה לעכב את הכניסה.',
       'אפשר להפריד בין הצעה לבין אישור פעולה. בהדמיה הזאת הבדיקה פוסלת מסלול מסוכן במחיר של המתנה. בחלון 04 רואים מתי אדם יכול לעזור.'
     ]
@@ -164,8 +164,8 @@ export const lessons = {
   'air-traffic/capacity.html': {
     en: [
       'Six controllers share the same limits. Can learning get more flights through?',
-      'Open “100 смен” for 100 matched shifts. Compare the first feasible choice (01), the trained network (04) and six rules derived from it (06).',
-      'Check violations and exits separately. Open “Разбор” to see where the rules and the network choose different flights.',
+      'Open “100 shifts” for 100 matched shifts. Compare the first feasible choice (01), the trained network (04) and six rules derived from it (06).',
+      'Check violations and exits separately. Open “Breakdown” to see where the rules and the network choose different flights.',
       'The application lists feasible routes. The controller ranks them. Holding the checks fixed lets you measure the value of a strategy without relaxing the constraints.'
     ],
     ru: [
@@ -176,15 +176,15 @@ export const lessons = {
     ],
     he: [
       'שישה בקרים פועלים באותן מגבלות. האם למידה תאפשר ליותר טיסות לעבור?',
-      'פתחו את ״100 смен״. השוו בין הבחירה האפשרית הראשונה (01), הרשת שאומנה (04) ושישה כללים שהופקו ממנה (06).',
-      'בדקו בנפרד חריגות ומספר טיסות שיצאו מהמרחב. פתחו את ״Разбор״ וראו מתי הכללים והרשת בוחרים טיסות שונות.',
+      'פתחו את ״100 shifts״. השוו בין הבחירה האפשרית הראשונה (01), הרשת שאומנה (04) ושישה כללים שהופקו ממנה (06).',
+      'בדקו בנפרד חריגות ומספר טיסות שיצאו מהמרחב. פתחו את ״Breakdown״ וראו מתי הכללים והרשת בוחרים טיסות שונות.',
       'היישום מסנן את המסלולים המותרים והבקר מדרג אותם. בדיקות זהות מאפשרות למדוד את תרומת האסטרטגיה בלי להקל במגבלות.'
     ]
   },
   'crema/cafe.html': {
     en: [
       'Two baristas have the same equipment and customers. The order of work is up to them.',
-      'Choose “Час пик” for rush hour. Pause when the gold markers point to different customers. Step forward with “+1 с”.',
+      'Choose “Rush hour”. Pause when the gold markers point to different customers. Step forward with “+1 s”.',
       'Track one guest in both cafés. Who gets served before giving up? At the end, compare customers served and average wait across several shifts.',
       'The café decides which tasks are possible while a machine is busy. Rules and a network choose among those tasks. A valid choice can still cost a customer.'
     ],
@@ -196,7 +196,7 @@ export const lessons = {
     ],
     he: [
       'אותם לקוחות ואותו ציוד. כל בריסטה בוחר את סדר העבודה.',
-      'בחרו ״Час пик״ לשעת עומס. עצרו כשהסימונים הזהובים מצביעים על לקוחות שונים. התקדמו בשנייה עם ״+1 с״.',
+      'בחרו ״Rush hour״ לשעת עומס. עצרו כשהסימונים הזהובים מצביעים על לקוחות שונים. התקדמו בשנייה עם ״+1 s״.',
       'עקבו אחר אותו לקוח בשני בתי הקפה. האם יקבל את ההזמנה לפני שיוותר? השוו כמה אנשים קיבלו שירות וכמה זמן המתינו בכמה משמרות.',
       'בית הקפה קובע מה אפשר לעשות כשמכשיר תפוס. האלגוריתם והרשת בוחרים בין האפשרויות. גם בחירה מותרת עלולה לעלות לבית הקפה בלקוח.'
     ]
@@ -204,7 +204,7 @@ export const lessons = {
   'crema/transfer.html': {
     en: [
       'One machine rule changed. Can a trained barista adapt without losing earlier skills?',
-      'Start training with “Обучать”. Switch between B (new machine) and A (familiar machine) at the same point on the chart.',
+      'Start training with “Train”. Switch between B (new machine) and A (familiar machine) at the same point on the chart.',
       'Compare the adapter, fine-tuning the whole network and training from scratch. Open the lesson 11 replay to see how a single repeated mistake can sink the score.',
       'Machine B only allows refilling with the power off. The machine enforces that rule on every attempt. Learning helps the agent find a sequence that works within it.'
     ],
@@ -216,7 +216,7 @@ export const lessons = {
     ],
     he: [
       'כלל אחד השתנה. האם הבריסטה יצליח ללמוד מכונה חדשה ולשמור על היכולת הקודמת?',
-      'לחצו על ״Обучать״ כדי להתחיל באימון. באותה נקודה בגרף עברו בין המכונה החדשה B למכונה המוכרת A.',
+      'לחצו על ״Train״ כדי להתחיל באימון. באותה נקודה בגרף עברו בין המכונה החדשה B למכונה המוכרת A.',
       'השוו בין מתאם, אימון נוסף של הרשת כולה ואימון מאפס. פתחו את הניתוח של שיעור 11 וחפשו את הצעד שבו הרשת נתקעה בלולאה.',
       'במכונה B אפשר למלא מים רק כשהמכונה כבויה. המכונה אוכפת את התנאי בכל ניסיון. הרשת לומדת למצוא רצף פעולות שמתאים לכלל.'
     ]

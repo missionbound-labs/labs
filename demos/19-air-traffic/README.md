@@ -8,7 +8,7 @@ Give your coding agent [the setup prompt](AGENT-PROMPT.md) from this repository.
 
 ## Version 2 · throughput under a shared gate
 
-Start `node server.mjs` here and follow **Версия 2 · RL** or open `/capacity.html` on the printed server. The original four-controller demo remains at the root. **100 смен** runs all 100 paired comparisons locally and lets you replay each result. **Обучение** displays the validation curve. Its button retrains the neural policy in a browser worker. Weights from the worker last until reload.
+Start `node server.mjs` here and follow **Version 2 · RL** or open `/capacity.html` on the printed server. The original four-controller demo remains at the root. **100 shifts** runs all 100 paired comparisons locally and lets you replay each result. **Training** displays the validation curve. Its button retrains the neural policy in a browser worker. Weights from the worker last until reload.
 
 The new question is whether learning can increase exits when all policies follow the same rules. Each three-minute shift has 60 requests, two timed storms and one entry slot every three seconds. The system offers every geometrically feasible pairing of one of the first six waiting requests with one of three waypoints. One must enter if possible. Entry stops at 144 seconds so every admission earns one exit by 180. The remaining queue stays visible. Mean waiting includes time accrued by unserved requests.
 
@@ -56,7 +56,7 @@ Run `node distill.mjs` to reproduce the six coefficients in `scorecard.mjs` from
 | Other request loses its last available option in a slot, additional penalty | −1 |
 | Available routes for the candidate's own request | −2 |
 
-Add points and take the maximum, breaking ties in the original order. Open **Разбор** to see the first disagreement and score breakdown. **Только пара** isolates the trained network and selected opponent. Under **100 смен**, choose **Проверить ещё 1 000 смен** or run `node evaluate.mjs --fresh` for the new sample. It uses a separate range of seeds after the rule set was fixed. Earlier comparison sets were already observed.
+Add points and take the maximum, breaking ties in the original order. Open **Breakdown** to see the first disagreement and score breakdown. **Only the pair** isolates the trained network and selected opponent. Under **100 shifts**, choose **Check another 1,000 shifts** or run `node evaluate.mjs --fresh` for the new sample. It uses a separate range of seeds after the rule set was fixed. Earlier comparison sets were already observed.
 
 Throughput uses independent runs. Agreement scores the rules on the teacher's candidate lists, omitting forced choices and empty slots. On fresh shifts the rules matched 31,734 of 34,572 choices. They won 348 shifts, tied 283 and lost 369 to the teacher. A difference of one exit in total is consistent with sampling variation. The repeated training button only updates the neural policy in the tab. The integer rules stay fixed.
 
@@ -64,12 +64,12 @@ Each accepted flight is rechecked against active routes and weather. A second pa
 
 ## Run version 1
 
-Use Node.js 20.10+ and a current browser with JSON module support. From this folder run `node server.mjs` and open the loopback URL it prints. From the repository root use `npm run lab:19`. The UI is in Russian. Run `node demo.mjs` for the unattended comparison and `node --test test.mjs` for checks.
+Use Node.js 20.10+ and a current browser with JSON module support. From this folder run `node server.mjs` and open the loopback URL it prints. From the repository root use `npm run lab:19`. The UI is in English; add `?lang=ru` for Russian. Run `node demo.mjs` for the unattended comparison and `node --test test.mjs` for checks.
 
-1. Start with **Час пик** (rush hour). All clocks advance together. Choose **К расхождению** to pause at the first differing decision.
-2. At 00:11 compare M103 on all four maps. The algorithm chooses north. The network proposes the center. The kernel predicts a conflict with M101. In panel 04 choose **Север** (north) or **Ждать 4 с** (hold).
-3. Press **Старт**. Look for the red marker on panel 02 around 00:24. A red marker counts a separation or storm rule violation. It does not indicate a crash.
-4. Toggle **Пауза при запросе** to pause the shared clock for new requests. Otherwise eight simulated seconds without a response cause another two seconds of waiting. Faster playback shortens real response time.
+1. Start with **Rush hour**. All clocks advance together. Choose **To first difference** to pause at the first differing decision.
+2. At 00:11 compare M103 on all four maps. The algorithm chooses north. The network proposes the center. The kernel predicts a conflict with M101. In panel 04 choose **North** or **Wait 4 s** (hold).
+3. Press **Start**. Look for the red marker on panel 02 around 00:24. A red marker counts a separation or storm rule violation. It does not indicate a crash.
+4. Toggle **Pause on request** to pause the shared clock for new requests. Otherwise eight simulated seconds without a response cause another two seconds of waiting. Faster playback shortens real response time.
 5. Click a time in the decision log or drag the slider to replay recorded answers. The undo button below the radars returns to the most recent answer. Revising history clears later answers. Restart or switch scenarios to clear the run.
 
 ```mermaid

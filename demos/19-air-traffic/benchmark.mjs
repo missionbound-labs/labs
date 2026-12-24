@@ -1,11 +1,12 @@
 // @ts-check
+import {say} from './lang.mjs';
 import model from './policy.json' with {type:'json'};
 import {makeShift,replay,oldest,lookahead,neural,audit,horizon,uniform,best} from './capacity.mjs';
 import {rules} from './scorecard.mjs';
 import {rng} from './world.mjs';
 export const controllers=(data=model)=>[oldest,lookahead,neural(data.initial),neural(data.weights),uniform,rules];
 export const policies=controllers();
-export const names=['По очереди','С прогнозом','Сеть до обучения','Сеть после RL','Случайный выбор','Шесть правил'];
+export const names=[say('In order','По очереди'),say('Look-ahead','С прогнозом'),say('Network before training','Сеть до обучения'),say('Network after RL','Сеть после RL'),say('Random choice','Случайный выбор'),say('Six rules','Шесть правил')];
 export const testSeeds=Array.from({length:100},(_,i)=>300000+i);
 // Separate range from training, validation, the 100 replays and --extra.
 const fresh=rng(781246);

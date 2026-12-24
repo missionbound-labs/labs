@@ -1,10 +1,11 @@
 // @ts-check
+import {say} from './lang.mjs';
 // One tick is one simulated second. No clock, random draws or rendering inside step().
 export const recipes=[
-  {name:'Эспрессо',coffee:11,oven:0,price:10},
-  {name:'Капучино',coffee:17,oven:0,price:15},
-  {name:'Круассан',coffee:0,oven:14,price:12},
-  {name:'Кофе и круассан',coffee:13,oven:14,price:22}
+  {name:say('Espresso','Эспрессо'),coffee:11,oven:0,price:10},
+  {name:say('Cappuccino','Капучино'),coffee:17,oven:0,price:15},
+  {name:say('Croissant','Круассан'),coffee:0,oven:14,price:12},
+  {name:say('Coffee and croissant','Кофе и круассан'),coffee:13,oven:14,price:22}
 ];
 export const positions={oven:114,coffee:297,serve:470};
 export const kinds=/** @type {const} */ (['coffee','oven','serve']);
