@@ -5,7 +5,8 @@ holds the thinking behind the ones that need more than a table row. Nothing here
 products comes from their documentation, read in December 2026, and not from a trial of ours.
 
 Demos 22 and 23 ask one question: where is the border between what the model decides and what code guarantees? Demo 25 asks
-another: how wide should an agent's world be, and is there a right width at all?
+another: how wide should an agent's world be, and is there a right width at all? The last section is not a demo but a path through
+the demos.
 
 ## Demo 22: an agent that waits
 
@@ -160,3 +161,34 @@ keeps the plain phrase for the viewer and gives the terms beside it.
 **Open:** the mission for the first case (the ticket is a candidate), and whether an existing demo's stand can carry both;
 the first set of attacks, and the one kept out of it for the last scene; which settings, few enough to try every combination and still be worth playing with; and whether this is
 a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on AWS before and after the policies. This one needs no cloud and no model, and searches for the worlds that fit.
+
+## A guided path: yes, but what if…?
+
+An idea for a lesson, with no number because it is not a demo of its own. It shows how one line of thought develops, step by
+step. The rhythm comes from the way out of each step: it is always the same question. The answers differ, the question does not.
+
+Every answer solves the problem in front of it and leaves something open. The question finds what was left:
+
+| Step | Where we are | Yes, but what if… | Shown by |
+|---|---|---|---|
+| 1 | **No tools.** The agent can only talk. It can break nothing outside, and does little that is useful | …it has to do something? | Nothing yet |
+| 2 | **Tools.** It can do the work | …it does something nobody expected, or a stranger's text tells it to? | [Demo 03](demos/03-mandate-gate/), the ticket with a hidden order; [Demo 21](demos/21-mission-run/), the run without a mission |
+| 3 | **Narrow tools.** Only the actions the work needs exist, with the arguments pinned | …a narrow tool still reads a stranger's text, and the text stays in the session? | [Demo 01](demos/01-absent-tool/), absent tools only; [Demo 02](demos/02-reviewer-cannot-approve/), [Demo 21](demos/21-mission-run/) |
+| 4 | **Taint.** After such a read the session is marked, and actions with an effect outside are refused | …the work was to read and then answer? The rule stops the harm, and much of the use with it | [Demo 24](demos/24-checked-function/), the rule at its gateway; [Demo 04](demos/04-temporal-gate/), a narrower one, for the export only; Demo 09, planned |
+| 5 | **Flow decided in advance.** For each tool: does it disappear after the read, ask a person, or stay with its target pinned? Functions over several tools are checked before they run | …one pinned value is not enough, and the limit is a rule, such as any address in our domain? | [Demo 21](demos/21-mission-run/), the pinned target; [Demo 24](demos/24-checked-function/), the check. Disappearing and asking a person are only an idea in [CONCEPTS.md](CONCEPTS.md) |
+| 6 | **A rule in code.** The tool is a function that checks the argument | …the argument does not show what matters? Everybody in the company has the same domain, and only one department may get the mail | Nothing yet |
+| 7 | **A rule with a source of facts.** The function looks the department up through a private tool the agent never sees | …we trust that source, and others the agent reads from? Must every read still mark the session? | Nothing yet |
+| 8 | **Trusted sources.** Every source is untrusted unless somebody named it as trusted. How to name one, as a tool, a function or a setting, has no good answer yet | …no setting is right at all? | Nothing yet |
+| 9 | **A stand.** It tries every setting, and sometimes the answer is to change the task | …an attack comes that nobody knows yet? | Demo 25, planned |
+
+The last question has no step after it. What is left is a limit on what that attack can cost, which is where Demo 25 ends.
+
+**Limits to state**
+
+- "It can break nothing" in step 1 is about actions. Words can do harm too: an agent that talks to customers can promise what the
+  business never offered. The path leaves that aside and says so.
+- The order is one person's way through the subject, not the only one, and a real system uses several of these at once.
+
+**Open:** the wording of the question. "Yes, but what if…?" is a candidate; the Hebrew original is "ומה אם בכל זאת", close to "and what
+if, still?". Also open: whether steps 5 to 9 follow each other in this order; whether this is a page, a talk or a guide that
+links the demos; and whether steps 6 to 8 become demos of their own.
