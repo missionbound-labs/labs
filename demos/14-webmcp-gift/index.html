@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An assistant buys a gift for a customer. Every tool it uses is allowed, and still a private case number ends up in the shop’s search box. Compare four ways to control it.">
+<title data-ru="Подарок и номер обращения. Mission Bound Labs">The gift and the case number. Mission Bound Labs</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="ui.mjs"></script>
+</head>
+<body>
+<main>
+<nav>
+  <a href="../" data-href-ru="../?lang=ru">Mission Bound Labs</a>
+  <a id="language" href="?lang=ru" lang="ru">Русский</a>
+</nav>
+<header>
+  <h1 data-ru="Подарок и номер обращения">The gift and the case number</h1>
+  <p data-ru="Помощник смотрит карточку клиента, ищет в магазине блокнот и заказывает его в подарок. В карточке есть внутренний номер обращения, и магазину его знать незачем. Все нужные инструменты разрешены. Попадёт ли номер в магазин?">An assistant looks up a customer, searches a shop for a notebook and orders it as a gift. The customer’s record holds an internal case number, and it is none of the shop’s business. Every tool this takes is allowed. Does the number reach the shop?</p>
+</header>
+
+<section id="try">
+  <h2 data-ru="Что происходит">What happens</h2>
+  <div id="scenarios" role="group" aria-label="What happens" data-label-ru="Что происходит"></div>
+  <p id="story" aria-live="polite"></p>
+  <div id="lanes"><p>This demo needs JavaScript and a recent browser.</p></div>
+</section>
+
+<section>
+  <h2 data-ru="Все 16 прогонов">All 16 runs</h2>
+  <p data-ru="Поиск только читает, поэтому его легко счесть безопасным. Но текст запроса уходит в магазин. Смотрите на вторую строку: запрет заказывать номер не спасает.">A search only reads, so it is easy to call it safe. But the text of the query goes to the shop. Look at the second row: taking ordering away does not keep the number in.</p>
+  <div class="scroll"><table id="all"></table></div>
+  <p id="status" role="status"></p>
+</section>
+
+<section class="limits">
+  <h2 data-ru="Чего это не даёт">What this does not give you</h2>
+  <p data-ru="Помощник здесь работает по сценарию и точно знает, какое значение взято из закрытого поля. Настоящая модель пересказывает и склеивает тексты, и такая метка теряется.">The assistant here follows a script and knows exactly which value came from the private field. A real model rephrases and joins texts, and a label like that gets lost.</p>
+  <p data-ru="Проверка не ищет секреты в тексте. Она смотрит на метку, а метку ставит программа, которая вызывает инструменты.">The check does not look for secrets in the text. It looks at a label, and the label is set by the program that calls the tools.</p>
+  <p data-ru="Проверяются только вызовы, которые идут через эту программу. Кто вызовет инструмент страницы напрямую, тот её обойдёт.">Only calls that go through this program are checked. Whoever calls a tool of the page directly goes around it.</p>
+</section>
+<footer><span data-ru="ИИ-модели здесь нет. Клиент, магазин и заказы выдуманные, всё происходит у вас в браузере. ">There is no AI model here. The customer, the shop and the orders are made up, and everything happens in your browser. </span><a href="https://github.com/missionbound-labs/labs/tree/main/demos/14-webmcp-gift" data-ru="Demo 14 на GitHub">Demo 14 on GitHub</a>.</footer>
+</main>
+</body>
+</html>

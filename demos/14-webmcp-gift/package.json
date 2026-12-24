@@ -1,0 +1,14 @@
+{
+  "name": "webmcp-gift-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node demo.mjs",
+    "test": "node --test test.mjs"
+  },
+  "dependencies": { "@w3c/webmcp-polyfill": "0.2.2" },
+  "license": "MIT"
+}

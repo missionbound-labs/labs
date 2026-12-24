@@ -37,6 +37,8 @@ const labs=[
     ['The Chat Is a GUI','Чат — это тот же экран','הצ׳אט הוא מסך'],['Talk an airline’s chatbot into a refund it should not give. The model obeys you. See why the money stays.','Уговорите чат-бота авиакомпании вернуть лишние деньги. Модель вас слушается. Посмотрите, почему это не помогает.','שכנעו את הצ׳אטבוט של חברת התעופה להחזיר כסף שלא מגיע לכם. המודל מציית. ראו למה זה לא עוזר.']],
   ['18.2','cafe','crema/cafe.html','simulation','EN · RU','#f4e3b7',
     ['Café Rush','Две кофейни','שעת עומס בקפה'],['Send the same customers to two cafés. Compare a neural network with a set of rules.','Одинаковая очередь в двух кофейнях. Сравните работу нейросети и алгоритма.','אותם לקוחות בשני בתי קפה. השוו בין רשת עצבית למערכת כללים.']],
+  ['14','gift','gift/','control','EN · RU','#efd9e4',
+    ['The Gift and the Case Number','Подарок и номер обращения','המתנה ומספר הפנייה'],['An assistant orders a gift using allowed tools only. See how a private number still ends up in the shop.','Помощник заказывает подарок только разрешёнными инструментами. Посмотрите, как закрытый номер всё равно попадает в магазин.','עוזר מזמין מתנה רק בכלים מותרים. ראו איך מספר פרטי בכל זאת מגיע לחנות.']],
   ['18.1','learn','crema/transfer.html','learning','EN · RU','#cce5e0',
     ['Training a Barista','Как учится бариста','אימון בריסטה'],['Switch coffee machines and track three ways a neural network can learn the new controls.','Смените кофемашину и сравните три способа обучить нейросеть работе с новой моделью.','החליפו מכונת קפה והשוו שלוש דרכים ללמד רשת עצבית להפעיל אותה.']],
   ['01','file','demos/01-absent-tool/','control','EN','#d9e4ec',

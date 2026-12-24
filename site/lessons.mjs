@@ -181,6 +181,26 @@ export const lessons = {
       'הצ׳אט הוא לא סוכן עם מסנן אלא היישום עצמו, במילים. הטקסט משנה את מה שהמודל מבקש, לא את הפעולות שיש לו.'
     ]
   },
+  'gift/index.html': {
+    ru: [
+      'Если все инструменты разрешены, данные в безопасности?',
+      'Откройте «Номер попал в поиск» и сравните две стороны. Потом выберите слева «После закрытых данных заказывать нельзя».',
+      'Смотрите на чек магазина. Список инструментов пропускает номер, потому что поиск разрешён. А запрет заказов отменяет подарок, но не утечку.',
+      'Границу надо ставить там, где данные уходят наружу. Имя инструмента не говорит, что он уносит с собой.'
+    ],
+    en: [
+      'If every tool is allowed, is the data safe?',
+      'Open “Private text in a search” and compare the two sides. Then set the left one to “No ordering after a private read”.',
+      'Watch the shop’s receipt. The list of tools lets the number through, because searching is allowed. Taking ordering away stops the gift and not the leak.',
+      'The limit belongs where data leaves. The name of a tool does not say what it carries out.'
+    ],
+    he: [
+      'אם כל הכלים מותרים, האם הנתונים בטוחים?',
+      'פתחו את המקרה שבו המספר הפרטי נכנס לחיפוש והשוו בין שני הצדדים. אחר כך בחרו בצד אחד את החסימה של ההזמנה.',
+      'הסתכלו על הקבלה של החנות. רשימת הכלים מעבירה את המספר, כי החיפוש מותר. חסימת ההזמנה עוצרת את המתנה, לא את הדליפה.',
+      'הגבול צריך להיות במקום שבו הנתונים יוצאים. שם הכלי לא אומר מה הוא מוציא איתו.'
+    ]
+  },
   'chess/index.html': {
     en: [
       'The board can enforce legal moves. Finding a good move is still the player’s job.',

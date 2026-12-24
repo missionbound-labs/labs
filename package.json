@@ -23,6 +23,8 @@
     "lab:12": "node demos/12-chat-is-a-gui/server.mjs",
     "demo:13": "node demos/13-speech-cannot-commit/demo.mjs",
     "lab:13": "node demos/13-speech-cannot-commit/server.mjs",
+    "demo:14": "node demos/14-webmcp-gift/demo.mjs",
+    "lab:14": "node demos/14-webmcp-gift/server.mjs",
     "demo:21": "node demos/21-mission-run/demo.mjs",
     "lab:21": "node demos/21-mission-run/server.mjs",
     "demo:24": "node demos/24-checked-function/demo.mjs",
