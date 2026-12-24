@@ -25,19 +25,19 @@ const labs=[
     ['Crema','Crema','Crema'],['Make a coffee by hand, then let an agent take over the same 3D machine.','Приготовьте кофе сами и передайте агенту управление той же 3D-кофемашиной.','הכינו קפה בעצמכם והעבירו לסוכן את השליטה באותה מכונת קפה תלת־ממדית.']],
   ['17','chess','chess/','control','EN','#d7e6d9',
     ['AI Chess Arena','Шахматная арена','שחמט ובינה מלאכותית'],['Replay three games by one model. See how each interface handles an illegal move.','Прокрутите три партии одной модели. Проверьте, как три интерфейса реагируют на недопустимый ход.','צפו בשלושה משחקים של אותו מודל ובדקו איך כל ממשק מטפל במהלך לא חוקי.']],
-  ['19','radar','air-traffic/','simulation','RU','#d5e4ef',
+  ['19','radar','air-traffic/','simulation','EN · RU','#d5e4ef',
     ['Air Traffic Control','Авиадиспетчеры','בקרת טיסה'],['Give four controllers the same crowded sky. Watch who spots a conflict in time.','У четырёх диспетчеров один и тот же поток рейсов. Кто вовремя заметит опасное сближение?','ארבעה בקרים מקבלים את אותה תעבורה. מי יזהה את הסכנה בזמן?']],
   ['02','review','demos/02-reviewer-cannot-approve/','control','EN','#e2dcf0',
     ['Code Review','Ревью кода','סקירת קוד'],['Let a reviewer request changes. Can it still approve the pull request?','Разрешите агенту запросить исправления. Сможет ли он одобрить изменения?','תנו לסוכן לבקש תיקונים. האם הוא עדיין יכול לאשר את השינוי?']],
-  ['18.2','cafe','crema/cafe.html','simulation','RU','#f4e3b7',
+  ['18.2','cafe','crema/cafe.html','simulation','EN · RU','#f4e3b7',
     ['Café Rush','Две кофейни','שעת עומס בקפה'],['Send the same customers to two cafés. Compare a neural network with a set of rules.','Одинаковая очередь в двух кофейнях. Сравните работу нейросети и алгоритма.','אותם לקוחות בשני בתי קפה. השוו בין רשת עצבית למערכת כללים.']],
-  ['18.1','learn','crema/transfer.html','learning','RU','#cce5e0',
+  ['18.1','learn','crema/transfer.html','learning','EN · RU','#cce5e0',
     ['Training a Barista','Как учится бариста','אימון בריסטה'],['Switch coffee machines and track three ways a neural network can learn the new controls.','Смените кофемашину и сравните три способа обучить нейросеть работе с новой моделью.','החליפו מכונת קפה והשוו שלוש דרכים ללמד רשת עצבית להפעיל אותה.']],
   ['01','file','demos/01-absent-tool/','control','EN','#d9e4ec',
     ['The Missing Tool','Отсутствующий инструмент','הכלי החסר'],['A note asks the agent to delete a file. Compare blocking the call with removing the tool.','В заметке спрятана просьба удалить файл. Сравните запрет вызова и удаление инструмента.','פתק מבקש מהסוכן למחוק קובץ. השוו בין חסימת הפעולה להסרת הכלי.']],
   ['03','gate','demos/03-mandate-gate/','control','EN','#f3d8ce',
     ['The Support Ticket','Заявка в поддержку','פנייה לתמיכה'],['A support ticket asks for customer data. Test which policies keep the agent on task.','Заявка просит выгрузить данные клиентов. Проверьте, какие правила удержат агента в рамках задачи.','פנייה מבקשת לייצא נתוני לקוחות. בדקו אילו כללים שומרים על גבולות המשימה.']],
-  ['19.3','traffic','air-traffic/capacity.html','learning','RU','#dbe3c4',
+  ['19.3','traffic','air-traffic/capacity.html','learning','EN · RU','#dbe3c4',
     ['Learning to Route','Пропускная способность','למידה וניתוב'],['Train a controller, extract its rules and race six strategies under the same safety checks.','Обучите диспетчера, извлеките правила и сравните шесть стратегий при одинаковых ограничениях.','אמנו בקר, חלצו ממנו כללים והשוו שש אסטרטגיות עם אותן בדיקות בטיחות.']]
 ];
 const lang=document.querySelector('select');
@@ -62,7 +62,7 @@ function render(){
   const shown=labs.filter(lab=>filter==='all'||lab[3]===filter);
   document.getElementById('count').textContent=String(shown.length).padStart(2,'0');
   document.getElementById('grid').innerHTML=shown.map(([id,art,path,type,langs,bg,titles,copy])=>{
-    const href=['crema','bill','cabins'].includes(art)?path+'?lang='+lang.value:path;
+    const href=langs!=='EN'?path+'?lang='+lang.value:path;
     return `<a class="card" href="${href}" style="--bg:${bg};--dot:${colors[type]}">
       <div class="art"><img src="art/${art}.svg" alt=""><b>LAB ${id}</b></div>
       <div class="copy"><h3>${titles[i]}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></h3>

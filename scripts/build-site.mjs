@@ -30,7 +30,7 @@ for(const file of ['index.html','gallery.css','gallery.js','guide.css','guide.js
   await cp(join(root,'site',file),join(dist,file),{recursive:true});
 }
 await write('index.html', html);
-for (const name of ['app','machine','scene','sound','i18n','volume','neural','connect','webmcp',
+for (const name of ['app','lang','machine','scene','sound','i18n','volume','neural','connect','webmcp',
   'transfer-ui','transfer-core','training','cafe','cafe-art','cafe-ui']) {
   const code = (await read(name+'.mjs')).replaceAll(".mjs'", ".js'");
   if (code.includes('/choose') || code.includes('node:')) throw Error('Unexpected server dependency');
@@ -41,7 +41,7 @@ for (const name of ['style.css','crema.glb','volume.json','weights.json','cafe-w
 for(const name of ['cafe','transfer']){
   const page=(await read(name+'.html')).replace('.mjs"', '.js"')
     .replace('<strong>Crema</strong>', '<strong><a href="../#experiments" style="color:inherit;text-decoration:none">← Crema</a></strong>')
-    .replace('<div class="brand">','<a href="../#experiments" class="brand" style="text-decoration:none">').replace('Crema</div><h1>','Crema</a><h1>');
+    .replace('<div class="brand">','<a href="../#experiments" class="brand" style="text-decoration:none">').replace('Crema</div><h1','Crema</a><h1');
   await write(name+'.html',page);
 }
 const chess=join(dist,'chess');
@@ -56,7 +56,7 @@ const bundles = [
   ['20-jev-bill','jev',['index.html','lab.mjs','engine.mjs','style.css','replay.json','DATA_LICENSE.md','TYPESAFE-LICENSE.txt']],
   ['17-ai-chess-arena','chess',['index.html','ui.mjs','arena.css','replay.json']],
   ['19-air-traffic','air-traffic',['index.html','style.css','app.mjs','world.mjs','engine.mjs','radar.mjs','weights.json',
-    'capacity.html','capacity.css','capacity.mjs','race.mjs','benchmark.mjs','learn.mjs','coach.mjs','policy.json','scorecard.mjs']]
+    'lang.mjs','capacity.html','capacity.css','capacity.mjs','race.mjs','benchmark.mjs','learn.mjs','coach.mjs','policy.json','scorecard.mjs']]
 ];
 for (const [directory,output,files] of bundles){
   await mkdir(join(dist,output),{recursive:true});
@@ -64,7 +64,7 @@ for (const [directory,output,files] of bundles){
     let code=await readFile(join(root,'demos',directory,file),'utf8');
     if(code.includes('node:'))throw Error('Server import in '+file);
     if(output==='air-traffic'&&file.endsWith('.html')){
-      code=code.replace('<div class="brand">','<a class="brand" href="../#experiments" style="text-decoration:none;color:inherit" title="Все эксперименты">')
+      code=code.replace('<div class="brand">','<a class="brand" href="../#experiments" style="text-decoration:none;color:inherit" title="All experiments" data-ru-title="Все эксперименты">')
         .replace('</small></div></div>','</small></div></a>');
     }
     await writeFile(join(dist,output,file.replace('.mjs','.js')),code.replaceAll(".mjs'",".js'").replaceAll('.mjs"','.js"'));

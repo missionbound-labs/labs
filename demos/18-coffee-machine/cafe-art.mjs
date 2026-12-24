@@ -1,4 +1,5 @@
 // @ts-check
+import {say} from './lang.mjs';
 // Original little storefronts, drawn in the same 600 x 360 coordinate space.
 /** @typedef {import('./cafe.mjs').Shop} Shop */
 import {positions,recipes} from './cafe.mjs';
@@ -176,11 +177,11 @@ export function storefront(canvas,purple){
     if(shop.job?.kind==='serve')cup(523,161,1);
     for(const kind of /** @type {const} */ (['coffee','oven','serve'])){
       const x=positions[kind],cycle=kind==='serve'?shop.job?.kind==='serve'?shop.job:null:shop[kind];
-      const label=kind==='coffee'?'Кофе':kind==='oven'?'Печь':'Касса';
+      const label=kind==='coffee'?say('Coffee','Кофе'):kind==='oven'?say('Oven','Печь'):say('Till','Касса');
       if(cycle){
         const p=clamp((time-cycle.start)/(cycle.finish-cycle.start));
         box(x-60,196,120*p,21,'#f7b95566',4);
-        text(label+' #'+cycle.id+' · '+Math.max(0,Math.ceil(cycle.finish-time))+'с',x,212,15);
+        text(label+' #'+cycle.id+' · '+Math.max(0,Math.ceil(cycle.finish-time))+say('s','с'),x,212,15);
         if(kind!=='serve')for(let i=0;i<3;i++){
           const age=(time*.47+i/3)%1;
           oval(x+i*13-14+Math.sin(age*6)*3,115-23*age,3+age*2,5+age*3,'rgba(255,255,250,'+(.72-age*.7)+')');
@@ -230,7 +231,7 @@ export function storefront(canvas,purple){
         box(px-29,252,58*(t.until-time)/(t.until-t.at),3,impatient?'#db4326':'#259269',1);
       }else{
         box(px-36,226,72,27,g.status==='lost'?'#a5372e':'#126247',8);
-        text(g.status==='lost'?'Ушёл':'+'+recipes[t.recipe].price+' ₪',px,245,15);
+        text(g.status==='lost'?say('Left','Ушёл'):'+'+recipes[t.recipe].price+' ₪',px,245,15);
       }
       ctx.restore();
     }

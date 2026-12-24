@@ -11,7 +11,7 @@ import {allowDiscovery,helperPort,siteOrigin} from './connect.mjs';
 const host='127.0.0.1';
 const three='../../node_modules/three/';
 const files=new Map(Object.entries({
-  '/cafe':'cafe.html','/cafe.mjs':'cafe.mjs','/cafe-ui.mjs':'cafe-ui.mjs',
+  '/lang.mjs':'lang.mjs','/cafe':'cafe.html','/cafe.mjs':'cafe.mjs','/cafe-ui.mjs':'cafe-ui.mjs',
   '/cafe-art.mjs':'cafe-art.mjs','/cafe-weights.json':'cafe-weights.json',
   '/transfer':'transfer.html','/transfer-ui.mjs':'transfer-ui.mjs',
   '/transfer-core.mjs':'transfer-core.mjs','/training.mjs':'training.mjs',
@@ -86,7 +86,7 @@ return createServer(async(req,res)=>{
     res.end(JSON.stringify({codex}));
     return
   }
-  if(busy){res.writeHead(409).end(JSON.stringify({error:'Codex ещё завершает предыдущий запрос.'}));return}
+  if(busy){res.writeHead(409).end(JSON.stringify({error:'Codex is still finishing the previous request.'}));return}
   busy=true;
   try{
     let data='';
@@ -107,7 +107,7 @@ return createServer(async(req,res)=>{
        typeof goal.milk!=='string'||!milkTypes.includes(goal.milk))throw Error('Invalid order');
     res.end(JSON.stringify({action:await choose(screen,goal)}));
   }catch(e){
-    const msg=e instanceof Error&&/^(Codex|Sign in|Update Codex)/.test(e.message)?e.message:'Не удалось получить ход Codex.';
+    const msg=e instanceof Error&&/^(Codex|Sign in|Update Codex)/.test(e.message)?e.message:'Codex did not return a move.';
     res.writeHead(502).end(JSON.stringify({error:msg}));
   }finally{busy=false}
 });

@@ -1,34 +1,35 @@
 // @ts-check
+import {russian,say} from './lang.mjs';
 import {base,fit,heldOut,example,modes,run,wins,liveCourse,inspectEleven} from './transfer-core.mjs';
 import {initial,execute,update,milkDose,sizes} from './machine.mjs';
 import {setLanguage,t} from './i18n.mjs';
 import {createScene} from './scene.mjs';
-setLanguage('ru');
+setLanguage(russian?'ru':'en');
 /** @param {string} id @returns {any} */
 const $=id=>document.getElementById(id);
 const labels=new Map([
-  ['base',['Бариста с машины A','Он уже умеет готовить кофе. Особенности машины B ему ещё никто не показывал.']],
-  ['adapter',['С адаптером','Учатся только четыре дополнительных нейрона. Отключи их, чтобы вернуть исходного бариста.']],
-  ['full',['Дообучение всей сети','Учитель показывает работу на B. Все 12 нейронов исходного бариста могут измениться.']],
-  ['scratch',['С нуля','Бариста начинает со случайных весов и видит только уроки на B.']]
+  ['base',[say('Barista from machine A','Бариста с машины A'),say('It already knows how to make coffee. Nobody has shown it yet what is special about machine B.','Он уже умеет готовить кофе. Особенности машины B ему ещё никто не показывал.')]],
+  ['adapter',[say('With the adapter','С адаптером'),say('Only four extra neurons learn. Turn them off to get the original barista back.','Учатся только четыре дополнительных нейрона. Отключи их, чтобы вернуть исходного бариста.')]],
+  ['full',[say('Fine-tuning the whole network','Дообучение всей сети'),say('The teacher demonstrates the work on B. All 12 neurons of the original barista may change.','Учитель показывает работу на B. Все 12 нейронов исходного бариста могут измениться.')]],
+  ['scratch',[say('From scratch','С нуля'),say('The barista starts with random weights and sees only the lessons on B.','Бариста начинает со случайных весов и видит только уроки на B.')]]
 ]);
 const s=initial();
 let locked=true,mode='adapter',index=0,playing=false,next=0;
 let trial=run(example,locked,base);
 /** @type {Awaited<ReturnType<typeof createScene>>|undefined} */
 let scene;
-$('recipe').textContent='Заказ · '+example.goal.ml+' мл кофе + '+milkDose+' мл овсяного молока';
+$('recipe').textContent=say('Order · ','Заказ · ')+example.goal.ml+say(' ml of coffee + ',' мл кофе + ')+milkDose+say(' ml of oat milk',' мл овсяного молока');
 function show(){
   const done=index===trial.trace.length&&!s.duration;
-  $('tank').textContent='Вода · '+s.water+' мл';
+  $('tank').textContent=say('Water · ','Вода · ')+s.water+say(' ml',' мл');
   $('tank').classList.toggle('empty',!s.water);
-  $('counter').textContent=(locked?'B':'A')+'　·　Шаг '+index+' / 10';
-  $('action').textContent=done?(trial.success?'Заказ выполнен':'Заказ не готов'):index?t(trial.trace[index-1]):'Бак пуст. С чего начнём?';
-  $('reason').textContent=done?(trial.success?'В чашке '+(example.goal.ml+milkDose)+' мл.':'За десять шагов бариста не справился. Посмотри на последовательность действий.'):
-    locked&&s.on&&!s.water?'Бак заблокирован. Чтобы долить воду, придётся выключить питание.':
-    s.phase==='pouring'?'Кофе льётся в чашку.':s.phase==='frothing'?'Добавляем молоко.':
-    s.water?'Воды достаточно.':locked?'Воду можно долить до включения.':'На этой машине воду можно долить и после включения.';
-  $('play').textContent=playing?'Ⅱ Пауза':done?'▶ Ещё раз':'▶ Смотреть';
+  $('counter').textContent=(locked?'B':'A')+say('　·　Step ','　·　Шаг ')+index+' / 10';
+  $('action').textContent=done?(trial.success?say('Order complete','Заказ выполнен'):say('Order not ready','Заказ не готов')):index?t(trial.trace[index-1]):say('The tank is empty. Where do we start?','Бак пуст. С чего начнём?');
+  $('reason').textContent=done?(trial.success?say('The cup holds ','В чашке ')+(example.goal.ml+milkDose)+say(' ml.',' мл.'):say('The barista did not manage it in ten steps. Look at the sequence of actions.','За десять шагов бариста не справился. Посмотри на последовательность действий.')):
+    locked&&s.on&&!s.water?say('The tank is locked. To refill the water, the power has to go off.','Бак заблокирован. Чтобы долить воду, придётся выключить питание.'):
+    s.phase==='pouring'?say('Coffee is pouring into the cup.','Кофе льётся в чашку.'):s.phase==='frothing'?say('Adding the milk.','Добавляем молоко.'):
+    s.water?say('There is enough water.','Воды достаточно.'):locked?say('Water can be refilled before switching on.','Воду можно долить до включения.'):say('On this machine water can also be refilled after switching on.','На этой машине воду можно долить и после включения.');
+  $('play').textContent=playing?say('Ⅱ Pause','Ⅱ Пауза'):done?say('▶ Again','▶ Ещё раз'):say('▶ Watch','▶ Смотреть');
   $('log').textContent=trial.trace.slice(0,index).map(id=>t(id)).join(' → ');
 }
 function reset(){
@@ -44,9 +45,9 @@ function advance(now){
   execute(s,id,now);scene?.highlight(id);
 }
 const series=[
-  {id:'full',name:'Вся сеть',color:'#007565',dash:'',width:5},
-  {id:'adapter',name:'Адаптер',color:'#be500c',dash:'9 5',width:3.5},
-  {id:'scratch',name:'С нуля',color:'#6652c8',dash:'2 5',width:3}
+  {id:'full',name:say('Whole network','Вся сеть'),color:'#007565',dash:'',width:5},
+  {id:'adapter',name:say('Adapter','Адаптер'),color:'#be500c',dash:'9 5',width:3.5},
+  {id:'scratch',name:say('From scratch','С нуля'),color:'#6652c8',dash:'2 5',width:3}
 ];
 const baseline=[false,true].map(b=>wins(base,heldOut,b));
 /** @param {ReturnType<typeof liveCourse>['start']} point */
@@ -99,7 +100,7 @@ function chart(){
 }
 new ResizeObserver(chart).observe(plot);
 function controls(){
-  $('learn').textContent=learning?'Ⅱ Пауза':cursor===limit?'↻ Заново':cursor?'▶ Дальше':'▶ Обучать';
+  $('learn').textContent=learning?say('Ⅱ Pause','Ⅱ Пауза'):cursor===limit?say('↻ Restart','↻ Заново'):cursor?say('▶ Continue','▶ Дальше'):say('▶ Train','▶ Обучать');
   $('one').disabled=cursor===limit;
 }
 function pause(){learning=false;controls()}
@@ -112,17 +113,17 @@ function compare(){
     button.lastChild.textContent=score(cursor,id)+' / '+heldOut.length;
   }
   $('base').setAttribute('aria-pressed',String(mode==='base'));
-  $('base').textContent='Без уроков · '+baseline[Number(locked)]+'/'+heldOut.length;
+  $('base').textContent=say('No lessons · ','Без уроков · ')+baseline[Number(locked)]+'/'+heldOut.length;
   const [name,description]=labels.get(mode)??[];
   $('watching').textContent=name;
   $('explain').textContent=description;
-  $('toggle').textContent=mode==='adapter'?'Отключить адаптер':'Включить адаптер';
+  $('toggle').textContent=mode==='adapter'?say('Turn the adapter off','Отключить адаптер'):say('Turn the adapter on','Включить адаптер');
   $('toggle').hidden=!['base','adapter'].includes(mode);
-  $('progress').textContent=live?(cursor<points.length-1?'Повтор · ':'Урок ')+cursor+' / '+limit:'Заказов · '+limit;
+  $('progress').textContent=live?(cursor<points.length-1?say('Replay · ','Повтор · '):say('Lesson ','Урок '))+cursor+' / '+limit:say('Orders · ','Заказов · ')+limit;
   if(live){
     $('timeline').value=cursor;
     const order=point.order;
-    $('lesson').textContent=order?'№ '+cursor+' · '+order.goal.ml+' мл · '+t('milk_'+order.goal.milk)+' · '+t('strength_'+order.goal.strength)+' · '+(order.water?'есть вода':'пустой бак')+' · '+(order.on?'вкл.':'выкл.'):points.length>1?'Исходное состояние до обучения.':'До первого урока. Нажми «Обучать» или добавь один заказ.';
+    $('lesson').textContent=order?say('#','№ ')+cursor+' · '+order.goal.ml+say(' ml · ',' мл · ')+t('milk_'+order.goal.milk)+' · '+t('strength_'+order.goal.strength)+' · '+(order.water?say('water in the tank','есть вода'):say('empty tank','пустой бак'))+' · '+(order.on?say('on','вкл.'):say('off','выкл.')):points.length>1?say('The starting state, before training.','Исходное состояние до обучения.'):say('Before the first lesson. Press “Train” or add one order.','До первого урока. Нажми «Обучать» или добавь один заказ.');
     chart();controls();
   }
   reset();
@@ -203,7 +204,7 @@ function tick(now){
 }
 train();
 createScene($('scene'),s,()=>{},()=>{}).then(view=>{scene=view}).catch(()=>{
-  $('notice').textContent='3D недоступно. Можно следить за шагами и уровнем воды.';
+  $('notice').textContent=say('3D is unavailable. You can still follow the steps and the water level.','3D недоступно. Можно следить за шагами и уровнем воды.');
   $('scene').hidden=true;
 });
 requestAnimationFrame(tick);
@@ -227,7 +228,7 @@ function setupCase(){
   }
   /** @param {string} name @param {number} value */
   function rating(name,value){
-    $(name+'Score').textContent=value.toFixed(3).replace('.',',');
+    $(name+'Score').textContent=value.toFixed(3).replace('.',say('.',','));
     const bar=$(name+'Bar');
     bar.style.left=(50+Math.min(0,value)*40)+'%';
     bar.style.width=Math.abs(value)*40+'%';
@@ -245,52 +246,52 @@ function setupCase(){
     const {lessons,passes}=data;
     const lesson=lessons[selected-9],order=lesson.order;
     const result=selected===11?passes[pass-1]:lesson.result;
-    $('caseTitle').textContent=alternate?'Что меняется, если заказать 80 мл?':'Как одна ошибка сорвала 48 заказов';
+    $('caseTitle').textContent=alternate?say('What changes if the order is 80 ml?','Что меняется, если заказать 80 мл?'):say('How one mistake ruined 48 orders','Как одна ошибка сорвала 48 заказов');
     for(const {n,result:r} of lessons){
       const button=$('lessons').children[n-9];
       button.setAttribute('aria-pressed',String(n===selected));
       button.lastChild.textContent=r.wins+' / 48';
     }
-    $('teacherTitle').textContent='Урок '+selected+' · что показал учитель';
-    $('trainingOrder').textContent=order.goal.ml+' мл · '+t('milk_'+order.goal.milk)+' · '+t('strength_'+order.goal.strength)+' · бак пуст · '+(order.on?'включена':'выключена');
+    $('teacherTitle').textContent=say('Lesson ','Урок ')+selected+say(' · what the teacher showed',' · что показал учитель');
+    $('trainingOrder').textContent=order.goal.ml+say(' ml · ',' мл · ')+t('milk_'+order.goal.milk)+' · '+t('strength_'+order.goal.strength)+say(' · empty tank · ',' · бак пуст · ')+(order.on?say('on','включена'):say('off','выключена'));
     steps('teacherSteps',lesson.trace);
-    $('lessonReason').textContent=selected===9?'Машина уже выключена. Можно сразу долить воду. Нужные 40 мл уже выставлены.':
-      selected===11&&!alternate?'Вновь нужно выключить машину для долива. Но 40 мл уже выставлены. Ни разу за урок учитель не поворачивает ручку.':
-      'Чтобы долить воду, учитель выключает машину. Потом он показывает, как изменить объём с 40 до 80 мл.';
+    $('lessonReason').textContent=selected===9?say('The machine is already off. The water can be refilled at once. The 40 ml needed are already set.','Машина уже выключена. Можно сразу долить воду. Нужные 40 мл уже выставлены.'):
+      selected===11&&!alternate?say('Again the machine has to be turned off for a refill. But 40 ml are already set. The teacher never turns the knob in this lesson.','Вновь нужно выключить машину для долива. Но 40 мл уже выставлены. Ни разу за урок учитель не поворачивает ручку.'):
+      say('To refill the water, the teacher turns the machine off. Then it shows how to change the volume from 40 to 80 ml.','Чтобы долить воду, учитель выключает машину. Потом он показывает, как изменить объём с 40 до 80 мл.');
     $('variant').hidden=selected!==11;
     $('actual').setAttribute('aria-pressed',String(!alternate));
     $('alternate').setAttribute('aria-pressed',String(alternate));
     passes.forEach(({wins},i)=>{
       const btn=$('passes').children[i];
       btn.setAttribute('aria-pressed',String(i+1===pass));
-      btn.setAttribute('aria-label','Повтор '+(i+1)+', успешно '+wins+' из 48');
+      btn.setAttribute('aria-label',say('Pass ','Повтор ')+(i+1)+say(', succeeded in ',', успешно ')+wins+say(' of 48',' из 48'));
       btn.firstChild.style.height=(wins/48*50)+'px';
       btn.firstChild.className=wins<48?'drop':'';
       btn.children[1].textContent=wins;
     });
-    $('passScore').textContent='Повтор '+pass+' из 8 · успешно '+result.wins+' из 48';
-    $('caseNote').textContent=alternate?'Повторный опыт с теми же первыми десятью уроками. Изменили объём заказа № 11. Из-за дополнительного шага меняется и порядок обновления сети.':
-      selected===11?'Одни и те же веса отвечают за выбор действий в разных ситуациях. Посмотри, как повторы изменили выбор там, где воды уже достаточно.':
-      selected===12?'На следующем уроке сеть снова увидела, как менять объём. Все 48 заказов снова получились.':'Нажми на соседний урок, чтобы сравнить решение в той же ситуации.';
+    $('passScore').textContent=say('Pass ','Повтор ')+pass+say(' of 8 · succeeded in ',' из 8 · успешно ')+result.wins+say(' of 48',' из 48');
+    $('caseNote').textContent=alternate?say('The experiment again, with the same first ten lessons. The volume of order 11 was changed. The extra step also changes the order in which the network is updated.','Повторный опыт с теми же первыми десятью уроками. Изменили объём заказа № 11. Из-за дополнительного шага меняется и порядок обновления сети.'):
+      selected===11?say('The same weights decide the actions in different situations. See how the passes changed the choice where there is already enough water.','Одни и те же веса отвечают за выбор действий в разных ситуациях. Посмотри, как повторы изменили выбор там, где воды уже достаточно.'):
+      selected===12?say('In the next lesson the network saw again how to change the volume. All 48 orders work again.','На следующем уроке сеть снова увидела, как менять объём. Все 48 заказов снова получились.'):say('Press a neighboring lesson to compare the decision in the same situation.','Нажми на соседний урок, чтобы сравнить решение в той же ситуации.');
     rating('size',result.size);rating('off',result.off);
-    $('choice').textContent='Выбор сети — '+(result.choice==='power_off'?'выключить машину':'выставить 120 мл')+'.';
+    $('choice').textContent=say('The network’s choice: ','Выбор сети — ')+(result.choice==='power_off'?say('turn the machine off','выключить машину'):say('set 120 ml','выставить 120 мл'))+'.';
     steps('examSteps',help?result.alternative.trace:result.original.trace);
     $('rescue').hidden=!result.changed;
-    $('rescue').textContent=help?'Вернуть выбор сети':'Один раз выбрать второе действие';
+    $('rescue').textContent=help?say('Restore the network’s choice','Вернуть выбор сети'):say('Choose the second action once','Один раз выбрать второе действие');
     $('rescue').setAttribute('aria-pressed',String(help));
-    $('impact').textContent=help?'Успешно '+result.corrected+' из 48. В каждом из '+result.changed+' сбоев один раз выбрали 120 мл вместо выключения при достаточном запасе воды. Остальные шаги сеть сделала сама. Веса те же.':
-      result.loops?'В '+result.loops+' из 48 проверок сеть зациклилась на питании. После включения она снова видит те же условия и повторяет свой выбор.':
-      'Заказ готов. Сеть справилась с '+result.wins+' из 48 проверок.';
+    $('impact').textContent=help?say('Succeeded in ','Успешно ')+result.corrected+say(' of 48. In each of the ',' из 48. В каждом из ')+result.changed+say(' failures, 120 ml was chosen once instead of turning off with enough water in the tank. The network took the other steps itself. The weights are the same.',' сбоев один раз выбрали 120 мл вместо выключения при достаточном запасе воды. Остальные шаги сеть сделала сама. Веса те же.'):
+      result.loops?say('In ','В ')+result.loops+say(' of 48 checks the network got stuck on the power switch. After switching on it sees the same conditions again and repeats its choice.',' из 48 проверок сеть зациклилась на питании. После включения она снова видит те же условия и повторяет свой выбор.'):
+      say('The order is ready. The network handled ','Заказ готов. Сеть справилась с ')+result.wins+say(' of 48 checks.',' из 48 проверок.');
   }
   for(let n=9;n<=12;n++){
     const btn=document.createElement('button'),title=document.createElement('span');
-    title.textContent='Урок '+n;btn.append(title,document.createElement('b'));
+    title.textContent=say('Lesson ','Урок ')+n;btn.append(title,document.createElement('b'));
     btn.onclick=()=>{if(n<11)alternate=false;select(n)};
     $('lessons').append(btn);
   }
   for(let n=1;n<=8;n++){
     const btn=document.createElement('button'),number=document.createElement('span');
-    number.textContent='№'+n;btn.append(document.createElement('i'),document.createElement('b'),number);
+    number.textContent=say('#','№')+n;btn.append(document.createElement('i'),document.createElement('b'),number);
     btn.onclick=()=>{pass=n;help=false;render()};
     $('passes').append(btn);
   }

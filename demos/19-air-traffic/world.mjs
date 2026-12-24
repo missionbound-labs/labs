@@ -1,7 +1,8 @@
 // @ts-check
+import {say} from './lang.mjs';
 // Invented 2-D coordinates and clock. No real navigation data or units.
 export const duration=36, gap=46, lanes=[50,150,250];
-export const routes=['Север','Центр','Юг'];
+export const routes=[say('North','Север'),say('Center','Центр'),say('South','Юг')];
 /** @typedef {{id:string,at:number,east:boolean,entry:number,exit:number}} Ticket */
 /** @typedef {Ticket & {start:number,lane:number}} Flight */
 /** @typedef {{x:number,y:number,r:number,from:number,to:number}} Storm */

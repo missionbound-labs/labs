@@ -16,7 +16,7 @@ function escape(value) {
 export function explain(path, page) {
   const anchor = path.startsWith('demos/') ? /<header class="lab-hero">[\s\S]*?<\/header>/ :
     path === 'chess/index.html' ? /<section class="heading">[\s\S]*?<\/section>/ :
-    path === 'crema/transfer.html' ? /<h1>[\s\S]*?<\/p>/ : /<\/header>/;
+    path === 'crema/transfer.html' ? /<h1[ >][\s\S]*?<\/p>/ : /<\/header>/;
   const native = page.match(/<html lang="(en|ru|he)"/)?.[1];
   if (!native || !anchor.test(page) || page.includes('id="mb-guide"')) throw Error('Check guide placement in '+path);
   const languages = /** @type {(keyof typeof labels)[]} */(Object.keys(labels));

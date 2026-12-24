@@ -1,4 +1,5 @@
 // @ts-check
+import {say} from './lang.mjs';
 import {position,duration,lanes,rng} from './world.mjs';
 /** @typedef {import('./engine.mjs').Sector} Sector */
 /** @typedef {import('./world.mjs').Flight} Flight */
@@ -74,7 +75,7 @@ function cell(c,storm,t=0){
     }
   }
   c.fillStyle='#ffdb83';c.font='bold 14px monospace';c.textAlign='center';
-  c.fillText(active?'ϟ':'ϟ '+Math.ceil(storm.from-t)+'с',0,5);c.restore();
+  c.fillText(active?'ϟ':'ϟ '+Math.ceil(storm.from-t)+say('s','с'),0,5);c.restore();
 }
 /** @param {Context} c @param {Flight} f */
 function path(c,f,color='',w=1){

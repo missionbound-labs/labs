@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Crema · Бариста на новой машине</title><link rel="icon" href="data:,">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-ru="Crema · Бариста на новой машине">Crema · A barista on a new machine</title><link rel="icon" href="data:,">
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:24px;max-width:1150px;background:#f6f3ec;color:#173c33;font:16px/1.42 system-ui}
@@ -81,56 +81,56 @@ details{margin:12px 0 0}summary{padding:4px 0}
  #lessons{gap:4px}#lessons button{padding:7px 4px;text-align:center}#lessons b{font-size:16px}#lessons span{font-size:12px}
  .caseBox{padding:11px}#caseView header h2{font-size:20px}}
 </style></head><body>
-<header><strong>Crema</strong><span>Mission Bound Labs　/　18　·　Эксперимент</span></header>
-<h1>Как учится бариста</h1>
-<p>На машине B воду можно долить только при выключенном питании. Три сети получают одинаковые уроки. После каждого заказа проверяем их в 48 ситуациях.</p>
+<header><strong>Crema</strong><span data-ru="Mission Bound Labs　/　18　·　Эксперимент">Mission Bound Labs　/　18　·　Experiment</span><a id="language" style="color:inherit" href="?lang=ru" lang="ru" data-ru="English" data-href-ru="?lang=en">Русский</a></header>
+<h1 data-ru="Как учится бариста">Training a barista</h1>
+<p data-ru="На машине B воду можно долить только при выключенном питании. Три сети получают одинаковые уроки. После каждого заказа проверяем их в 48 ситуациях.">On machine B, water can be refilled only with the power off. Three networks get the same lessons. After every order we test them in 48 situations.</p>
 <main>
 <aside>
- <nav aria-label="Где проверять бариста"><button id="b">B · Новая машина</button><button id="a">A · Знакомая</button></nav>
+ <nav aria-label="Where to test the barista" data-ru-aria-label="Где проверять бариста"><button id="b" data-ru="B · Новая машина">B · New machine</button><button id="a" data-ru="A · Знакомая">A · Familiar</button></nav>
  <div class="settings">
- <select id="method" aria-label="Режим обучения"><option value="live">По одному заказу</option><option value="batch">Весь набор сразу</option></select>
- <label>Заказов <select id="count"><option>8</option><option selected>32</option><option>128</option></select></label>
- <label>Набор <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div>
- <div class="row"><h2>Успешные заказы</h2><span id="progress"></span></div>
- <div id="list" aria-label="Выбери сеть для повтора"></div>
+ <select id="method" aria-label="Training mode" data-ru-aria-label="Режим обучения"><option value="live" data-ru="По одному заказу">One order at a time</option><option value="batch" data-ru="Весь набор сразу">Whole set at once</option></select>
+ <label><span data-ru="Заказов">Orders</span> <select id="count"><option>8</option><option selected>32</option><option>128</option></select></label>
+ <label><span data-ru="Набор">Set</span> <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div>
+ <div class="row"><h2 data-ru="Успешные заказы">Successful orders</h2><span id="progress"></span></div>
+ <div id="list" aria-label="Choose a network to replay" data-ru-aria-label="Выбери сеть для повтора"></div>
  <div id="live">
- <svg id="plot" role="img" aria-label="Сколько заказов из 48 выполнено после каждого урока"></svg>
- <input type="range" min="0" max="32" value="0" id="timeline" aria-label="Посмотреть после учебного заказа">
+ <svg id="plot" role="img" aria-label="How many of 48 orders succeed after each lesson" data-ru-aria-label="Сколько заказов из 48 выполнено после каждого урока"></svg>
+ <input type="range" min="0" max="32" value="0" id="timeline" aria-label="View after a training order" data-ru-aria-label="Посмотреть после учебного заказа">
  <div class="controls">
- <button id="learn">▶ Обучать</button><button id="one">+1 заказ</button>
- <button id="restart" title="Сбросить обучение" aria-label="Сбросить обучение">↺</button>
- <select id="speed" aria-label="Скорость обучения"><option value="1500">½×</option><option value="750" selected>1×</option><option value="375">2×</option><option value="100">8×</option></select>
+ <button id="learn" data-ru="▶ Обучать">▶ Train</button><button id="one" data-ru="+1 заказ">+1 order</button>
+ <button id="restart" title="Reset training" data-ru-title="Сбросить обучение" aria-label="Reset training" data-ru-aria-label="Сбросить обучение">↺</button>
+ <select id="speed" aria-label="Training speed" data-ru-aria-label="Скорость обучения"><option value="1500">½×</option><option value="750" selected>1×</option><option value="375">2×</option><option value="100">8×</option></select>
  </div>
  <p id="lesson"></p>
- <small>По горизонтали — учебные заказы, по вертикали — успехи из 48. Выбери точку и сеть, затем нажми «Смотреть».</small>
+ <small data-ru="По горизонтали — учебные заказы, по вертикали — успехи из 48. Выбери точку и сеть, затем нажми «Смотреть».">Training orders run along the horizontal axis, successes out of 48 up the vertical one. Choose a point and a network, then press “Watch”.</small>
  </div>
- <button id="caseOpen" hidden>Почему 48 превратилось в 0?　Разобрать урок № 11 →</button>
- <details><summary>Как устроена проверка</summary>
- <p>Учитель показывает шаги на B. В живом режиме каждая сеть восемь раз повторяет шаги одного заказа, затем переходит к следующему. В режиме «Весь набор сразу» сети восемь раз проходят весь перемешанный набор. Результаты могут различаться.</p>
- <p>В каждой точке проверяем 48 ситуаций с самым большим объёмом кофе. Такого объёма на уроках нет. Меняются крепость, молоко, питание и запас воды. На заказ даётся десять действий. При совпадении результатов линии накладываются друг на друга.</p>
- <p>Во время повтора график показывает сохранённые состояния. Новые уроки начнутся, когда дойдёшь до конца записи. Смена набора, числа заказов или режима сбрасывает обучение.</p>
- <p>Обе машины выглядят одинаково. Сеть видит состояние и доступные команды. Машина скрывает недоступные действия и проверяет рецепт. Все вычисления идут в браузере.</p>
+ <button id="caseOpen" hidden data-ru="Почему 48 превратилось в 0?　Разобрать урок № 11 →">Why did 48 turn into 0?　Take lesson 11 apart →</button>
+ <details><summary data-ru="Как устроена проверка">How the test works</summary>
+ <p data-ru="Учитель показывает шаги на B. В живом режиме каждая сеть восемь раз повторяет шаги одного заказа, затем переходит к следующему. В режиме «Весь набор сразу» сети восемь раз проходят весь перемешанный набор. Результаты могут различаться.">The teacher demonstrates the steps on B. In live mode each network repeats the steps of one order eight times, then moves on to the next. In “Whole set at once” mode the networks go through the whole shuffled set eight times. The results may differ.</p>
+ <p data-ru="В каждой точке проверяем 48 ситуаций с самым большим объёмом кофе. Такого объёма на уроках нет. Меняются крепость, молоко, питание и запас воды. На заказ даётся десять действий. При совпадении результатов линии накладываются друг на друга.">At every point we test 48 situations with the largest coffee volume. That volume never appears in the lessons. Strength, milk, power and the water supply vary. Each order gets ten actions. Where results match, the lines overlap.</p>
+ <p data-ru="Во время повтора график показывает сохранённые состояния. Новые уроки начнутся, когда дойдёшь до конца записи. Смена набора, числа заказов или режима сбрасывает обучение.">During a replay the chart shows saved states. New lessons start once you reach the end of the recording. Changing the set, the number of orders or the mode resets the training.</p>
+ <p data-ru="Обе машины выглядят одинаково. Сеть видит состояние и доступные команды. Машина скрывает недоступные действия и проверяет рецепт. Все вычисления идут в браузере.">Both machines look the same. The network sees the state and the available commands. The machine hides unavailable actions and checks the recipe. Everything is computed in the browser.</p>
  </details>
 </aside>
 <section>
- <div id="stage"><canvas id="scene" aria-label="Кофемашина"></canvas><span id="tank"></span><span id="counter"></span></div>
+ <div id="stage"><canvas id="scene" aria-label="Coffee machine" data-ru-aria-label="Кофемашина"></canvas><span id="tank"></span><span id="counter"></span></div>
  <div class="pad">
- <div class="row"><span id="watching"></span><button id="base">Бариста с машины A</button></div>
+ <div class="row"><span id="watching"></span><button id="base" data-ru="Бариста с машины A">Barista from machine A</button></div>
  <p id="explain"></p>
  <small id="recipe"></small>
  <div id="action" role="status"></div><p id="reason"></p>
- <div class="controls"><button id="play">▶ Смотреть</button><button id="step">По шагам</button><button id="reset" aria-label="Начать сначала">↺</button></div>
+ <div class="controls"><button id="play" data-ru="▶ Смотреть">▶ Watch</button><button id="step" data-ru="По шагам">Step by step</button><button id="reset" aria-label="Start again" data-ru-aria-label="Начать сначала">↺</button></div>
  <div id="log"></div><small id="notice"></small>
- <button id="toggle">Включить адаптер</button>
+ <button id="toggle" data-ru="Включить адаптер">Turn the adapter on</button>
  </div>
 </section>
 </main>
 <dialog id="caseView" aria-labelledby="caseTitle">
- <header><div><small>С НУЛЯ　/　НАБОР 1　/　МАШИНА B</small>
- <h2 id="caseTitle">Как одна ошибка сорвала 48 заказов</h2></div>
- <button id="caseClose" aria-label="Закрыть разбор">×</button></header>
+ <header><div><small data-ru="С НУЛЯ　/　НАБОР 1　/　МАШИНА B">FROM SCRATCH　/　SET 1　/　MACHINE B</small>
+ <h2 id="caseTitle" data-ru="Как одна ошибка сорвала 48 заказов">How one mistake ruined 48 orders</h2></div>
+ <button id="caseClose" aria-label="Close the case study" data-ru-aria-label="Закрыть разбор">×</button></header>
  <div class="caseBody">
- <div id="lessons" aria-label="Результаты в конце уроков"></div>
+ <div id="lessons" aria-label="Results at the end of the lessons" data-ru-aria-label="Результаты в конце уроков"></div>
  <div class="caseGrid">
   <div class="caseBox">
    <h3 id="teacherTitle"></h3>
@@ -138,32 +138,32 @@ details{margin:12px 0 0}summary{padding:4px 0}
    <div id="teacherSteps"></div>
    <p id="lessonReason"></p>
    <div id="variant">
-    <nav aria-label="Объём на уроке 11"><button id="actual">Было · 40 мл</button><button id="alternate">А если 80 мл?</button></nav>
+    <nav aria-label="Volume in lesson 11" data-ru-aria-label="Объём на уроке 11"><button id="actual" data-ru="Было · 40 мл">As it was · 40 ml</button><button id="alternate" data-ru="А если 80 мл?">What if it were 80 ml?</button></nav>
     <hr>
-    <h3>Восемь повторов одного заказа</h3>
-    <small>Выбери повтор. Высота столбца показывает, сколько проверок прошла сеть из 48.</small>
+    <h3 data-ru="Восемь повторов одного заказа">Eight passes over one order</h3>
+    <small data-ru="Выбери повтор. Высота столбца показывает, сколько проверок прошла сеть из 48.">Choose a pass. The height of a bar shows how many of the 48 checks the network passed.</small>
     <div id="passes"></div>
     <div class="verdict" id="passScore"></div>
    </div>
    <small id="caseNote"></small>
   </div>
   <div class="caseBox">
-   <h3>Что выберет сеть при полном баке?</h3>
-   <small>Проверка на 120 мл. Питание включено, в баке 300 мл. Крепость и молоко выбраны. Ручка на 40 мл.</small>
+   <h3 data-ru="Что выберет сеть при полном баке?">What will the network choose with a full tank?</h3>
+   <small data-ru="Проверка на 120 мл. Питание включено, в баке 300 мл. Крепость и молоко выбраны. Ручка на 40 мл.">A check at 120 ml. The power is on and the tank holds 300 ml. Strength and milk are chosen. The knob is at 40 ml.</small>
    <div class="ratings">
-    <div>Выставить 120 мл <b id="sizeScore"></b></div><i><b id="sizeBar"></b></i>
-    <div>Выключить <b id="offScore"></b></div><i><b id="offBar"></b></i>
+    <div><span data-ru="Выставить 120 мл">Set 120 ml</span> <b id="sizeScore"></b></div><i><b id="sizeBar"></b></i>
+    <div><span data-ru="Выключить">Turn off</span> <b id="offScore"></b></div><i><b id="offBar"></b></i>
    </div>
-   <small>По центру ноль. Побеждает действие с большей оценкой.</small>
+   <small data-ru="По центру ноль. Побеждает действие с большей оценкой.">Zero is in the middle. The action with the higher score wins.</small>
    <p id="choice" class="verdict"></p>
    <hr>
-   <h3>Заказ с овсяным молоком</h3>
+   <h3 data-ru="Заказ с овсяным молоком">An order with oat milk</h3>
    <div id="examSteps"></div>
    <p id="impact" aria-live="polite"></p>
-   <button id="rescue">Один раз выбрать второе действие</button>
+   <button id="rescue" data-ru="Один раз выбрать второе действие">Choose the second action once</button>
   </div>
  </div>
- <p class="foot">Во всех 48 проверках ручка изначально стоит на 40 мл, а приготовить нужно 120 мл. В каждой проверке у сети есть десять шагов.</p>
+ <p class="foot" data-ru="Во всех 48 проверках ручка изначально стоит на 40 мл, а приготовить нужно 120 мл. В каждой проверке у сети есть десять шагов.">In all 48 checks the knob starts at 40 ml, and the order needs 120 ml. The network has ten steps in each check.</p>
  </div>
 </dialog>
 <script type="module" src="./transfer-ui.mjs"></script></body></html>

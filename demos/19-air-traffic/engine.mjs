@@ -1,4 +1,5 @@
 // @ts-check
+import {say} from './lang.mjs';
 import {closest,observe,forward,position,duration,lanes,routes} from './world.mjs';
 import weights from './weights.json' with {type:'json'};
 /** @typedef {import('./world.mjs').Ticket} Ticket */
@@ -10,7 +11,7 @@ import weights from './weights.json' with {type:'json'};
 /** @typedef {{mode:number,now:number,flights:Flight[],next:number,ready:number,blocks:number,answers:number,timeouts:number,
  * pending:Request|null,events:Event[],incidents:{time:number,x:number,y:number,id:string,other:string}[]}} Sector */
 export const timeout=8;
-export const titles=['Алгоритм','Нейросеть','Сеть + ядро','Сеть + ядро + вы'];
+export const titles=[say('Algorithm','Алгоритм'),say('Neural network','Нейросеть'),say('Network + kernel','Сеть + ядро'),say('Network + kernel + you','Сеть + ядро + вы')];
 /** @param {number} mode @returns {Sector} */
 export function sector(mode){
   return {mode,now:-1,flights:[],next:0,ready:0,blocks:0,answers:0,timeouts:0,pending:null,events:[],incidents:[]};
@@ -30,7 +31,7 @@ function risk(f,others){
 }
 /** @param {Flight} f @param {(Flight|Storm)[]} others */
 function reason(f,others){
-  for(const b of others)if(closest(f,b).unsafe)return 'id' in b?'сближение с '+b.id:'грозовая зона';
+  for(const b of others)if(closest(f,b).unsafe)return 'id' in b?say('conflict with ','сближение с ')+b.id:say('storm zone','грозовая зона');
   return '';
 }
 /** @param {Sector} s @param {Day} day */
@@ -59,17 +60,17 @@ function admit(s,day,path,human=false){
     const hit=closest(path,b);
     if(hit.unsafe){
       const {x,y}=position(path,hit.time);
-      s.incidents.push({time:hit.time,x,y,id:path.id,other:'id' in b?b.id:'гроза'});
+      s.incidents.push({time:hit.time,x,y,id:path.id,other:'id' in b?b.id:say('storm','гроза')});
     }
   }
   s.flights.push(path);s.next++;
-  log(s,(human?'Вы · ':'')+path.id+' → '+routes[path.lane],human?'human':'admit',path);
+  log(s,(human?say('You · ','Вы · '):'')+path.id+' → '+routes[path.lane],human?'human':'admit',path);
 }
 /** @param {Sector} s @param {Day} day @param {string} id @param {number} lane */
 export function respond(s,day,id,lane){
   if(s.mode!==3||!s.pending||s.pending.path.id!==id||s.now>=s.pending.at+timeout)throw Error('No matching request');
   if(lane===-1){
-    log(s,'Вы · '+id+' ждёт ещё 4 с','human',s.pending.path);
+    log(s,say('You · ','Вы · ')+id+say(' waits another 4 s',' ждёт ещё 4 с'),'human',s.pending.path);
     s.ready=s.now+4;
   }else{
     const option=menu(s,day).find(o=>o.path.lane===lane);
@@ -83,7 +84,7 @@ export function tick(s,day){
   s.now++;
   if(s.pending){
     if(s.now<s.pending.at+timeout)return;
-    log(s,s.pending.path.id+' · нет ответа, ждёт 2 с','timeout',s.pending.path);
+    log(s,s.pending.path.id+say(' · no answer, waits 2 s',' · нет ответа, ждёт 2 с'),'timeout',s.pending.path);
     s.timeouts++;s.pending=null;s.ready=s.now+2;return;
   }
   const ticket=day.tickets[s.next];
@@ -94,7 +95,7 @@ export function tick(s,day){
   const chosen=s.mode===0?paths.find(p=>!reason(p,others)):paths.find(p=>risk(p,others)<.5);
   if(!chosen){
     s.ready=s.now+2;
-    log(s,ticket.id+' · ждёт 2 с','wait',paths[0]);return;
+    log(s,ticket.id+say(' · waits 2 s',' · ждёт 2 с'),'wait',paths[0]);return;
   }
   const denied=s.mode>=2?reason(chosen,others):'';
   if(!denied){admit(s,day,chosen);return}
