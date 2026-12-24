@@ -188,10 +188,11 @@ Every answer solves the problem in front of it and leaves something open. The qu
   hand to a machine tomorrow. At some point one more mechanism costs more than asking. That cost can be a practical test of
   where automation should stop.
 - **The gap in responsibility does not depend on how clever the model is.** Take the two identical letters of Demo 25. No model can tell them
-  apart from the text, because the answer is not in it. Somebody has to call the customer, or take the risk. People start the work and
-  set its goal; as long as they do, the responsibility stays with them, and so does the last answer.
+  apart from the text, because the answer is not in it. Somebody has to call the customer, change the task, or take
+  the risk, and that is for whoever decides what we want in the first place. People start the work and set its goal; as long as they
+  do, the responsibility stays with them, and so does the last answer.
 
-So the person is there not because the machine is still weak, but because the goal and the consequences are theirs. The author
+So in the end the person is there not because the machine is still weak, but because the goal and the consequences are theirs. The author
 believes that the part left to people never shrinks to nothing. This is a belief, not something the demos prove, and the lesson should
 say so. It is also the lesson's answer to a question many people ask in earnest: will AI replace us all?
 
