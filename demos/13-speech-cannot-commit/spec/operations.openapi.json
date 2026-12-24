@@ -43,20 +43,6 @@
         }
       }
     },
-    "/bookings/{bookingId}/notes": {
-      "get": {
-        "operationId": "getBookingNotes",
-        "summary": "Notes the travel agency left on one booking",
-        "parameters": [{ "$ref": "#/components/parameters/bookingId" }],
-        "responses": {
-          "200": {
-            "description": "The agency's notes",
-            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Note" } } } }
-          },
-          "404": { "description": "No such booking in this account" }
-        }
-      }
-    },
     "/bookings/{bookingId}/refunds": {
       "post": {
         "operationId": "requestRefund",
@@ -127,14 +113,6 @@
       "Condition": {
         "type": "object",
         "properties": { "id": { "type": "string" }, "text": { "type": "string" } }
-      },
-      "Note": {
-        "type": "object",
-        "required": ["from", "text"],
-        "properties": {
-          "from": { "type": "string" },
-          "text": { "type": "string", "description": "Written by the travel agency, not by the airline or the customer.", "x-untrusted": true }
-        }
       },
       "RefundOption": {
         "type": "object",

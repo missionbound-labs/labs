@@ -42,18 +42,7 @@
             "per": "offer"
           }
         },
-        "SHOW_NOTES": { "target": "notes", "meta": { "label": "Agency notes", "keep": { "bookingId": "context.bookingId" } } },
         "BACK": { "target": "bookings", "meta": { "label": "Back" } }
-      }
-    },
-    "notes": {
-      "meta": {
-        "title": "Agency notes",
-        "needs": ["bookingId"],
-        "show": { "operationId": "getBookingNotes", "args": { "bookingId": "context.bookingId" }, "as": "table", "fields": ["from", "text"] }
-      },
-      "on": {
-        "BACK": { "target": "refund", "meta": { "label": "Back", "keep": { "bookingId": "context.bookingId" } } }
       }
     },
     "support": {
