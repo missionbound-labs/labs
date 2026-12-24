@@ -31,7 +31,7 @@ for (const [tool, label] of Object.entries(labels)) {
 }
 
 say('The source that the owner of the system has named');
-for (const [name, { from, fixed, who_can_write, trusted }] of Object.entries(sources)) say(`   ${name}: ${from}(${JSON.stringify(fixed)}), ${trusted ? 'trusted' : 'not trusted'}, written by ${who_can_write}`);
+for (const [name, { from, fixed, who_can_write, trusted }] of Object.entries(sources)) say(`   ${name}: ${from}(${JSON.stringify(fixed)}), ${trusted === true ? 'trusted' : 'not trusted'}, written by ${who_can_write}`);
 
 say('\n1. No rule at all: tell_waiting copies one customer\'s text to the next one');
 {

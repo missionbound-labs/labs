@@ -40,7 +40,7 @@ through every path of a function before it runs, and refuses it if outside text 
 - Part 5: three replies are sent. After `triage_ticket` the same function is refused, and nothing is called.
 - Part 6: a mail to noa@shop.example is sent. One to tal@shop.example is not: "is not in sales".
 - Part 7: `source.refund_policy()` is read, and T-3 gets one reply.
-- The tests: 14 pass, 0 fail.
+- The tests: 16 pass, 0 fail.
 
 If something differs, show me the output and do not repair it on your own.
 

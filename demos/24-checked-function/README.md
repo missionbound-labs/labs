@@ -50,8 +50,9 @@ belongs to a place. The owner can name one, in [`sources.json`](sources.json):
 }
 ```
 
-A function calls `source.refund_policy()`, with no arguments: there is no address to change. Everything that is not named and trusted counts as outside
-text. The question for the owner is who can write there. Neither the author of a function nor a model that drafts one can answer it for them: a function that
+A function calls `source.refund_policy()`, with no arguments: there is no address to change. Nothing is trusted by
+itself: a tool or a source counts as bringing outside text until its owner has written otherwise, and a label left out or misspelled counts as a yes. The
+question for the owner is who can write there. Neither the author of a function nor a model that drafts one can answer it for them: a function that
 passes the same address to `docs.read_page` itself is refused.
 
 The checker and the page know tools and sources only by these declarations, much as a compiler knows a function by its header. To check, they call none of them.

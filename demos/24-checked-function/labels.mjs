@@ -25,12 +25,16 @@ export const refused = (label, tainted) => tainted && label.acts_outside;
 
 /** The labels of the raw tools and of the named sources, in one list. @param {Labels} labels @param {Sources} sources @returns {Labels} */
 export function withSources(labels, sources) {
-  const all = { ...labels };
-  for (const [name, { from, trusted }] of Object.entries(sources)) {
+  /** @type {Labels} */
+  const all = {};
+  // Only what the owner wrote as false is harmless: a word left out or misspelled counts as a yes.
+  for (const [tool, label] of Object.entries(labels)) all[tool] = { reads_outside: label?.reads_outside !== false, acts_outside: label?.acts_outside !== false };
+  for (const [name, { from, fixed, who_can_write, trusted }] of Object.entries(sources)) {
     if (!name.startsWith('source.') || Object.hasOwn(labels, name)) throw new Error(`"${name}" cannot be the name of a source`);
     if (!Object.hasOwn(labels, from)) throw new Error(`"${name}" is made of "${from}", and nobody has labelled that`);
+    if (!fixed || typeof fixed !== 'object' || !who_can_write) throw new Error(`"${name}" must say what is fixed and who can write there`);
     // Only what the owner wrote as true is trusted. What the call does outside stays what the tool says.
-    all[name] = { reads_outside: trusted !== true, acts_outside: labels[from].acts_outside };
+    all[name] = { reads_outside: trusted !== true, acts_outside: all[from].acts_outside };
   }
   return all;
 }

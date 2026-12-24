@@ -22,7 +22,8 @@ class Tainted extends Error {}
  * @param {{ labels: import('./labels.mjs').Labels, sources?: import('./labels.mjs').Sources, tools: Record<string, Tool>, functions: string[], unchecked?: boolean }} options
  *   functions: the texts to publish; unchecked: publish them as they are, to see what the check is for
  */
-export function openRun({ labels: rawLabels, sources = {}, tools, functions, unchecked = false }) {
+export function openRun({ labels: rawLabels, sources: declared = {}, tools, functions, unchecked = false }) {
+  const sources = structuredClone(declared);
   const labels = withSources(rawLabels, sources);
   /** @type {Map<string, { fn: import('./language.mjs').Fn, label?: import('./labels.mjs').Label }>} */
   const published = new Map();
@@ -54,14 +55,15 @@ export function openRun({ labels: rawLabels, sources = {}, tools, functions, unc
       try {
         const result = run(it.fn, args, (tool, given, line) => {
           const named = Object.hasOwn(sources, tool) ? sources[tool] : undefined;
-          const raw = named && { tool: named.from, args: { ...named.fixed } };
+          const raw = named && { tool: named.from, args: structuredClone(named.fixed) };
           /** @type {Step} */
           const step = { tool, args: given, line, done: false, ...(raw && { raw }) };
           steps.push(step);
           // The same rule again at every call. For a checked function it never says no.
           if (refused(labels[tool], tainted)) throw new Tainted(`line ${line}: ${tool} acts outside, and this run has read outside text`);
           tainted ||= taints(labels[tool]);
-          const answer = raw ? tools[raw.tool](raw.args) : tools[tool](given);
+          // A copy, so that a function cannot write into what a tool keeps, and a later run read it back as trusted.
+          const answer = structuredClone(raw ? tools[raw.tool](raw.args) : tools[tool](given));
           step.done = true;
           return answer;
         });

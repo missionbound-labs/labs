@@ -92,7 +92,8 @@ function drawSources() {
   el('sources').replaceChildren(...Object.entries(named).map(([name, { from, fixed, who_can_write }]) => make('tr', '',
     make('td', '', make('code', '', `${name}()`)), make('td', '', make('code', '', `${from}(${JSON.stringify(fixed)})`)),
     make('td', '', who_can_write === 'the support leads' ? t(who_can_write, 'руководители поддержки') : who_can_write),
-    make('td', '', make('span', all[name].reads_outside ? 'tag in' : 'tag own', all[name].reads_outside ? t('brings outside text', 'приносит чужой текст') : t('trusted', 'доверенный'))))));
+    make('td', '', make('span', all[name].reads_outside ? 'tag in' : 'tag own', all[name].reads_outside ? t('brings outside text', 'приносит чужой текст') : t('trusted', 'доверенный')),
+      ...(all[name].acts_outside ? [' ', make('span', 'tag act', t('acts outside', 'действует снаружи'))] : [])))));
 }
 
 function draw() {
@@ -175,7 +176,7 @@ el('labels').append(...Object.keys(labels).map((tool) => make('tr', '', make('td
     box.type = 'checkbox';
     box.checked = labels[tool][which];
     box.setAttribute('aria-label', `${tool}: ${which === 'reads_outside' ? t('brings outside text', 'приносит чужой текст') : t('acts outside', 'действует снаружи')}`);
-    box.onchange = () => { labels[tool][which] = box.checked; draw(); };
+    box.onchange = () => { labels[tool][which] = box.checked; drawSources(); draw(); };
     return make('td', '', make('label', '', box));
   }))));
 drawSources();

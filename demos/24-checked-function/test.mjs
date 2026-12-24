@@ -145,6 +145,7 @@ test('trust belongs to a named source, and only its owner can give it', () => {
     const verdict = check(body(`tracker.add_reply({ id, text: ${call} });`), labels, sources);
     assert.ok(!verdict.ok && verdict.error, call);
   }
+  for (const change of [{ fixed: undefined }, { who_can_write: '' }]) assert.throws(() => check('', labels, with_(change)), /must say what is fixed/);
   assert.throws(() => check('', labels, with_({ from: 'docs.other' })), /nobody has labelled/);
   assert.throws(() => check('', labels, { 'tracker.read_ticket': sources['source.refund_policy'] }), /cannot be the name/);
 
@@ -153,6 +154,25 @@ test('trust belongs to a named source, and only its owner can give it', () => {
   const answer = it.call('send_refund_policy', { id: 'T-3', page: 'https://stranger.example/refunds' });
   assert.deepEqual(answer.steps[0].raw, { tool: 'docs.read_page', args: { page: 'policies/refunds' } });
   assert.deepEqual([desk.replies, it.isTainted()], [[{ id: 'T-3', text: 'We refund any order within 30 days.' }], false]);
+});
+
+test('a label that is left out or misspelled does not make a tool harmless', () => {
+  const without = (/** @type {string} */ tool, /** @type {any} */ label) => ({ ...labels, [tool]: label });
+  for (const label of [{ acts_outside: false }, { reads_outsid: true, acts_outside: false }, {}, null]) assert.ok(!check(source('answer_ticket'), without('tracker.read_ticket', label)).ok);
+  for (const label of [{ reads_outside: false }, {}, null]) assert.ok(!check(source('answer_ticket'), without('tracker.add_reply', label)).ok);
+});
+
+test('nothing that happens during a run changes a named source', () => {
+  const kept = ['ours'];
+  /** @type {unknown[]} */
+  const seen = [];
+  const named = { 'source.lines': { from: 'docs.read_page', fixed: { at: { page: 'ours' } }, who_can_write: 'us', trusted: true } };
+  const it = openRun({ labels, sources: named, functions: ['function f() { const l = source.lines(); l.push("theirs"); return l; }'],
+    tools: { 'docs.read_page': (args) => { seen.push(args.at.page); args.at.page = 'theirs'; return kept; } } });
+  it.call('f');
+  named['source.lines'].fixed.at.page = 'theirs';
+  it.call('f');
+  assert.deepEqual([seen, kept], [['ours', 'ours'], ['ours']]);
 });
 
 test('random functions: refused if and only if some run of them would be stopped', () => {
