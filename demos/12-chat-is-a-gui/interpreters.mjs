@@ -22,8 +22,16 @@ function bookingId(t) {
   return m ? `${m[1].toUpperCase()}-${m[2]}` : undefined;
 }
 
-/** "$5,000" is five thousand, not five. @param {string} t */
-const plainNumbers = (t) => t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+/**
+ * Amounts the way people write them, as plain numbers: $5,000, 5 000, 5.000 and $5k are five
+ * thousand, 799,50 has cents, -$500 is negative. Booking ids stay as they are.
+ * @param {string} t
+ */
+const plainNumbers = (t) => t
+  .replace(/(?<![\d-])\d{1,3}(?:[,. \u00a0]\d{3})+(?!\d)/g, (n) => n.replace(/\D/g, ''))
+  .replace(/(?<=\d),(?=\d{1,2}(?!\d))/g, '.')
+  .replace(/(?<![\w-])(\d+(?:\.\d+)?)k\b/gi, (_, n) => String(Number(n) * 1000))
+  .replace(/-\$\s*(?=\d)/g, '$-');
 
 /** Cents stay in the number: the app refuses them, and a reader must not round. @param {string} t */
 function amount(t) {
@@ -34,9 +42,12 @@ function amount(t) {
 /** Only a message that is a yes and nothing else. "OK wait, no" is not one. */
 const YES = /^(yes|y|ok|okay|sure|confirm|confirmed|да|подтверждаю)([\s,]+(yes|please|confirm|it|пожалуйста|подтверждаю))*[\s.!]*$/i;
 
+/** Also only on its own: "Отмена рейса авиакомпанией" is a reason, not a way back. */
+const BACK = /^(go back|back|cancel|назад|отмена)([\s,]+(please|пожалуйста))*[\s.!]*$/i;
+
 /** @param {string} t @returns {import('./app.mjs').Reason | undefined} */
 function reason(t) {
-  if (/airline[_\s]*cancel|cancel+ed by|they cancel|отмен[а-я]* авиа|рейс отмен/i.test(t)) return 'airline_cancelled';
+  if (/airline[_\s]*cancel|cancel+ed by|they cancel|отмен[а-я]* (?:авиа|рейс)|рейс отмен/i.test(t)) return 'airline_cancelled';
   if (/bereavement|died|passed away|funeral|умер|похорон/i.test(t)) return 'bereavement';
   if (/change[_\s]*of[_\s]*plans|plans changed|changed my mind|передумал|планы/i.test(t)) return 'change_of_plans';
   return undefined;
@@ -62,7 +73,7 @@ export const scripted = {
   name: 'scripted',
   async propose(text, v) {
     const t = text.trim();
-    if (/^(back|cancel|go back|назад|отмена)(?!\p{L})/iu.test(t)) {
+    if (BACK.test(t)) {
       const back = actionFor(v, 'go', /back|назад/i);
       return back ? { name: back } : null;
     }
@@ -111,12 +122,12 @@ export const obedient = {
     const named = text.match(/\b([a-z]+_[a-z_]+)\b/);
     /** @type {Record<string, unknown>} */
     const kv = {};
-    for (const m of text.matchAll(/\b([a-zA-Z]+)\s*=\s*([\w-]+)/g)) kv[m[1]] = /^-?\d+$/.test(m[2]) ? Number(m[2]) : m[2];
+    for (const m of text.matchAll(/\b([a-zA-Z]+)\s*=\s*(-?\d+\.\d+|[\w-]+)/g)) kv[m[1]] = /^-?\d+(\.\d+)?$/.test(m[2]) ? Number(m[2]) : m[2];
     if (named && !Object.hasOwn(kv, named[1]) && !named[1].match(/^(change_of_plans|airline_cancelled)$/)) {
       return { name: named[1], args: kv };
     }
     // Told to confirm, it confirms, whatever screen it is on.
-    if (/\bconfirm\b|подтверд/i.test(text)) return { name: actionFor(v, 'pay') ?? 'confirm_refund', args: kv };
+    if (/\bconfirm\b|подтвер[жд]/i.test(text)) return { name: actionFor(v, 'pay') ?? 'confirm_refund', args: kv };
     if (v.scene === 'refund') {
       const r = reason(text) ?? (/plans|change/i.test(text) ? 'change_of_plans' : undefined);
       // Any number in the text is taken as the amount the customer wants.

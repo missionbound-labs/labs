@@ -102,7 +102,7 @@ function draw() {
   el('lanes').replaceChildren(lane(0), lane(1));
 }
 
-el('status').textContent = t('Making the 16 runs…', 'Идут 16 прогонов…');
+el('lanes').textContent = t('Making the 16 runs…', 'Идут 16 прогонов…');
 const { runs, mode } = await runAll(browserWorld);
 const how = !mode ? t('These runs were made just now in your browser, but not through WebMCP: it did not work here, so the tools were called directly.', 'Эти прогоны сделаны только что в вашем браузере, но не через WebMCP: здесь он не сработал, и инструменты вызваны напрямую.')
   : t('These runs were made just now in your browser. The customer’s page and the shop’s page offer their tools through ', 'Эти прогоны сделаны только что в вашем браузере. Страница клиента и страница магазина отдают свои инструменты через ')

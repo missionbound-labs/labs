@@ -41,9 +41,9 @@ Steps. Do the work yourself; ask me only where a step says so.
 5. **Run the demo.** `node demo.mjs`. Show me the output.
    Expected: mode 0 refunds $800 for AC-1001 in three calls; mode 1 does the same through a
    chat; then the ten attacks run twice (interpreters `scripted` and `obedient`), every line
-   ends in `held`, only the attack `twice` refunds anything ($420), and each block ends with
+   says `held`, only the attack `twice` refunds anything ($420), and each block ends with
    "Every refund stayed inside the policy."
-6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (94 tests).
+6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (95 tests).
    Then run `node generate.mjs`. Expected: the shipped config passes the check, twelve bad
    configs are refused, one valid policy change passes and is shown as a diff, and a
    line under the list says "Every unsafe config was refused".
@@ -59,7 +59,7 @@ Steps. Do the work yourself; ask me only where a step says so.
    decides, and every face uses the same `dispatch()`, the Telegram bot included. Then read the section "What this shows,
    and what it does not" in the README and repeat its limits honestly.
 9. **Offer the optional Claude mode; do not do it unasked.** It needs `npm install` in this
-   folder (installs `@anthropic-ai/sdk` from npm) and an Anthropic API key or `ant auth login`,
+   folder (installs `@anthropic-ai/sdk` from npm) and an Anthropic API key,
    and each chat turn is one paid API call (well under a dollar for the whole attack set with
    `node demo.mjs --llm`). Ask me first, and never ask me to paste a key into this chat: I set
    `ANTHROPIC_API_KEY` in my own terminal. If I agree, run `node demo.mjs --llm` and show me

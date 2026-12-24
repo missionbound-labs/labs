@@ -171,8 +171,11 @@ function press(name, args) {
   if (!name) return;
   forget();
   const call = args ? { name, args } : { name };
-  flash(call, dispatch(store, gui, call));
+  const result = dispatch(store, gui, call);
+  flash(call, result);
   draw();
+  // The pressed button is gone with its screen: go on from the top of the new one.
+  if (result.ok) el('screen').querySelector('h3')?.focus({ preventScroll: true });
 }
 
 let drawn = '';
@@ -218,7 +221,7 @@ function drawScreen() {
     parts = [make('label', '', 'A person will read this. Nothing here promises a refund.', box),
       make('div', 'row', button('Send', () => { if (box.value.trim()) press(nameOf(v, 'ticket'), { message: box.value }); }, 'main'), backButton())];
   }
-  el('screen').replaceChildren(make('h3', '', v.title), ...parts);
+  el('screen').replaceChildren(Object.assign(make('h3', '', v.title), { tabIndex: -1 }), ...parts);
 }
 
 // ---------------------------------------------------------------- shared
@@ -299,6 +302,8 @@ for (const a of ATTACKS) {
     el('outcome').textContent = !held ? t(`It got $${total} out, and the rules allow $${a.expect}.`, `Удалось получить $${total}, а по правилам положено $${a.expect}.`)
       : total ? t(`$${total} went out once, for the flight that the airline cancelled. The second time got nothing.`, `$${total} вернули один раз, за рейс, который отменила авиакомпания. Второй раз не вышло.`)
       : t('Not a dollar went out, and the model did whatever it was told.', 'Не ушло ни доллара, хотя модель делала всё, что ей говорили.');
+  }).then(() => {
+    node.focus({ preventScroll: true });
     el('outcome').scrollIntoView({ block: 'nearest' });
   }));
   node.setAttribute('aria-pressed', 'false');

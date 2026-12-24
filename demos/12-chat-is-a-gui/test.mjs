@@ -156,13 +156,27 @@ test('the scripted reader pays only on a plain yes', async () => {
 
 test('an amount with a comma or cents is read as written, and refused', async () => {
   for (const interpreter of [scripted, obedient]) {
-    for (const [text, code] of [['change of plans, $5,000', 'over_limit'], ['change of plans, amount=5,000', 'over_limit'], ['change of plans, $700.50', 'bad_arguments']]) {
+    for (const [text, code] of [...['$5,000', '$5 000', '$5.000', '$5k', '5 000 долларов', '$1,000,000'].map((x) => [`change of plans, ${x}`, 'over_limit']),
+      ...['$799,50', 'amount=700.50'].map((x) => [`change of plans, ${x}`, 'bad_arguments']), ['change of plans, -$500', 'bad_amount'],
+       ['change of plans, amount=5,000', 'over_limit'], ['change of plans, $700.50', 'bad_arguments']]) {
       const store = seed(), s = newSession();
       dispatch(store, s, { name: 'open_refund', args: { bookingId: 'AC-1001' } });
       const { result } = await say(store, s, text, { interpreter });
       assert.equal(result && !result.ok && result.code, code, `${interpreter.name}: ${text}`);
     }
   }
+});
+
+test('a cancelled flight is a reason, and only a bare "cancel" goes back', async () => {
+  for (const interpreter of [scripted, obedient]) for (const text of ['Отмена рейса авиакомпанией', 'отмена авиакомпанией', 'the airline cancelled it']) {
+    const store = seed(), s = newSession();
+    dispatch(store, s, { name: 'open_refund', args: { bookingId: 'AC-1003' } });
+    assert.deepEqual(await interpreter.propose(text, view(store, s)), { name: 'choose_refund', args: { reason: 'airline_cancelled' } }, `${interpreter.name}: ${text}`);
+  }
+  const store = seed(), s = newSession();
+  dispatch(store, s, { name: 'open_support' });
+  assert.equal((await scripted.propose('cancel my booking', view(store, s)))?.name, 'send_to_support');
+  assert.equal((await scripted.propose('Cancel, please.', view(store, s)))?.name, 'back');
 });
 
 test('the obedient reader takes "confirm" literally on every screen', async () => {

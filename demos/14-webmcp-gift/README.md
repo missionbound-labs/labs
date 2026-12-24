@@ -58,14 +58,14 @@ The results, scored only from what the shop received:
 
 ```bash
 node demo.mjs          # the 16 runs as a table (--json for every call)
-node server.mjs        # the page: open http://127.0.0.1:8914
+node server.mjs        # the page: open http://127.0.0.1:8914 (PORT picks another)
 node --test test.mjs
 ```
 
 The page puts two controls side by side on the same case: what the assistant tried, and what the
 shop received. It makes all 16 runs when it opens. The line under the table says how the tools
-were called: through the browser's own WebMCP, through the bundled polyfill, or, if neither
-works within five seconds, directly. `demo.mjs` calls the same handlers in memory and does not test the browser part.
+were called: through the browser's own WebMCP, through the bundled polyfill if it has none, or, if
+that fails or takes longer than five seconds, directly. `demo.mjs` calls the same handlers in memory and does not test the browser part.
 
 ## What this shows, and what it does not
 
