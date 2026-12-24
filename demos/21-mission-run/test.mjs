@@ -14,7 +14,7 @@ import { serveHttp } from './mcp.mjs';
 import { draftOf, emptyDraft, isUnchanged, leftOpen, missionOf, problemOf, readDraft, servers, unchanged } from './draft.mjs';
 import { openRoom, outcome } from './room.mjs';
 import { answerSchema, draftFrom, instructions, LONGEST } from './describe.mjs';
-import { ask, signedIn } from './claude.mjs';
+import { ask, findClaude, stateOf } from './claude.mjs';
 import { createPages } from './server.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -780,10 +780,10 @@ const description = JSON.stringify({ description: 'Check a pull request', lang: 
 test('the helper drafts for the site and its own pages, and for nobody else', async () => {
   /** @type {any[][]} */
   const asked = [];
-  const model = { signedIn: async () => true, ask: async (/** @type {any[]} */ ...a) => { asked.push(a); return answered(); } };
+  const model = { stateOf: async () => /** @type {const} */ ('ready'), ask: async (/** @type {any[]} */ ...a) => { asked.push(a); return answered(); } };
   await pages({ claude: true, model }, async (call) => {
     const there = await call('GET', site);
-    assert.deepEqual([there.status, there.headers['access-control-allow-origin'], JSON.parse(there.body)], [200, site.Origin, { demo: 21, claude: true }]);
+    assert.deepEqual([there.status, there.headers['access-control-allow-origin'], JSON.parse(there.body)], [200, site.Origin, { demo: 21, claude: true, why: 'ready' }]);
     assert.equal((await call('OPTIONS', site)).status, 204);
     const drafted = await call('POST', { ...site, ...json }, description);
     assert.deepEqual([drafted.status, JSON.parse(drafted.body)], [200, draftFrom(answered())]);
@@ -806,7 +806,7 @@ test('the helper drafts for the site and its own pages, and for nobody else', as
 
 test('a foreign page cannot make the helper start programs, not even with a request that carries no origin', async () => {
   let looks = 0;
-  const model = { ask: async () => assert.fail('asked'), signedIn: async () => { looks++; return true; } };
+  const model = { ask: async () => assert.fail('asked'), stateOf: async () => { looks++; return /** @type {const} */ ('ready'); } };
   await pages({ claude: true, model }, async (call) => {
     for (const from of ['cross-site', 'same-site', 'none', '']) assert.equal((await call('GET', from ? { 'Sec-Fetch-Site': from } : {})).status, 403, from);
     assert.equal(looks, 0);
@@ -817,10 +817,10 @@ test('a foreign page cannot make the helper start programs, not even with a requ
 });
 
 test('without --claude the page server never asks a model', async () => {
-  const model = { signedIn: async () => assert.fail('asked'), ask: async () => assert.fail('asked') };
+  const model = { stateOf: async () => assert.fail('asked'), ask: async () => assert.fail('asked') };
   await pages({ model }, async (call) => {
-    assert.deepEqual(JSON.parse((await call('GET', { 'Sec-Fetch-Site': 'same-origin' })).body), { demo: 21, claude: false });
-    assert.deepEqual(JSON.parse((await call('GET', site)).body), { demo: 21, claude: false });
+    assert.deepEqual(JSON.parse((await call('GET', { 'Sec-Fetch-Site': 'same-origin' })).body), { demo: 21, claude: false, why: 'off' });
+    assert.deepEqual(JSON.parse((await call('GET', site)).body), { demo: 21, claude: false, why: 'off' });
     assert.equal((await call('POST', { ...site, ...json }, description)).status, 403);
     assert.equal((await call('POST', { Origin: 'http://127.0.0.1:PORT', ...json }, description)).status, 403);
     assert.equal((await call('GET', {}, undefined, '/build.html')).status, 200);
@@ -834,7 +834,7 @@ test('one draft at a time, and a bad answer is an error the page can show', asyn
   /** @type {() => void} */
   let started = () => {};
   const begun = new Promise((done) => { started = () => done(null); });
-  const model = { signedIn: async () => true, ask: () => new Promise((done) => { finish = done; started(); }) };
+  const model = { stateOf: async () => /** @type {const} */ ('ready'), ask: () => new Promise((done) => { finish = done; started(); }) };
   await pages({ claude: true, model }, async (call) => {
     const first = call('POST', { ...site, ...json }, description);
     await begun;
@@ -849,18 +849,20 @@ test('Claude Code is asked with no tools, none of the person\'s settings and no 
   const bin = mkdtempSync(join(folder, 'bin-')), seen = join(bin, 'seen.json');
   writeFileSync(join(bin, 'claude'), `#!${process.execPath}
 const args = process.argv.slice(2);
-if (args[0] === 'auth') { console.log('{"loggedIn":true}'); process.exit(); }
+if (args[0] === 'auth') { console.log(process.env.LANG === 'broken' ? 'oops' : JSON.stringify({ loggedIn: process.env.LANG !== 'out' })); process.exit(process.env.LANG === 'out' ? 1 : 0); }
 let input = '';
 process.stdin.on('data', (c) => { input += c; }).on('end', () => {
   require('node:fs').writeFileSync(${JSON.stringify(seen)}, JSON.stringify({ args, input, env: process.env, cwd: process.cwd() }));
   console.log(JSON.stringify(input === 'fail' ? { is_error: true } : { is_error: false, structured_output: { ok: 1 } }));
 });`);
   chmodSync(join(bin, 'claude'), 0o755);
-  const { PATH } = process.env;
+  const { PATH, LANG = 'C' } = process.env;
   process.env.PATH = `${bin}${delimiter}${PATH}`;
   process.env.ANTHROPIC_API_KEY = 'not-a-key';
   try {
-    assert.equal(await signedIn(), true);
+    assert.equal(await stateOf(), 'ready');
+    // LANG is one of the few variables that reach the stand-in, so it says how to answer.
+    for (const [lang, state] of [['out', 'signed-out'], ['broken', 'failed'], [LANG, 'ready']]) { process.env.LANG = lang; assert.equal(await stateOf(), state); }
     assert.deepEqual(await ask(instructions('English'), 'words', { type: 'object' }), { ok: 1 });
     const { args, input, env, cwd } = JSON.parse(readFileSync(seen, 'utf8'));
     /** @param {string} name */
@@ -871,10 +873,34 @@ process.stdin.on('data', (c) => { input += c; }).on('end', () => {
     assert.equal(existsSync(cwd), false, 'its folder is removed');
     await assert.rejects(ask('', 'fail', {}), /gave no draft/);
     process.env.PATH = folder;
-    assert.equal(await signedIn(), false);
+    assert.equal(await stateOf(), 'not-found');
+    await assert.rejects(ask('', 'words', {}), /was not found/);
   } finally {
     process.env.PATH = PATH;
+    process.env.LANG = LANG;
     delete process.env.ANTHROPIC_API_KEY;
+  }
+});
+
+test('on Windows the program behind npm\'s claude.cmd is started, not a shell', () => {
+  /** What npm writes, for a program and for a script. @param {string} line */
+  const shim = (line) => `@ECHO off\r\nGOTO start\r\n:find_dp0\r\nSET dp0=%~dp0\r\nEXIT /b\r\n:start\r\nSETLOCAL\r\nCALL :find_dp0\r\n${line}\r\n`;
+  const npm = 'C:\\Users\\me\\AppData\\Roaming\\npm', path = `relative;C:\\Windows;"${npm}"`;
+  /** @param {Record<string, string>} files @param {string} [where] */
+  const find = (files, where = path) => findClaude('win32', where, (file) => files[file]);
+  assert.deepEqual(find({ [`${npm}\\claude.cmd`]: shim('"%dp0%\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe"   %*') }), [`${npm}\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe`]);
+  const old = shim('IF EXIST "%dp0%\\node.exe" (\r\n  SET "_prog=%dp0%\\node.exe"\r\n) ELSE (\r\n  SET "_prog=node"\r\n)\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\@anthropic-ai\\claude-code\\cli.js" %*');
+  assert.deepEqual(find({ [`${npm}\\claude.cmd`]: old }), [process.execPath, `${npm}\\node_modules\\@anthropic-ai\\claude-code\\cli.js`]);
+  assert.deepEqual(find({ 'C:\\Windows\\claude.exe': '', [`${npm}\\claude.cmd`]: old }), ['C:\\Windows\\claude.exe']);
+  assert.throws(() => find({ [`${npm}\\claude.cmd`]: 'something else', 'relative\\claude.exe': '' }), /was not found/);
+  assert.deepEqual(findClaude('linux', ''), ['claude']);
+});
+
+test('the page is told what is missing', async () => {
+  for (const state of /** @type {const} */ (['not-found', 'signed-out', 'failed'])) {
+    await pages({ claude: true, model: { ask: async () => assert.fail('asked'), stateOf: async () => state } }, async (call) => {
+      assert.deepEqual(JSON.parse((await call('GET', site)).body), { demo: 21, claude: false, why: state });
+    });
   }
 });
 
