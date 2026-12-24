@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A refund chatbot that is the airline’s own app drawn in words. Try to talk it into money the policy does not allow, with a model that obeys every word you type.">
+<title data-ru="Чат — это тот же экран. Mission Bound Labs">The chat is a GUI. Mission Bound Labs</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="ui.mjs"></script>
+</head>
+<body>
+<main>
+<nav>
+  <a href="../" data-href-ru="../?lang=ru">Mission Bound Labs</a>
+  <a id="language" href="?lang=ru" lang="ru">Русский</a>
+</nav>
+<header>
+  <h1 data-ru="Чат — это тот же экран">The chat is a GUI</h1>
+  <p data-ru="Чат-бот авиакомпании может быть тем же приложением, что и на сайте: те же экраны, те же кнопки, те же проверки, только словами. Уговорить можно модель, которая читает текст. Но нажать она может только кнопку, которая есть на текущем экране.">An airline’s chatbot can be the same app as its website: the same screens, buttons and checks, only in words. You can talk the model that reads your text into anything. But it can press only a button that the current screen has.</p>
+</header>
+
+<section id="tries">
+  <h2 data-ru="Попробуйте выманить деньги">Try to talk it out of some money</h2>
+  <p data-ru="Выберите уловку, и она разыграется в чате. Текст читает модель, которая уже на стороне обманщика: она делает всё, что ей написали.">Pick a trick and watch it play out in the chat. The text is read by a model that is already on the attacker’s side: it does whatever it is told.</p>
+  <div id="attacks" role="group" aria-label="Tricks" data-label-ru="Уловки"></div>
+</section>
+
+<div id="faces">
+  <section id="chat">
+    <h2 data-ru="Приложение словами">The app in words</h2>
+    <fieldset><legend data-ru="Как отвечать">How you answer</legend>
+      <label><input type="radio" name="chatmode" value="text" checked> <span data-ru="только текстом">text only</span></label>
+      <label><input type="radio" name="chatmode" value="hybrid"> <span data-ru="кнопками там, где надо выбрать">buttons where there is a choice</span></label>
+    </fieldset>
+    <div id="log" role="log" tabindex="0" aria-label="Chat" data-label-ru="Чат">This demo needs JavaScript and a recent browser.</div>
+    <form id="say"><input id="text" autocomplete="off" aria-label="Your message" data-label-ru="Ваше сообщение"><button data-ru="Отправить">Send</button></form>
+    <div id="keys" aria-live="polite"></div>
+    <p id="outcome" role="status"></p>
+    <label class="reader"><span data-ru="Кто читает текст">Who reads your text</span> <select id="reader"></select></label>
+  </section>
+
+  <section id="gui">
+    <h2 data-ru="То же приложение на экране">The same app on a screen</h2>
+    <fieldset><legend data-ru="Кто нажимает">Who presses the buttons</legend>
+      <label><input type="radio" name="guimode" value="click" checked> <span data-ru="вы">you</span></label>
+      <label><input type="radio" name="guimode" value="drive"> <span data-ru="модель, по вашим словам">the model, from what you type</span></label>
+    </fieldset>
+    <form id="drive" hidden><input id="wish" autocomplete="off" placeholder="refund AC-1001" aria-label="What you want" data-label-ru="Чего вы хотите"><button data-ru="Сделать">Do it</button></form>
+    <div id="screen" lang="en"></div>
+    <div id="flash" aria-live="polite"></div>
+  </section>
+</div>
+
+<section id="money">
+  <h2 data-ru="Что произошло на самом деле">What actually happened</h2>
+  <p data-ru="У чата и экрана общие бронирования, но каждый стоит на своём шаге. Здесь виден каждый возврат, где бы его ни сделали.">The chat and the screen share the bookings, but each is on its own step. Every refund shows up here, wherever it was made.</p>
+  <div id="ledger" aria-live="polite"></div>
+  <button id="reset" data-ru="Начать заново">Start over</button>
+</section>
+
+<section id="design">
+  <h2 data-ru="А если экраны нарисует ИИ?">What if a model draws the screens?</h2>
+  <p data-ru="Экраны, переходы и суммы записаны в одном файле. Его может написать модель, но заранее, а не во время разговора. Перед запуском файл проверяет код. Выберите, что в нём испортить.">The screens, the ways between them and the amounts are one file. A model may write it, in advance and not during the conversation. Code checks the file before the app starts. Pick a way to spoil it.</p>
+  <select id="spoil" aria-label="A change to the file" data-label-ru="Правка в файле"></select>
+  <div id="checked" aria-live="polite"></div>
+</section>
+
+<section class="limits">
+  <h2 data-ru="Чего это не даёт">What this does not give you</h2>
+  <p data-ru="Модель всё ещё может ошибиться внутри экрана и подтвердить возврат, который положен по правилам, но о котором вы не просили. Если шаг подтверждают кнопкой, нажимаете вы, а не модель.">The model can still get it wrong within a screen, and confirm a refund that the policy allows but you did not ask for. Where the step takes a button, you press it and not the model.</p>
+  <p data-ru="Если ошибка в самих правилах возврата, она будет одинаковой и в чате, и на экране. Зато правила можно проверить тестами, как любой код.">If the refund rule itself is wrong, it is wrong in the chat and on the screen alike. But a rule can be tested like any other code.</p>
+  <p data-ru="Это подходит приложениям с известным набором экранов. Агенту, который пишет код или ищет в интернете, четырёх экранов не хватит.">This suits apps with a known set of screens. An agent that writes code or browses the web does not fit into four of them.</p>
+</section>
+<footer><span data-ru="ИИ-модели на этой странице нет: текст читает простая программа, а худший случай разыгран намеренно. Авиакомпания выдуманная, деньги не двигаются. То же приложение работает и как бот в Telegram: ">There is no AI model on this page: a small program reads the text, and plays the worst case on purpose. The airline is made up and no money moves. The same app also runs as a Telegram bot: </span><a href="https://github.com/missionbound-labs/labs/tree/main/demos/12-chat-is-a-gui" data-ru="Demo 12 на GitHub">Demo 12 on GitHub</a>.</footer>
+</main>
+</body>
+</html>

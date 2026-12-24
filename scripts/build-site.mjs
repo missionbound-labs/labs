@@ -58,6 +58,7 @@ const bundles = [
   ['21-mission-run','runs',['index.html','build.html','report.html','style.css','ui.mjs','build-ui.mjs','report-ui.mjs','view.mjs','draft.mjs','room.mjs','mission.mjs','agent.mjs','toys.mjs','answers.mjs',
     'mission.json','mission-unpinned.json','mission-report.json']],
   ['20-jev-bill','jev',['index.html','lab.mjs','engine.mjs','style.css','replay.json','DATA_LICENSE.md','TYPESAFE-LICENSE.txt']],
+  ['12-chat-is-a-gui','chat-gui',['index.html','style.css','ui.mjs','app.mjs','app.config.json','config.mjs','chat.mjs','interpreters.mjs','attacks.mjs','bad-configs.mjs']],
   ['17-ai-chess-arena','chess',['index.html','ui.mjs','arena.css','replay.json']],
   ['19-air-traffic','air-traffic',['index.html','style.css','app.mjs','world.mjs','engine.mjs','radar.mjs','weights.json',
     'lang.mjs','capacity.html','capacity.css','capacity.mjs','race.mjs','benchmark.mjs','learn.mjs','coach.mjs','policy.json','scorecard.mjs']]

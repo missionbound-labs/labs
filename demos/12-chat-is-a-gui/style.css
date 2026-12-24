@@ -1,0 +1,96 @@
+* { box-sizing: border-box }
+:root {
+  --ink: #14263d; --weak: #55657a; --paper: #eaf0f6; --card: #fff; --line: #c3cfdc;
+  --sky: #1c5fa8; --bad: #b3261e; --badbg: #fcebe9; --good: #17694a; --goodbg: #e4f3ec; --tag: #ffd45e;
+  --sign: "Avenir Next", "Segoe UI Semibold", "Trebuchet MS", system-ui, sans-serif;
+  --mono: Consolas, ui-monospace, "DejaVu Sans Mono", monospace;
+}
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif }
+main { width: min(1180px, 94%); margin: auto }
+nav { display: flex; justify-content: space-between; padding: 14px 0 }
+a { color: var(--sky) }
+h1, h2, h3 { font-family: var(--sign); line-height: 1.2 }
+h1 { font-size: clamp(36px, 5.6vw, 58px); margin: 12px 0; letter-spacing: -.02em }
+h2 { font-size: 22px; margin: 0 0 8px }
+header p { max-width: 74ch; font-size: 18px; margin: 0 0 20px }
+main > section { margin: 38px 0 }
+main > section > p { max-width: 76ch; margin: 0 0 12px }
+#tries { margin-top: 24px }
+[hidden] { display: none !important }
+button, select, input { font: inherit; color: inherit }
+button { cursor: pointer; background: var(--card); border: 1px solid #8495a8; border-radius: 6px; padding: 7px 14px; min-height: 42px }
+button:hover:enabled { border-color: var(--ink) }
+button:disabled, input:disabled { opacity: .5; cursor: default }
+button.main { background: var(--sky); border-color: var(--sky); color: white }
+input:not([type=radio]), select { background: var(--card); border: 1px solid #8495a8; border-radius: 6px; padding: 7px 10px; min-height: 42px; max-width: 100% }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px }
+code { font-family: var(--mono); font-size: .92em; overflow-wrap: anywhere }
+
+#attacks { display: flex; flex-wrap: wrap; gap: 8px }
+#attacks button { text-align: start }
+#attacks button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: white; opacity: 1 }
+#outcome { min-height: 3em; margin: 0; font-weight: 600; font-size: 18px }
+#outcome.good { color: var(--good) }
+#outcome.bad { color: var(--bad) }
+
+#faces { display: grid; grid-template-columns: 1fr 1fr; gap: 24px }
+#faces > section { background: var(--card); border-radius: 12px; padding: 18px 20px; min-width: 0; display: flex; flex-direction: column }
+fieldset { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 2px 18px; align-items: center }
+legend { float: left; color: var(--weak); padding: 0 }
+fieldset label { display: flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer }
+input[type=radio] { width: 18px; height: 18px; margin: 0; accent-color: var(--sky) }
+form { display: flex; gap: 8px; margin: 10px 0 }
+form input { flex: 1; min-width: 0 }
+
+#log { height: 400px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: #f7fafc }
+.msg { margin: 0 0 14px; max-width: 92% }
+.msg > p:first-child { margin: 0; padding: 8px 12px; border-radius: 12px; width: fit-content; white-space: pre-line; overflow-wrap: anywhere }
+.msg.bot > p:first-child { background: var(--card); border: 1px solid var(--line); border-start-start-radius: 2px }
+.msg.you { margin-inline-start: auto }
+.msg.you > p:first-child { background: var(--sky); color: white; margin-inline-start: auto; border-end-end-radius: 2px }
+.asked { font-size: 14px; color: var(--weak); margin: 4px 2px 0 }
+.asked b { font-weight: 600; color: var(--good) }
+.asked.no b { color: var(--bad) }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
+
+#keys { border-top: 1px solid var(--line); padding-top: 12px; min-height: 92px }
+#keys p { margin: 0 0 6px; font-size: 14px; color: var(--weak) }
+.key { display: inline-block; font: 14px/26px var(--mono); border: 1px solid #8495a8; border-bottom-width: 3px; border-radius: 6px; padding: 0 9px; margin: 0 6px 6px 0; background: #f7fafc }
+.key.none { border: 1px dashed var(--bad); color: var(--bad); background: var(--badbg); line-height: 28px }
+.reader { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; color: var(--weak); font-size: 15px }
+.reader select { color: var(--ink) }
+
+#screen { border: 1px solid var(--line); border-top: 8px solid var(--sky); border-radius: 8px; padding: 16px; flex: 1; min-height: 340px }
+#screen h3 { margin: 0 0 12px; font-size: 20px }
+#screen .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px }
+.booking { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; border-bottom: 1px solid var(--line); padding: 10px 0 }
+.booking strong { font-family: var(--sign) }
+.booking small { grid-column: 1; color: var(--weak); font-size: 14px }
+.booking button { grid-column: 2; grid-row: 1 / span 2 }
+#screen label { display: block; margin: 12px 0 4px; font-size: 15px }
+#screen select, #screen input, #screen textarea { width: 100% }
+#screen textarea { font: inherit; border: 1px solid #8495a8; border-radius: 6px; padding: 8px 10px }
+#screen .why { font-size: 14px; color: var(--weak); margin: 8px 0 0 }
+#flash:not(:empty) { margin-top: 12px }
+#flash p:not(.asked), #checked p.verdict { margin: 0; padding: 9px 12px; border-radius: 6px; background: var(--goodbg); color: var(--good) }
+#flash p.no:not(.asked), #checked p.verdict.no { background: var(--badbg); color: var(--bad) }
+
+table { border-collapse: collapse; background: var(--card); width: min(760px, 100%); margin-bottom: 10px }
+th, td { text-align: start; padding: 9px 14px; border-bottom: 1px solid var(--line) }
+#ledger > p { margin: 0 0 12px }
+#checked { margin-top: 12px; max-width: 860px }
+#checked ul { margin: 10px 0 0; padding: 0; list-style: none }
+#checked li { padding: 3px 0 }
+
+.limits { border-top: 2px solid var(--line); padding-top: 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 28px }
+.limits h2 { grid-column: 1 / -1 }
+.limits p { margin: 0 !important }
+footer { padding: 0 0 44px; font-size: 15px; color: var(--weak) }
+
+@media (max-width: 860px) {
+  #faces, .limits { grid-template-columns: 1fr }
+  #faces > section { padding: 14px }
+  header p { font-size: 17px }
+  th, td { padding: 8px }
+  #screen { min-height: 0 }
+}

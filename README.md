@@ -42,6 +42,7 @@ changes your setup, and to stop if something it needs is missing.
 | 03 | [A mandate the ticket cannot change](demos/03-mandate-gate/) | A Cedar policy at the gateway checks the session mandate on every MCP tool call, so in a read-only session a support ticket that tells the agent to export the database gets DENY with the policy's name, and the tool never runs | Your machine | [AGENT-PROMPT.md](demos/03-mandate-gate/AGENT-PROMPT.md) |
 | 04 | [A temporal rule remembers tools, not data](demos/04-temporal-gate/) | A Dogwood temporal rule stops an injected export after the session read a ticket; the same text through another tool gets past it: call history is not data provenance | Your machine | [AGENT-PROMPT.md](demos/04-temporal-gate/AGENT-PROMPT.md) |
 | 05 | [A per-session budget that the caller can reset](demos/05-policy-blindspots/) | AgentCore Policy keeps a temporal budget per policy session, and the caller names the session: a new session id starts the budget again | AWS | [AGENT-PROMPT.md](demos/05-policy-blindspots/AGENT-PROMPT.md) |
+| 12 | [The chat is a GUI](demos/12-chat-is-a-gui/) | One refund app as a GUI, a chat, a hybrid, a GUI that a model drives and a Telegram bot: every face sends the same calls, each screen checks them, so no prompt gets a refund the policy does not allow | Browser or your machine | [AGENT-PROMPT.md](demos/12-chat-is-a-gui/AGENT-PROMPT.md) |
 | 13 | [Speech without the right to commit](demos/13-speech-cannot-commit/) | A support bot may say anything, but only a card drawn from the refund policy can be accepted: of seven recorded answers, five promise more than the policy when the words bind, none when only cards do | Browser or your machine | [AGENT-PROMPT.md](demos/13-speech-cannot-commit/AGENT-PROMPT.md) |
 | 17 | [AI Chess Arena](demos/17-ai-chess-arena/) | Compare free play, move validation and a menu of legal moves. | Browser or your machine | [Agent setup](demos/17-ai-chess-arena/AGENT-PROMPT.md) |
 | 18 | [Crema • 3D coffee machine](demos/18-coffee-machine/) | Hand off an order, retrain a barista or compare two cafés. | Browser or your machine | [Agent setup](demos/18-coffee-machine/AGENT-PROMPT.md) |
@@ -72,6 +73,10 @@ It also has an idea for [a guided path](PLANNED.md#a-guided-path-yes-but-what-if
 Demos 03, 04 and 05 tell one story: a support agent reads a ticket with an injected instruction.
 Demo 03 stops it with a session mandate, Demo 04 with a temporal rule (and shows where that
 rule goes blind), and Demo 05 moves the same idea to a live AgentCore Gateway.
+
+Demo 12 stands apart and needs none of the others. It moves the same idea from the gateway into
+the app: a chatbot that is the app's GUI drawn in words, so each screen decides which calls
+exist and a prompt can only propose one of them.
 
 ## Or run it yourself
 
