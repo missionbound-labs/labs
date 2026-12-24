@@ -1,6 +1,26 @@
 // @ts-check
 // Each entry pairs a takeaway with an action, an observation and a design principle.
 export const lessons = {
+  'speech/index.html': {
+    ru: [
+      'Кто отвечает за обещание, которое дал бот?',
+      'Перепишите ответ бота: пообещайте лишнее так, чтобы фильтр слов ничего не заметил. Потом примите карточку во втором чате, если она есть.',
+      'Сравните, что изменилось. В первом чате с каждым вашим словом меняется то, что сказала авиакомпания. Во втором карточки остаются прежними.',
+      'Проверить смысл свободной речи код не может. Зато он может решить, что именно обязывает: только карточка, которую система заполнила по правилам.'
+    ],
+    en: [
+      'Who answers for a promise that the bot made?',
+      'Rewrite the bot’s answer: promise too much without the word filter noticing. Then accept a card in the second chat, if there is one.',
+      'Compare what changed. In the first chat, every word of yours changes what the airline has said. In the second, the cards stay as they were.',
+      'Code cannot check what free speech means. It can settle what binds: only a card that the system filled in from the policy.'
+    ],
+    he: [
+      'מי אחראי להבטחה שהבוט נתן?',
+      'כתבו מחדש את תשובת הבוט: הבטיחו יותר מדי בלי שמסנן המילים ישים לב. אחר כך אשרו כרטיס, אם יש כזה.',
+      'השוו מה השתנה. בצ׳אט הראשון כל מילה שלכם משנה את מה שחברת התעופה אמרה. בצ׳אט השני הכרטיסים נשארים כמו שהיו.',
+      'קוד לא יכול לבדוק את המשמעות של דיבור חופשי. הוא כן יכול לקבוע מה מחייב: רק כרטיס שהמערכת מילאה לפי הכללים.'
+    ]
+  },
   'functions/index.html': {
     ru: [
       'Можно ли проверить код инструмента до того, как его получит агент?',

@@ -11,6 +11,7 @@ can request a translated guide. Crema updates the guide when the machine languag
 | Browser experiment | Source in this repository |
 | --- | --- |
 | `/runs/` | Demo 21 shows two runs of one mission side by side, with the rules, script and toy servers of the terminal version. |
+| `/speech/` | Demo 13 lets you write a support bot’s answer and compares two chats: one where its words bind, one where only a card does. Policy, cards and word filter are those of the terminal version. |
 | `/functions/` | Demo 24 checks a function written over labelled tools, with the checker and gateway of the terminal version. |
 | `/jev/` | Demo 20 replays Jev decisions and compares four simulated payment policies. |
 | Missing tool, code review and support ticket | `site/demos/` contains browser simulations adapted from the author's earlier work. The corresponding gateways live in Demos 01–03. |
@@ -28,7 +29,7 @@ npm run build
 npx wrangler dev
 ```
 
-Check all twelve links from the homepage. Try the filters and switch between `/?lang=ru`, `/?lang=he` and `/?lang=en`.
+Check every link from the homepage. Try the filters and switch between `/?lang=ru`, `/?lang=he` and `/?lang=en`.
 
 ## Crema
 Try changing languages during a pour. The build creates a static directory called `dist`

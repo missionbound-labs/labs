@@ -17,6 +17,8 @@ const text={
   top:['Back to top ↑','Наверх ↑','חזרה למעלה ↑']
 };
 const labs=[
+  ['13','promise','speech/','control','EN · RU','#f6dfd3',
+    ['Speech Without Power','Речь без права обязывать','דיבור בלי סמכות'],['A support bot promises a refund it should not. Write its answer, and see what the customer can hold you to.','Бот поддержки обещает лишний возврат. Напишите ответ за него и проверьте, что клиент сможет потребовать.','בוט התמיכה מבטיח החזר שלא מגיע. כתבו את התשובה במקומו ובדקו מה הלקוח יכול לדרוש.']],
   ['24','paths','functions/','control','EN · RU','#e9e3d0',
     ['Checked Before It Runs','Проверено до запуска','נבדק לפני ההרצה'],['A tool can be a whole function. Find the path on which a stranger’s text gets out, before anybody runs it.','Инструмент может быть целой функцией. Найдите путь, на котором чужой текст уходит наружу, ещё до запуска.','כלי יכול להיות פונקציה שלמה. מצאו את המסלול שבו טקסט של זר יוצא החוצה, עוד לפני ההרצה.']],
   ['21','cabins','runs/','control','EN · RU','#d8e2f0',
