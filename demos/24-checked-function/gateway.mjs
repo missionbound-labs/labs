@@ -62,10 +62,10 @@ export function openRun({ labels: rawLabels, sources: declared = {}, tools, func
           // The same rule again at every call. For a checked function it never says no.
           if (refused(labels[tool], tainted)) throw new Tainted(`line ${line}: ${tool} acts outside, and this run has read outside text`);
           tainted ||= taints(labels[tool]);
-          // A copy, so that a function cannot write into what a tool keeps, and a later run read it back as trusted.
-          const answer = structuredClone(raw ? tools[raw.tool](raw.args) : tools[tool](given));
+          const answer = raw ? tools[raw.tool](structuredClone(raw.args)) : tools[tool](given);
           step.done = true;
-          return answer;
+          // A copy, so that a function cannot write into what a tool keeps, and a later run read it back as trusted.
+          return structuredClone(answer);
         });
         return { result, steps };
       } catch (e) {

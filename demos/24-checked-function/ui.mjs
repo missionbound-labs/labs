@@ -59,7 +59,7 @@ const code = /** @type {HTMLTextAreaElement} */ (el('code')), lines = el('lines'
 const down = /** @type {HTMLButtonElement} */ (el('down')), up = /** @type {HTMLButtonElement} */ (el('up'));
 const load = async (/** @type {string} */ file) => (await fetch(file)).text();
 /** @type {import('./labels.mjs').Labels} */
-const labels = JSON.parse(await load('labels.json'));
+const labels = withSources(JSON.parse(await load('labels.json')), {});
 /** @type {import('./labels.mjs').Sources} */
 const named = JSON.parse(await load('sources.json'));
 const sources = Object.fromEntries(await Promise.all(Object.keys(samples).map(async (name) => [name, (await load(`functions/${name}.js`)).trimEnd()])));

@@ -2,6 +2,7 @@
 // @ts-check
 // A function over several raw tools, before and after somebody checks it. No model, no network, nothing to install.
 
+import { withSources } from './labels.mjs';
 import { readFile } from 'node:fs/promises';
 import { check, explain } from './check.mjs';
 import { openRun } from './gateway.mjs';
@@ -9,7 +10,7 @@ import { openDesk } from './toys.mjs';
 
 const text = (/** @type {string} */ file) => readFile(new URL(file, import.meta.url), 'utf8');
 /** @type {import('./labels.mjs').Labels} */
-const labels = JSON.parse(await text('labels.json'));
+const labels = withSources(JSON.parse(await text('labels.json')), {});
 /** @type {import('./labels.mjs').Sources} */
 const sources = JSON.parse(await text('sources.json'));
 const source = (/** @type {string} */ name) => text(`functions/${name}.js`);

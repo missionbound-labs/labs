@@ -173,6 +173,8 @@ test('nothing that happens during a run changes a named source', () => {
   named['source.lines'].fixed.at.page = 'theirs';
   it.call('f');
   assert.deepEqual([seen, kept], [['ours', 'ours'], ['ours']]);
+  const unlabelled = check('function g() { source.lines(); }', { 'docs.read_page': /** @type {any} */ ({}) }, named);
+  assert.ok(unlabelled.ok && unlabelled.label.acts_outside);
 });
 
 test('random functions: refused if and only if some run of them would be stopped', () => {
