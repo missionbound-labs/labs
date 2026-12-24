@@ -183,10 +183,10 @@ Every answer solves the problem in front of it and leaves something open. The qu
 | 10 | **A person.** The world limits in advance what such a case can cost. For what is still left, we ask a person | …? The answer stays the same | Nothing yet |
 
 **Why it ends with a person.** Each answer shrinks the place where something can still go wrong. At some point the rest is so small
-that one more mechanism costs more than asking. That cost is a practical test of where automation should stop.
+that one more mechanism costs more than asking. That cost can be a practical test of where automation should stop.
 
-There is also a reason that is not about cost. People start the work and set its goal, so the responsibility stays with them, and so does
-the last answer. The gap may keep shrinking as automation grows. The author believes that it never closes completely. This is a belief,
+There is also a reason that is not about cost. People start the work and set its goal. As long as they do, the responsibility stays with
+them, and so does the last answer. The part left to people may keep shrinking as automation grows. The author believes that it never shrinks to nothing. This is a belief,
 not something the demos prove, and the lesson should say so. It is also the lesson's answer to a question many people ask in
 earnest: will AI replace us all?
 
@@ -195,7 +195,8 @@ earnest: will AI replace us all?
 - "It can break nothing" in step 1 is about actions. Words can do harm too: an agent that talks to customers can promise what the
   business never offered. The path leaves that aside and says so.
 - Asking a person is not free and not a guarantee. Somebody who is asked too often says yes, so this step works only when the steps
-  before it have left little to ask about.
+  before it have left little to ask about. Code has to decide when to ask, since an unknown attack does not announce itself, and
+  the person needs facts the agent did not have.
 - The order is one person's way through the subject, not the only one, and a real system uses several of these at once.
 
 **Open:** the wording of the question. "Yes, but what if…?" is a candidate; the Hebrew original is "ומה אם בכל זאת", close to "and what
