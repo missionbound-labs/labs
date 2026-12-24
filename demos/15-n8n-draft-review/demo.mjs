@@ -91,4 +91,22 @@ export async function run() {
     console.log(allow ? 'Approved · one exact draft' : 'Declined · no write')
   }
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) await run()
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const ready = await Promise.all([
+    ledger(),
+    fetch(url + '/healthz/readiness').then((res) => res.ok),
+  ]).then(
+    ([, ok]) => ok,
+    () => false,
+  )
+  if (ready) await run()
+  else {
+    console.error(
+      'The stand is not ready. In this folder run "docker compose up -d", wait until\n' +
+        'http://localhost:8785/ shows an array and ' +
+        url +
+        '/healthz/readiness returns OK,\nthen run this again. See README.md.',
+    )
+    process.exitCode = 1
+  }
+}
