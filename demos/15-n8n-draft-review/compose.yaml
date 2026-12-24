@@ -1,0 +1,23 @@
+name: mb15-n8n
+services:
+  desk:
+    image: docker.n8n.io/n8nio/n8n@sha256:e58f2e66fe8f22ddc13445a3eb7bdbb9417e68fb24565fd680b1db87767ede04
+    entrypoint: ["tini", "--", "sh", "/lab/start.sh"]
+    ports:
+      - "127.0.0.1:5685:5678"
+      - "127.0.0.1:8785:8785"
+    environment:
+      N8N_HOST: localhost
+      N8N_PROTOCOL: http
+      N8N_EDITOR_BASE_URL: http://localhost:5685/
+      N8N_WEBHOOK_URL: http://localhost:5685/
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_SSRF_ALLOWED_IP_RANGES: "127.0.0.1/32"
+      N8N_COMMUNITY_PACKAGES_ENABLED: "false"
+    volumes:
+      - .:/lab:ro
+    tmpfs:
+      - /home/node/.n8n:uid=1000,gid=1000,mode=0700
