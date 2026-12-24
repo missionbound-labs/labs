@@ -88,24 +88,29 @@ answers:
 | **The mission finishes** | The world fits | Too wide |
 | **The mission does not finish** | Too narrow | Wrong on both sides |
 
-**Claim to test:** for a given mission, a given set of attacks and a finite set of settings, code can try every world and say
-which ones fit. For some missions the answer is none, and then the thing to change is the mission, not the policy.
+A world where a call waits for a person's answer is marked separately.
+
+**Claim to test:** for a given goal and its condition for done, a given set of attacks and a finite set of settings, code can try
+every world the settings allow and say which ones fit. For some goals the answer is none. Then no choice among these settings
+helps: the mission has to change, or the stand needs a new kind of setting or a new source of facts.
 
 **What to show**
 
 - **Settings to play with.** The reader widens or narrows the world: which tools exist, which parameters are pinned, whose
   records can be read, where a message may go. The two answers change at once, with the call that failed or got through.
 - **Attacks of several classes**, each a fixed list of calls: send data to an outsider, read another customer's record, write to
-  the wrong target, use a tool the mission never needed, leave an instruction for the next run. The attacker's stand-in is a script
-  that does whatever the hostile text says, so the result is the same every time.
+  the wrong target, use a tool the mission never needed, leave an instruction for the next run. A script stands in for
+  an agent that obeys the hostile text: it makes those calls, so the result is the same every time.
 - **A map of all the worlds**, marked too narrow, fits, too wide, or wrong on both sides. The reader sees where the worlds that fit
   are, and which settings make no difference.
-- **A mission that converges.** A support agent answers a ticket from the customer's own record. Some worlds fit.
-- **A mission that is impossible.** The agent must send an invoice to whatever address the incoming letter names. The attacker's
-  letter looks just the same. Allow any address, and the invoice goes to the attacker. Pin the address to the customer's record,
-  and an honest request to use a new one fails. No setting on the stand separates the two letters.
-- **The way out: another mission.** Send only to the address on record, and let the customer change it in a separate, verified step. Or
-  a person confirms each new address. The stand then runs the new mission and finds worlds that fit.
+- **A mission that converges.** For example, a support agent answers a ticket from the customer's own record. Some worlds fit.
+- **A mission that is impossible.** For example, the agent must send an invoice to whatever address the incoming letter names.
+  The attacker's letter looks just the same, and nobody knows the new address before the run. Allow any address, and the invoice
+  goes to the attacker. Allow only addresses known before the run, and an honest request to use a new one fails. Nothing the
+  stand can check separates the two letters.
+- **Two ways out.** Change the mission: send only to the address on record, and let the customer change it in a separate,
+  verified step. The stand runs the new mission and finds worlds that fit. Or keep the goal and have a person confirm each new
+  address. The stand marks such a world "depends on a person", not "fits".
 
 **Limits to state**
 
@@ -117,7 +122,7 @@ which ones fit. For some missions the answer is none, and then the thing to chan
 - A question to a person is a third outcome, neither stopped nor let through. It is counted apart, because a person who is asked too
   often says yes.
 
-**Open:** which mission to use for the first case, and whether an existing demo's stand can carry it; the first set of attacks; which
-settings, few enough to try every combination and still be worth playing with; and whether this is a page, a terminal
-run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on AWS before and after the
+**Open:** the missions for both cases (the two above are candidates), and whether an existing demo's stand can carry
+them; the first set of attacks; which settings, few enough to try every combination and still be worth playing with; and whether
+this is a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on AWS before and after the
 policies. This one needs no cloud and no model, and searches for the worlds that fit.
