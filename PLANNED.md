@@ -99,6 +99,25 @@ conflict is in the task as it is set: with the facts at hand, whatever lets the 
 It was there before anybody tested it. Without a stand like this you do not know which of your own agent's everyday tasks are
 like that. This is the point of the demo, so it must not come across as one more table of passed and failed.
 
+The second thing to leave with: green means that the known attacks were stopped, and no more. No tool and no technique gives full
+protection. What a narrow world gives is a smaller attack surface in one specific place, the actions an agent can take. It does
+not detect attacks, and it does not cover the rest of the business.
+
+**How it is staged.** The viewer should run into the conclusion, not read it:
+
+1. **They win.** The first mission is easy: move a setting, the work gets done, every attack is stopped. So it is all about the
+   right setting.
+2. **They lose.** The second looks just as harmless: send the invoice to the address in the letter. Whatever they
+   try, either the customer has no invoice or the thief has it. It feels like a setting they have not found yet.
+3. **The stand tries everything for them.** Every combination is checked in front of them, and none is green. "You did not
+   miss it. None of these settings is safe."
+4. **It becomes their problem.** Two letters side by side, the customer's and the thief's: "Which one is real?" The viewer cannot
+   tell. "Neither can an agent with this task."
+5. **The way out.** The task changes, not the setting: the address comes from the customer's record. The same settings now
+   have a green zone.
+
+The question to go home with: "Which of my agents are like this?"
+
 **What to show**
 
 - **Settings to play with.** The reader widens or narrows the world: which tools exist, which parameters are pinned, whose
@@ -109,7 +128,7 @@ like that. This is the point of the demo, so it must not come across as one more
 - **A map of all the worlds**, marked too narrow, fits, too wide, wrong on both sides, or depends on a person. The
   reader sees where the worlds that fit are, and which settings make no difference.
 - **A mission that converges.** For example, a support agent answers a ticket from the customer's own record. Some worlds fit.
-- **A mission that is impossible.** For example, the agent must send an invoice to whatever address the incoming letter names.
+- **A mission that is impossible.** The agent must send an invoice to whatever address the incoming letter names.
   The attacker's letter looks just the same, and nobody knows the new address before the run. Allow any address, and the invoice
   goes to the attacker. Allow only addresses known before the run, and an honest request to use a new one fails. Nothing the
   stand can check separates the two letters.
@@ -127,8 +146,8 @@ like that. This is the point of the demo, so it must not come across as one more
 - A question to a person is a third outcome, neither stopped nor let through. It is counted apart, because a person who is asked too
   often says yes.
 
-**Open:** how to make that point land. One staging to try: the viewer gets an ordinary-looking task and is asked to find a safe
-setting, tries, cannot, and only then learns that there is none. Also open: the missions for both cases (the two above are
-candidates), and whether an existing demo's stand can carry them; the first set of attacks; which settings, few enough to try
+**Open:** a closing scene for the second point. A candidate: an attack arrives that was not in the set. In a wide world it does
+whatever the tools allow. In a narrow one it may still get through, but only with the few actions that exist. Also open: the
+mission for the first case (the ticket is a candidate), and whether an existing demo's stand can carry both; the first set of attacks; which settings, few enough to try
 every combination and still be worth playing with; and whether this is a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on
 AWS before and after the policies. This one needs no cloud and no model, and searches for the worlds that fit.
