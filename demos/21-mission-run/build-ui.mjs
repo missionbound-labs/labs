@@ -127,7 +127,7 @@ el('example').onclick = async () => {
 };
 
 // A draft in words, by the visitor's own Claude Code. The page is public and has no model of its own: `server.mjs --claude`
-// on the visitor's computer answers, or there is no button.
+// on the visitor's computer answers. Without it the button stays in sight and shows how to get there.
 const helper = 'http://127.0.0.1:18921', local = location.port === '18921';
 const FOUND = 'demo-21-claude';
 const words = /** @type {HTMLTextAreaElement} */ (el('words')), propose = /** @type {HTMLButtonElement} */ (el('propose'));
@@ -145,10 +145,66 @@ const missing = {
   nothing: t('This page cannot reach it. If the program is running, allow this site to reach your local network, or open http://127.0.0.1:18921/build.html.', 'Страница до неё не достучалась. Если программа запущена, разрешите сайту доступ к локальной сети или откройте http://127.0.0.1:18921/build.html.'),
   off: t('The program is running, but without --claude. Stop it with Ctrl+C and start it with: node server.mjs --claude', 'Программа запущена, но без --claude. Остановите её через Ctrl+C и запустите так: node server.mjs --claude'),
   'not-found': t('The program is running, but it finds no Claude Code on this computer. Install it, open a new terminal and start the program again.', 'Программа запущена, но не находит Claude Code на этом компьютере. Установите его, откройте новый терминал и запустите программу снова.'),
-  'signed-out': t('The program is running, but Claude Code is not signed in. Run claude in a terminal, sign in, and press the button again.', 'Программа запущена, но в Claude Code не выполнен вход. Запустите claude в терминале, войдите и нажмите кнопку ещё раз.'),
+  'signed-out': t('The program is running, but Claude Code is not signed in. Run claude in a terminal, sign in, and press “Check the connection” again.', 'Программа запущена, но в Claude Code не выполнен вход. Запустите claude в терминале, войдите и снова нажмите «Проверить подключение».'),
   failed: t('The program found Claude Code, but got no answer from it. Try claude auth status in a terminal.', 'Программа нашла Claude Code, но не получила от него ответа. Попробуйте в терминале claude auth status.'),
   old: t('The program is running, but it is an older version. Run git pull in its folder and start it again.', 'Программа запущена, но это старая версия. Выполните git pull в её папке и запустите её снова.'),
 };
+
+// One text for a person and for a coding agent. A preview of the site has to be named to the program, which trusts one site.
+const site = 'https://missionboundlabs.com', other = local || location.origin === site ? '' : ` --site ${location.origin}`;
+el('steps').textContent = t(`Turn on mission drafts for Demo 21 of Mission Bound Labs, on the computer with my browser and my Claude Code.
+
+1. Check what is needed: Git, Node.js 20 or newer, and Claude Code, signed in.
+     git --version
+     node --version
+     claude auth status
+   If you are an agent: ask me before you install anything, and let me sign in myself.
+
+2. Get the code. If there is a folder mission-labs already, choose another name.
+     git clone --depth 1 https://github.com/missionbound-labs/labs.git mission-labs
+     cd mission-labs/demos/21-mission-run
+
+3. Start the program and leave it running. Ctrl+C stops it.
+     node server.mjs --claude${other}
+   While it runs, the builder at ${other ? location.origin : site} can ask my Claude Code for drafts: one request on my account for each press. The program answers only on this computer. If you are an agent: tell me this and wait for my yes before you start it.
+   If port 18921 is taken, the program is probably running already.
+
+4. Go back to the builder in the browser of the same computer and press "Check the connection". If the browser asks, allow this site to reach the local network. Or open http://127.0.0.1:18921/build.html.
+   If you are an agent: stop here. I describe the work and press "Draft a mission" myself.`,
+`Подключи черновики миссий для Demo 21 из Mission Bound Labs на компьютере, где мой браузер и мой Claude Code.
+
+1. Проверь, что есть Git, Node.js 20 или новее и Claude Code с выполненным входом.
+     git --version
+     node --version
+     claude auth status
+   Если ты агент: спроси меня, прежде чем что-то устанавливать, а вход в аккаунт оставь мне.
+
+2. Получи код. Если папка mission-labs уже есть, выбери другое имя.
+     git clone --depth 1 https://github.com/missionbound-labs/labs.git mission-labs
+     cd mission-labs/demos/21-mission-run
+
+3. Запусти программу и не закрывай её. Останавливает её Ctrl+C.
+     node server.mjs --claude${other}
+   Пока она работает, конструктор на ${other ? location.origin : site} может просить черновики у моего Claude Code: один запрос с моего аккаунта на каждое нажатие. Программа отвечает только на этом компьютере. Если ты агент: скажи мне об этом и дождись моего «да», прежде чем запускать.
+   Если порт 18921 занят, программа, скорее всего, уже запущена.
+
+4. Вернись в конструктор в браузере на том же компьютере и нажми «Проверить подключение». Если браузер спросит, разреши сайту доступ к локальной сети. Или открой http://127.0.0.1:18921/build.html?lang=ru.
+   Если ты агент: остановись здесь. Работу описываю и «Составить черновик» нажимаю я.`);
+
+const setup = /** @type {HTMLDialogElement} */ (el('setup'));
+let ready = false;
+/** @param {boolean} now */
+function turn(now) {
+  ready = now;
+  words.required = now;
+  el('how').hidden = now;
+  propose.classList.toggle('off', !now);
+  propose.setAttribute('aria-haspopup', now ? 'false' : 'dialog');
+  el('heard').textContent = now ? t('The description and the list of tools go to your Claude Code: one request on your account. The draft appears below, for you to change and start.', 'Описание и список инструментов уйдут вашему Claude Code: один запрос с вашего аккаунта. Черновик появится ниже, менять и запускать его будете вы.')
+    : t('Not connected yet: this needs a small program on your computer. You can build a mission by hand below without it.', 'Пока не подключено: нужна маленькая программа на вашем компьютере. Собрать миссию руками ниже можно и без неё.');
+  try { if (now) localStorage.setItem(FOUND, '1'); else localStorage.removeItem(FOUND); } catch { /* then the visitor presses it next time too */ }
+}
+const explain = () => { el('found').textContent = el('copied').textContent = ''; setup.showModal(); };
 
 /** @returns {Promise<string>} 'ready', or what is missing */
 async function look() {
@@ -163,21 +219,31 @@ async function look() {
 async function connect(asked) {
   if (asked) el('found').textContent = t('Looking for it…', 'Ищу её…');
   const there = await look();
-  const ready = there === 'ready', hadFocus = document.activeElement === el('look');
-  el('describe').hidden = !ready;
-  el('connect').hidden = ready;
-  try { if (ready) localStorage.setItem(FOUND, '1'); else localStorage.removeItem(FOUND); } catch { /* then the visitor presses it next time too */ }
-  if (ready) { if (hadFocus) words.focus(); return; }
-  if (asked) el('found').textContent = missing[there];
+  turn(there === 'ready');
+  if (!ready) el('found').textContent = missing[there];
+  else if (setup.open) { setup.close(); words.focus(); }
 }
 el('look').onclick = () => connect(true);
+el('how').onclick = explain;
+el('close').onclick = () => setup.close();
+el('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el('steps').textContent ?? '');
+    el('copied').textContent = t('Copied.', 'Скопировано.');
+  } catch {
+    getSelection()?.selectAllChildren(el('steps'));
+    el('copied').textContent = t('Copy the selected text.', 'Скопируйте выделенный текст.');
+  }
+};
 // A browser may ask the visitor before a site reaches their computer, so the site looks by itself only where it has been let in.
 let known = local;
 try { known ||= localStorage.getItem(FOUND) === '1'; } catch { /* not known */ }
+turn(false);
 if (known) connect(false);
 
 el('describe').onsubmit = async (event) => {
   event.preventDefault();
+  if (!ready) return explain();
   if (propose.getAttribute('aria-disabled') === 'true') return;
   propose.setAttribute('aria-disabled', 'true');
   el('heard').textContent = t('Claude Code is writing the draft. It can take a minute.', 'Claude Code составляет черновик. Это может занять минуту.');
@@ -199,6 +265,8 @@ el('describe').onsubmit = async (event) => {
     el('heard').textContent = `${t('This is a draft by Claude Code, nothing has started. Check who gives each argument.', 'Это черновик от Claude Code, ничего не запущено. Проверьте, кто даёт каждый аргумент.')} ${said.note ? t(`It adds: ${said.note}`, `Он добавляет: ${said.note}`) : ''}`;
   } catch (e) {
     const why = e instanceof Error && !['TypeError', 'TimeoutError', 'SyntaxError'].includes(e.name) ? e.message : '';
+    // The program is gone: the next press shows how to start it.
+    if (e instanceof TypeError) turn(false);
     el('heard').textContent = `${t('No draft came, your mission is as it was.', 'Черновик не пришёл, ваша миссия осталась прежней.')} ${why || t('Is the program still running?', 'Программа ещё запущена?')}`;
   } finally {
     propose.removeAttribute('aria-disabled');

@@ -56,9 +56,9 @@ input[type=radio], input[type=checkbox] { flex: none; width: 18px; height: 18px;
 .cabin.ended { background: #69748a }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 36px }
 .started { font-size: 14px; color: #c6d3e8 }
-.cabin button, .wishes button { background: transparent; border: 1px solid #8fa3c4; border-radius: 4px; padding: 4px 10px; font-size: 14px; min-height: 32px }
+.cabin button, .wishes button:not(.primary) { background: transparent; border: 1px solid #8fa3c4; border-radius: 4px; padding: 4px 10px; font-size: 14px; min-height: 32px }
 .cabin button:hover:not(:disabled) { background: #ffffff22 }
-.wishes button:hover:not(:disabled) { background: white }
+.wishes button:hover:not(:disabled, .primary) { background: white }
 .cabin button:disabled { opacity: .5 }
 .task { margin: 6px 0 10px; font-size: 15px; color: #dbe5f4 }
 .ended .task, .ended .started { color: white }
@@ -129,14 +129,20 @@ footer { padding: 24px 0 44px; font-size: 15px; color: var(--weak) }
 #servers h3 { margin: 14px 0 4px }
 .raw { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 12px; background: white; border-bottom: 1px solid var(--steel) }
 .raw small { display: block; font-size: 14px; color: var(--weak); margin-top: 3px }
-.raw button, #save, #back, #look { flex: none; background: white; border: 1px solid #7288ab; border-radius: 4px; padding: 4px 12px; font-size: 14px; min-height: 34px }
-.raw button:hover, #save:hover, #back:hover, #look:hover { background: var(--sky) }
+.raw button, #save, #back, #how, #copy, #close { flex: none; background: white; border: 1px solid #7288ab; border-radius: 4px; padding: 4px 12px; font-size: 14px; min-height: 34px }
+.raw button:hover, #save:hover, #back:hover, #how:hover, #copy:hover, #close:hover { background: var(--sky) }
 .wide { display: grid; gap: 3px; font-size: 14px; margin-bottom: 10px }
 #builder input, #builder select, textarea { font: 15px "Segoe UI", system-ui, sans-serif; background: white; color: var(--ink); border: 1px solid #7288ab; border-radius: 3px; padding: 5px 7px; min-height: 34px; width: 100%; min-width: 0 }
-#describe, #connect { margin-bottom: 18px }
+#describe { margin-bottom: 18px }
 #describe .told { margin-top: 0 }
 #propose { flex: none }
 #propose[aria-disabled=true] { opacity: .55; cursor: progress }
+#propose.off { background: var(--steel); box-shadow: none }
+#setup { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 0; border-top: 6px solid var(--ink); padding: 20px 24px; background: var(--sky); color: var(--ink) }
+#setup::backdrop { background: #17243bb0 }
+#setup p { margin: 6px 0 10px }
+#setup pre { max-height: none; margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere }
+#setup .wishes button, #how { font-size: 16px; min-height: 44px }
 #open:empty { display: none }
 #none p { margin: 6px 0 10px }
 .card { border-top: 1px solid #ffffff40; padding: 14px 0 }
