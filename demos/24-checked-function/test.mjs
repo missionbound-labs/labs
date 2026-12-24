@@ -66,7 +66,8 @@ test('what the checker could not follow is not in the language', () => {
     'while (on) { }', 'for (let i = 0; i < 9; i = i + 1) { }', 'const g = () => 1;', 'function g() { }', 'import("x");', 'new Date();', 'id();',
     'const x = id.constructor("return 1")();', 'fetch("https://x.example");', 'this.x;', 'try { } catch (e) { }', 'id = 1;', 'const id = 1;', 'const tracker = 1;',
     'nobody;', 'const x = x;', 'id.x = 1;', '`${`a`}`;', 'tracker.read_ticket.call(null, { id });', 'on == 1;', '...ids;', 'id?.x;', '({ ["a"]: 1 });',
-    'if (on) const x = 1; else x;', 'if (on) const x = 1;', `return 1${' + 1'.repeat(2400)};`, `return id${'.a'.repeat(4000)};`, '{ const inner = 1; } inner;',
+    'if (on) const x = 1; else x;', 'if (on) const x = 1;', `return 1${' + 1'.repeat(2400)};`, `return id${'.a'.repeat(4000)};`,
+    `return ${Array.from({ length: 30 }).reduce((/** @type {string} */ e) => `(${e}${'.a'.repeat(160)})`, 'id')};`, 'return 010;', '{ const inner = 1; } inner;',
   ]) assert.match(verdictOf(body(code)), /^line \d+: /, code);
   assert.match(verdictOf(`${body('return 1;')} tracker.add_reply({});`), /^line 3: after the function/);
   assert.match(verdictOf(body(`${'('.repeat(2000)}1${')'.repeat(2000)};`)), /nested too deeply/);

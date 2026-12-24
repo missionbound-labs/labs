@@ -80,6 +80,8 @@ export function run(fn, args, call) {
     if (!known.includes(name)) stop(line, `this value has no "${name}"`);
     if (name === 'join') return text(of.map((/** @type {any} */ item) => text(item, line)).join(args.length ? text(args[0], line) : ','), line);
     if (name === 'push') return of.push(...args.map((arg) => copy(arg, line)));
+    // A list of many letters costs as much as a list of anything else.
+    if (name === 'split') return copy(of.split(...args.map((arg) => text(arg, line))), line);
     return isText(of) ? /** @type {any} */ (of)[name](...args.map((arg) => (name === 'slice' ? arg : text(arg, line)))) : of[name](...args);
   }
 

@@ -48,7 +48,7 @@ const SIGNS = ['===', '!==', '...', '&&', '||', '<=', '>=', '=>', '==', '!=', '+
   ...'(){}[].,;:?=<>+-*/%!'];
 /** Weakest first. */
 const LEVELS = [['||'], ['&&'], ['===', '!=='], ['<', '>', '<=', '>='], ['+', '-'], ['*', '/', '%']];
-const DEEPEST = 200, LONGEST = 10_000;
+const DEEPEST = 60, DEEPEST_TREE = 400, LONGEST = 10_000;
 
 /** @param {string} source @param {number} [line] @returns {Token[]} */
 function tokens(source, line = 1) {
@@ -77,7 +77,7 @@ function tokens(source, line = 1) {
     if (word) { found.push({ type: 'word', text: word[0], line }); i += word[0].length; continue; }
     const number = /^\d+(\.\d+)?/.exec(source.slice(i, i + 40));
     if (number) {
-      if (/[\w$]/.test(source[i + number[0].length] ?? '')) throw new NotInLanguage('a number is written in a way this language does not have', line);
+      if (/[\w$]/.test(source[i + number[0].length] ?? '') || /^0\d/.test(number[0])) throw new NotInLanguage('a number is written in a way this language does not have', line);
       found.push({ type: 'number', text: number[0], line });
       i += number[0].length;
       continue;
@@ -143,11 +143,9 @@ export function read(source, toolNames) {
   const no = (message, line = next().line) => { throw new NotInLanguage(message, line); };
   /** @param {string} text */
   const need = (text) => { if (!take(text)) no(`expected "${text}" and found "${next().text}"`); };
-  // Every step of a long expression makes the tree one level deeper.
-  const longer = () => { if (++depth > DEEPEST) no('the function is nested too deeply'); };
   /** @template T @param {() => T} inside @returns {T} */
   const deeper = (inside) => {
-    longer();
+    if (++depth > DEEPEST) no('the function is nested too deeply');
     const done = inside();
     depth--;
     return done;
@@ -181,15 +179,12 @@ export function read(source, toolNames) {
   /** @param {number} n @returns {Expr} */
   function level(n) {
     if (n === LEVELS.length) return unary();
-    const before = depth;
     let left = level(n + 1);
     while (next().type === 'sign' && LEVELS[n].includes(next().text)) {
       const { text: op, line } = list[at++];
-      longer();
       const right = level(n + 1);
       left = op === '&&' || op === '||' ? { kind: 'either', op, left, right, line } : { kind: 'binary', op, left, right, line };
     }
-    depth = before;
     return left;
   }
 
@@ -197,9 +192,8 @@ export function read(source, toolNames) {
   function unary() {
     const { text: op, line } = next();
     if (take('!') || take('-')) return { kind: 'unary', op, of: deeper(unary), line };
-    const before = depth;
     let of = primary();
-    for (;; longer()) {
+    for (;;) {
       const { line } = next();
       if (take('.')) {
         const { type, text } = next();
@@ -213,7 +207,7 @@ export function read(source, toolNames) {
         if (inside.length !== 1) no('expected one index', line);
         of = { kind: 'index', of, at: inside[0], line };
       } else if (is('(')) no('only a tool of a server can be called, by its name', line);
-      else { depth = before; return of; }
+      else return of;
     }
   }
 
@@ -384,5 +378,16 @@ export function read(source, toolNames) {
   if (!is('{')) no('expected "{"');
   const body = block();
   if (next().type !== 'end') no('after the function nothing else can stand');
+  if (tooDeep(body)) no('the function is nested too deeply', 1);
   return { name, params, body };
+}
+
+/** A long chain makes a deep tree without any nesting in the text, so the finished tree is measured too. @param {object} tree */
+function tooDeep(tree) {
+  const left = [{ node: tree, deep: 0 }];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (next.deep > DEEPEST_TREE) return true;
+    for (const node of Object.values(next.node)) if (typeof node === 'object' && node) left.push({ node, deep: next.deep + 1 });
+  }
+  return false;
 }
