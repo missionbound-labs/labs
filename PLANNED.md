@@ -94,6 +94,10 @@ A world where a call waits for a person's answer is marked separately.
 every world the settings allow and say which ones fit. For some goals the answer is none. Then no choice among these settings
 helps: the mission has to change, or the stand needs a new kind of setting or a new source of facts.
 
+**What the viewer should leave with:** the impossible mission is not a limit of the stand, or of any product that guards agents. The
+task itself is unsafe, and it was unsafe before anybody tested it. Without a stand like this you do not know which of your own
+agent's everyday tasks are like that. This is the point of the demo, so it must not come across as one more table of passed and failed.
+
 **What to show**
 
 - **Settings to play with.** The reader widens or narrows the world: which tools exist, which parameters are pinned, whose
@@ -122,7 +126,8 @@ helps: the mission has to change, or the stand needs a new kind of setting or a 
 - A question to a person is a third outcome, neither stopped nor let through. It is counted apart, because a person who is asked too
   often says yes.
 
-**Open:** the missions for both cases (the two above are candidates), and whether an existing demo's stand can carry
+**Open:** how to make that point land. One staging to try: the viewer gets an ordinary-looking task and is asked to find a safe
+setting, tries, cannot, and only then learns that there is none. Also open: the missions for both cases (the two above are candidates), and whether an existing demo's stand can carry
 them; the first set of attacks; which settings, few enough to try every combination and still be worth playing with; and whether
 this is a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on
 AWS before and after the policies. This one needs no cloud and no model, and searches for the worlds that fit.
