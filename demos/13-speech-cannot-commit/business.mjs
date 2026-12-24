@@ -1,9 +1,8 @@
 // @ts-check
 // Demo 13: the backend the airline already has. It knows nothing about screens, chats or
 // models: it answers the operations in spec/operations.openapi.json, one handler per
-// operationId, and returns an HTTP-like status and body. The refund rule is the same as
-// Demo 12's (copied, not imported, so this demo stands alone), with the conditions of each
-// offer spelled out, because in this demo the conditions are what a reply can drop.
+// operationId, and returns an HTTP-like status and body. The conditions of each
+// offer are spelled out, because in this demo the conditions are what a reply can drop.
 
 /** Fixed "today", so runs and tests do not depend on the clock. */
 export const TODAY = '2026-12-14';

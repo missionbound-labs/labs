@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crema · 3D coffee machine — Mission Bound Labs</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head><body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17h22v7a10 9 0 0 1-10 9h-2a10 9 0 0 1-10-9zM29 18h2a5 5 0 1 1-2 10M14 12c3-3-4-4 0-8M21 12c3-3-4-4 0-8"/></svg><h1>Crema</h1><span>Mission Bound Labs <b>18</b></span></div>
+<div class="tools">
+<select id="language" dir="ltr" aria-label="Language"><option value="en" lang="en">English</option><option value="ru" lang="ru">Русский</option><option value="he" lang="he">עברית</option></select>
+<button id="sound" aria-pressed="true"><i data-icon="audio"></i></button><button id="data"><i data-icon="code"></i> <span data-t="data">Under the hood</span></button><button id="reset"><i data-icon="reset"></i></button></div>
+</header>
+<main>
+<section class="studio" aria-labelledby="manualTitle">
+<div id="stage">
+<div class="top"><span id="status" role="status"></span><button id="home"><i data-icon="view"></i></button></div>
+<canvas id="scene"></canvas>
+<div id="tooltip" hidden></div><p id="loading" data-t="loading"></p>
+<div id="hint"></div>
+<div id="progress"><div></div></div>
+</div>
+<div class="machine-info">
+<h2 id="manualTitle"><i data-icon="controls"></i><span></span></h2>
+<div class="drink" id="manualDrink" role="status" aria-atomic="true">
+<div><strong></strong><small></small></div><bdi id="total"></bdi>
+</div>
+</div>
+<div id="deck">
+<button id="power"><i data-icon="power"></i><span></span></button>
+<button id="water"><i data-icon="water"></i><span></span></button>
+<button id="beans"><i data-icon="beans"></i><span></span></button>
+<button id="cup"><i data-icon="cup"></i><span></span></button>
+<button id="brew" aria-describedby="manualDrink"><i data-icon="brew"></i><span></span></button>
+</div>
+<div class="manual">
+<div class="setting"><span data-t="strength">Strength</span><div><button id="weak">−</button><b id="strength"></b><button id="strong">+</button></div></div>
+<div class="setting"><span data-t="size">Volume</span><div><button id="less">−</button><b id="size"></b><button id="more">+</button></div></div>
+</div>
+<div class="milk-bar">
+<label for="milk" data-t="milk">Milk</label><select id="milk"></select>
+<button id="refill"></button>
+</div>
+<div id="stocks" role="group"></div>
+</section>
+<aside>
+<section class="order" aria-labelledby="orderTitle">
+<div class="between"><h2 id="orderTitle"><i data-icon="agent"></i><span data-t="order">Agent order</span></h2><span id="driver"></span></div>
+<p id="orderHint"></p>
+<div id="recipes" role="group"></div>
+<div class="between"><label for="target" data-t="target">Order strength</label><select id="target"><option value="1"></option><option value="2"></option><option value="3" selected></option></select></div>
+<div class="between milk-order"><label for="targetMilk" data-t="milk">Milk</label><select id="targetMilk"></select></div>
+<div class="mode">
+<button data-t="local" id="local" aria-pressed="true"></button>
+<button data-t="neural" id="neural" aria-pressed="false"></button>
+<button id="codex" dir="ltr" aria-pressed="false" aria-controls="setup">Codex · LLM</button>
+</div>
+<p id="cost"></p>
+<div class="route">
+  <span id="routeLabel" data-t="path"></span>
+  <div role="group" aria-labelledby="routeLabel">
+    <button id="directPath" data-t="directPath" aria-pressed="true"></button>
+    <button id="webPath" aria-pressed="false" disabled>WebMCP</button>
+  </div>
+</div>
+<p id="pathHint"></p>
+<details id="prediction" hidden>
+<summary id="predictionTitle"></summary>
+<div id="scores"></div>
+<p data-t="scoreInfo"></p>
+</details>
+<div class="drink" id="agentDrink" role="status" aria-atomic="true">
+<div><strong></strong><small></small></div><bdi></bdi>
+</div>
+<button id="hand" aria-describedby="agentDrink"><i data-icon="agent"></i><span></span></button>
+<button id="forget" hidden data-t="forget"></button>
+</section>
+<section class="trace"><div class="between"><h2 data-t="trace">Activity</h2><span id="count"></span></div>
+<div id="message" aria-live="polite"></div>
+<details id="calls" hidden>
+  <summary><bdi id="lastCall" dir="ltr"></bdi><span data-t="callLog"></span></summary>
+  <div id="callRows" dir="ltr"></div>
+</details>
+<ol id="log"></ol></section>
+</aside>
+</main>
+<dialog id="setup" aria-labelledby="setupTitle">
+<div class="between"><h2 id="setupTitle" data-t="connect"></h2><button id="closeSetup" autofocus>×</button></div>
+<p><span data-t="installHelp"></span> <a href="https://github.com/openai/codex#quickstart" target="_blank" rel="noopener noreferrer" data-t="installCodex"></a></p>
+<p data-t="setupHelp"></p>
+<textarea id="setupText" readonly dir="ltr" lang="en" rows="7" aria-label="Crema setup prompt" spellcheck="false"></textarea>
+<div class="setupActions">
+<button id="copySetup" data-t="copySetup"></button>
+<span id="copyNote" role="status"></span>
+</div>
+<p id="probeHelp"></p>
+<p id="probeStatus" role="status"></p>
+<div class="setupActions">
+<button id="probe" data-t="checkConnection"></button>
+<a id="fallback" hidden target="_blank" rel="noopener noreferrer" data-t="localTab"></a>
+</div>
+</dialog>
+<dialog id="inspect"><div class="between"><h2 data-t="inspect">What the agent sees</h2><button id="close">×</button></div>
+<div id="toolStatus" role="status"></div>
+<p data-t="explanation"></p>
+<button id="readTools" hidden dir="ltr">▶ list_actions({})</button>
+<div id="readAnswer" role="status"></div>
+<div id="toolHint"></div>
+<div id="toolActions" dir="ltr"></div>
+<details id="spec"><summary><span data-t="volumeSpec"></span> · <bdi>volume.json</bdi></summary><pre dir="ltr" id="volumeJson"></pre></details>
+<h3>list_actions()</h3><pre dir="ltr" id="observation"></pre><h3><span data-t="last">Last command</span> · <bdi>execute()</bdi></h3><pre dir="ltr" id="last"></pre></dialog>
+<script type="module" src="./app.mjs"></script>
+</body></html>

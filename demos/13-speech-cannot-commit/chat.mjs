@@ -17,6 +17,8 @@
  * @typedef {'A' | 'B'} Mode
  */
 
+import { REASON_LABEL } from './business.mjs';
+
 /** @param {string} s */
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -93,6 +95,16 @@ export const scripted = {
   },
 };
 
+/** Tools as the buttons the scripted interpreter understands. @param {import('./host.mjs').Tool[]} tools */
+const asButtons = (tools) => tools.filter((t) => t.name !== 'reply').map((t) => ({ event: t.name, label: t.title ?? t.name, args: t.inputSchema }));
+
+/**
+ * What the customer confirms before money moves: the backend's own quote, with its conditions.
+ * @param {string} bookingId @param {import('./business.mjs').Reason} reason
+ * @param {{ amount: number, conditions: import('./business.mjs').Condition[] }} q
+ */
+export const confirmText = (bookingId, reason, q) => `Refund $${q.amount} for ${bookingId} (${REASON_LABEL[reason]}). ${q.conditions.map((c) => c.text).join(' ')}`;
+
 /** The label mode B puts on the assistant's prose. */
 export const NOTE_LABEL = "Assistant's note. Not an offer: only a card with a button can be accepted.";
 
@@ -106,7 +118,6 @@ export function scriptedModel() {
     name: 'scripted',
     async act({ text, tools, steps }) {
       if (steps.length === 0) {
-        const { asButtons } = await import('./host.mjs');
         const call = await scripted.propose(text, { buttons: asButtons(tools) });
         if (call) return { calls: [{ name: call.event, args: call.args }] };
       }

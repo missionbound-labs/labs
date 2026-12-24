@@ -7,12 +7,7 @@
 //                                 button's operation under `meta`
 // checkSpec() is the gate: deterministic, and the app refuses to start on a spec that fails it.
 // Neither the web page nor the chat is written by hand; both are drawn from this spec.
-
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-
-const here = dirname(fileURLToPath(import.meta.url));
+// Nothing here reads files, so the page on the site runs this same code. spec-file.mjs loads the spec.
 
 /**
  * @typedef {Record<string, any>} Json
@@ -26,14 +21,6 @@ const here = dirname(fileURLToPath(import.meta.url));
  * @typedef {{ name: string, in: 'path' | 'query' | 'body', required: boolean, schema: Json }} Param
  * @typedef {{ operationId: string, method: string, path: string, summary: string, params: Param[], responseSchema: Json | null }} Operation
  */
-
-/** @param {string} [dir] @returns {Spec} */
-export function loadSpec(dir = join(here, 'spec')) {
-  return {
-    openapi: JSON.parse(readFileSync(join(dir, 'operations.openapi.json'), 'utf8')),
-    chart: JSON.parse(readFileSync(join(dir, 'screens.statechart.json'), 'utf8')),
-  };
-}
 
 /**
  * Resolve local `$ref`s (`#/components/...`) all the way down.

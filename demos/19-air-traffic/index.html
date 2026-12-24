@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-ru="Один сектор · Четыре диспетчера">One sector · Four controllers</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+</head><body>
+<header>
+ <div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="11"/><path d="M20 2v36M2 20h36" opacity=".4"/><path d="M20 20 33 7A18 18 0 0 1 38 20Z" fill="currentColor" fill-opacity=".32"/><circle cx="13" cy="12" r="2" fill="currentColor"/><circle cx="28" cy="26" r="2" fill="currentColor"/></svg>
+ <div><h1 data-ru="Четыре диспетчера">Four controllers</h1><small data-ru="LAB 19　/　Учебный сектор">LAB 19　/　Toy sector</small></div></div>
+ <div class="tools"><select id="scenario" aria-label="Scenario" data-ru-aria-label="Сценарий"><option value="0" data-ru="Пересечение">Crossing</option><option value="1" data-ru="Грозовой фронт">Storm front</option><option value="2" selected data-ru="Час пик">Rush hour</option></select>
+ <button id="intro" data-ru="Как читать радар">How to read the radar</button><a style="color:var(--green)" href="./capacity.html" data-href-ru="./capacity.html?lang=ru" data-ru="Версия 2 · RL">Version 2 · RL</a><a style="color:var(--green)" id="language" href="?lang=ru" lang="ru" data-ru="English">Русский</a></div>
+</header>
+<div class="toolbar">
+ <button id="play" data-ru="Ⅱ Пауза">Ⅱ Pause</button><button id="step" title="One second" data-ru-title="Одна секунда" data-ru="+1 с">+1 s</button><button id="reset" aria-label="From the start" data-ru-aria-label="С начала" title="From the start" data-ru-title="С начала">↺</button>
+ <select id="speed" aria-label="Speed" data-ru-aria-label="Скорость"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="15">15×</option></select>
+ <strong id="clock">00:00</strong><input id="time" min="0" type="range" value="0" aria-label="Time in seconds" data-ru-aria-label="Время в секундах">
+ <span id="arrival"></span>
+ <button id="fork" data-ru="К расхождению">To first difference</button>
+</div>
+<div id="handoff">
+ <div id="prompt"></div>
+ <div id="choices" hidden></div>
+ <label><input type="checkbox" id="auto"> <span data-ru="Пауза при запросе">Pause on request</span></label>
+</div>
+<main id="boards"></main>
+<template id="board">
+ <section>
+  <div class="top"><h2></h2><span class="queue"></span></div>
+  <canvas></canvas>
+  <div class="event"></div>
+  <div class="scores">
+   <div title="Left the sector" data-ru-title="Вышли из сектора"><b></b><span data-ru="Прошли">Exited</span></div><div title="Average wait to enter, including the queue" data-ru-title="Среднее ожидание входа, включая очередь"><b></b><span data-ru="Задержка">Delay</span></div>
+   <div title="Conflicts and entries into active storm zones" data-ru-title="Сближения и пересечения активных грозовых зон"><b></b><span data-ru="Нарушения">Violations</span></div><div title="Network proposals the kernel refused" data-ru-title="Предложения сети, отклонённые ядром"><b></b><span data-ru="Отказы">Refusals</span></div>
+  </div>
+ </section>
+</template>
+<div id="bottom"><span data-ru="Одна высота · вымышленные трассы и интервалы">One altitude · made-up routes and separations</span><button id="undo" hidden data-ru="Изменить последнее решение">Change the last decision</button><span id="answers"></span></div>
+<details id="log"><summary data-ru="Журнал решений и нарушений">Log of decisions and violations</summary><div id="events"></div></details>
+<dialog id="help"><form method="dialog"><button aria-label="Close" data-ru-aria-label="Закрыть">×</button></form>
+ <h2 data-ru="Один сектор, четыре решения">One sector, four decisions</h2>
+ <p data-ru="Каждый радар получает одинаковые заявки в одно время. Самолёты летят в обе стороны. Диспетчер выбирает, через какую из трёх точек провести рейс, или задерживает его до входа. В секторе маршрут уже не меняется.">Every radar gets the same requests at the same time. Aircraft fly in both directions. The controller chooses which of three points to route a flight through, or holds it before entry. Once inside the sector, the route no longer changes.</p>
+ <p><b data-ru="01 · Алгоритм.">01 · Algorithm.</b> <span data-ru="Проверяет движение на всём пути. Сначала пробует центр, затем север и юг. Если прохода нет, ждёт две секунды.">Checks the motion along the whole path. Tries the center first, then north and south. If there is no way through, it waits two seconds.</span></p>
+ <p><b data-ru="02 · Нейросеть.">02 · Neural network.</b> <span data-ru="Оценивает риск по редким замерам расстояний. Между ними можно пропустить сближение. Использует тот же порядок маршрутов.">Estimates risk from sparse distance samples. A conflict can slip between them. Uses the same order of routes.</span></p>
+ <p><b data-ru="03 · Сеть + ядро.">03 · Network + kernel.</b> <span data-ru="Ядро заново проверяет предложенный путь на каждом участке. При отказе рейс остаётся вне сектора на три секунды.">The kernel checks the proposed path again, on every segment. On a refusal the flight stays outside the sector for three seconds.</span></p>
+ <p><b data-ru="04 · Сеть + ядро + вы.">04 · Network + kernel + you.</b> <span data-ru="После отказа выбери доступный путь или отложи вход на четыре секунды. За восемь секунд без ответа рейс останется снаружи ещё на две. Пауза останавливает все часы.">After a refusal, choose an available route or put off the entry by four seconds. After eight seconds without an answer the flight stays outside for another two. Pause stops all the clocks.</span></p>
+ <p data-ru="Оранжевый пунктир с крестом — отменённый маршрут. Жёлтый круг — гроза, обратный отсчёт предупреждает о её появлении. Красное кольцо — нарушение в момент наибольшего сближения. Одно нарушение считается на пару рейсов или на пересечение рейса с грозой.">An orange dashed line with a cross is a cancelled route. A yellow circle is a storm, and the countdown warns that one is coming. A red ring marks a violation at the moment of closest approach. One violation is counted per pair of flights, or per flight that crosses a storm.</p>
+ <p data-ru="«К расхождению» ставит показ на паузу в момент первого разного решения. Перемотка сохраняет ответы. Под радарами можно отменить последнее решение и вернуться к запросу. При новом выборе в прошлом последующие ответы сбрасываются. «↺» начинает прогон заново.">“To first difference” pauses at the first moment the decisions differ. Rewinding keeps your answers. Under the radars you can undo the last decision and return to the request. A new choice made in the past clears the answers after it. “↺” starts the run again.</p>
+ <p data-ru="Это условная задача планирования. Не подходит для реальной навигации или подготовки авиадиспетчеров.">This is a made-up planning problem. It is not suitable for real navigation or for training air traffic controllers.</p>
+</dialog>
+<script type="module" src="./app.mjs"></script>
+</body></html>

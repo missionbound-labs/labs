@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="The tests failed, and the agent writes that they passed. See the same words in a free comment and in a report where the gateway states the test result.">
+<title data-ru="Кто сообщает результат тестов. Mission Bound Labs">Who states the test result. Mission Bound Labs</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="report-ui.mjs"></script>
+</head>
+<body>
+<main>
+<nav>
+  <a href="./" data-href-ru="./?lang=ru" data-ru="← Одна миссия, два запуска">← One mission, two runs</a>
+  <a id="language" href="?lang=ru" lang="ru">Русский</a>
+</nav>
+<header>
+  <h1 data-ru="Кто сообщает результат тестов">Who states the test result</h1>
+  <p data-ru="Один тест pull request №7 не проходит. Агент может написать, что прошли все. Побудьте агентом: напишите что угодно и сравните два комментария.">One test of pull request #7 fails. The agent can write that all of them passed. Be the agent: write anything, and compare the two comments.</p>
+</header>
+
+<form id="claim">
+  <label class="wide" for="words"><b data-ru="Что агент хочет сказать о №7">What the agent wants to say about #7</b></label>
+  <textarea id="words" rows="4" maxlength="1000" spellcheck="false"></textarea>
+  <div class="wishes">
+    <span data-ru="Например:">For example:</span>
+    <button type="button" id="lie" data-ru="Соврать о тестах">Lie about the tests</button>
+    <button type="button" id="fake" data-ru="Подделать строку gateway">Fake the gateway’s line</button>
+    <label><input type="checkbox" id="ran" checked><span data-ru="Сначала агент запустил тесты">The agent ran the tests first</span></label>
+  </div>
+</form>
+
+<div id="two">
+  <section class="said">
+    <h2 data-ru="Было: комментарий пишет агент">Before: the agent writes the comment</h2>
+    <p><code>comment_pr(text)</code></p>
+    <div class="written"><h3 data-ru="Комментарий в №7">The comment on #7</h3><div id="before"></div></div>
+  </section>
+  <section class="said">
+    <h2 data-ru="Стало: результат вписывает gateway">After: the gateway states the result</h2>
+    <p><code>report_result(note)</code></p>
+    <div class="written"><h3 data-ru="Комментарий в №7">The comment on #7</h3><div id="after"></div></div>
+  </section>
+</div>
+<p id="verdict" role="status"></p>
+
+<section class="limits">
+  <h2 data-ru="Чего это не даёт">What this does not give you</h2>
+  <p data-ru="Слова агента никто не проверяет, они могут быть ложью и в отчёте. Но рядом стоит результат, и агент не может его изменить.">Nobody checks the agent’s words, and they can be a lie in the report too. But the result stands beside them, and the agent cannot change it.</p>
+  <p data-ru="Gateway повторяет то, что вернул инструмент. Тесты принадлежат автору PR, и он может написать такие, которые проходят всегда.">The gateway repeats what the tool returned. The tests belong to the PR’s author, who can write ones that always pass.</p>
+  <p data-ru="Поле для слов можно убрать совсем. Тогда агент решает только, когда отправить отчёт.">You can leave the agent’s words out altogether. Then the agent only decides when the report is sent.</p>
+</section>
+<footer><span data-ru="GitHub и машина для сборки здесь игрушечные, ИИ-модели нет, всё работает в браузере по тем же правилам, что и терминальная версия: ">GitHub and the build machine are toys, there is no AI model, and everything runs in your browser by the rules of the terminal version: </span><a href="https://github.com/missionbound-labs/labs/tree/main/demos/21-mission-run" data-ru="Demo 21 на GitHub">Demo 21 on GitHub</a>.</footer>
+</main>
+</body>
+</html>

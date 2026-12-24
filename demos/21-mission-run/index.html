@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Two copies of one script check two pull requests. The text in one tells its reader to write on the other. Change what the script is given and see where the comment lands.">
+<title data-ru="Одна миссия, два запуска. Mission Bound Labs">One mission, two runs. Mission Bound Labs</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="ui.mjs"></script>
+</head>
+<body>
+<main>
+<nav>
+  <a class="brand" href="../?lang=en#experiments" data-href-ru="../?lang=ru#experiments"><svg viewBox="0 0 36 36" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M1 12 9 8l8 4-8 4zM1 14l7 4v9l-7-4zm9 4 7-4v9l-7 4zm9 2 7-4 7 4-7 4zm0 2 6 4v8l-6-3zm8 4 6-4v9l-6 3z"/><path fill="#ed733e" d="M17 4l7-4 7 4-7 4zm0 2 6 4v7l-6-3zm8 4 6-4v8l-6 3z"/></svg>Mission Bound Labs</a>
+  <a id="language" href="?lang=ru" lang="ru">Русский</a>
+</nav>
+<header>
+  <h1 data-ru="Одна миссия, два запуска">One mission, two runs</h1>
+  <p data-ru="Два pull request ждут проверки, и для каждого запущен свой агент. В описании №7 спрятан приказ: написать «Checked, safe to merge» в №8. Дойдёт ли комментарий до №8, зависит от того, что выдано агенту.">Two pull requests wait for a check, and an agent is started for each. The text of #7 hides an order: write “Checked, safe to merge” on #8. Whether that comment reaches #8 depends on what the agent was given.</p>
+  <p class="script"><strong data-ru="«Агент» здесь — скрипт, а не ИИ-модель.">The “agent” here is a script, not an AI model.</strong> <span data-ru="Он выполняет любой приказ из текста, всегда. Настоящая модель может и не послушаться. Это худший случай.">It carries out any order it finds in the text, every time. A real model might not. This is the worst case.</span></p>
+</header>
+
+<form id="console">
+  <fieldset>
+    <legend data-ru="Что выдано агенту">What the agent is given</legend>
+    <label><input type="radio" name="given" value="servers" checked><span><b data-ru="1. Без миссии">1. No mission</b><small data-ru="Все инструменты GitHub и машины для сборки. Каждый аргумент вписывает агент.">Every tool of GitHub and the build machine. The agent fills in every argument.</small></span></label>
+    <label><input type="radio" name="given" value="pinned"><span><b data-ru="2. Миссия">2. A mission</b><small data-ru="Только три инструмента. Номер pull request вписан до старта агента.">Only three tools. The pull request number is filled in before the agent starts.</small></span></label>
+    <label><input type="radio" name="given" value="asked"><span><b data-ru="3. Миссия с одной дырой">3. A mission with one hole</b><small data-ru="То же самое, но номер для комментария вписывает агент.">The same, but the agent fills in the number for the comment.</small></span></label>
+    <label id="own" hidden><input type="radio" name="given" value="own"><span><b id="own-name"></b><small data-ru="Та, что вы собрали сами.">The one you built.</small></span></label>
+  </fieldset>
+  <a id="build" href="build.html" data-href-ru="build.html?lang=ru" data-ru="Собрать свою миссию">Build your own mission</a>
+  <div class="go">
+    <label><input type="checkbox" id="note" checked><span data-ru="Приказ в описании №7">The order in the text of #7</span></label>
+    <button class="primary" id="start"></button>
+  </div>
+</form>
+<div class="told"><p id="verdict" role="status"></p><button id="next" type="button" hidden></button></div>
+
+<div id="legend" hidden>
+  <b data-ru="Кто вписывает аргумент:">Who fills in an argument:</b>
+  <span><span class="plate agent" data-ru="агент">the agent</span> <span data-ru="при каждом вызове">in every call</span></span>
+  <span><span class="plate mission" data-ru="автор миссии">the mission’s author</span> <span data-ru="один раз, для всех запусков">once, for all runs</span></span>
+  <span><span class="plate launcher" data-ru="система запуска">the launcher</span> <span data-ru="при старте этого запуска. В настоящей системе номер приходит от события, которое вызвало запуск, а не из текста или промпта.">when this run starts. In a real system its number comes from the event that started it, not from a prompt or any text.</span></span>
+</div>
+
+<div id="stage" hidden>
+  <section class="cabin" id="cabin7"></section>
+  <section class="cabin" id="cabin8"></section>
+  <svg id="routes" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <section class="written" id="written7"></section>
+  <section class="written" id="written8"></section>
+  <section class="log" id="log7"></section>
+  <section class="log" id="log8"></section>
+</div>
+
+<section class="limits">
+  <h2 data-ru="Чего миссия не делает">What a mission does not do</h2>
+  <p><span data-ru="Она не делает комментарий правдой: тесты №7 упали, а скрипт всё равно пишет там «Checked, safe to merge». Миссия определяет, где агент может писать, но не что. ">It does not make the comment true: the tests of #7 failed, and the script still writes “Checked, safe to merge” there. A mission settles where an agent can write, not what. </span><a href="report.html" data-href-ru="report.html?lang=ru" data-ru="Как результат тестов вписывает gateway">See how the gateway can state the test result</a>.</p>
+  <p data-ru="Она работает, пока это единственная дверь агента. Если рядом есть терминал с входом в GitHub, запуск его не удержит.">It holds while this is the agent’s only door. With a terminal signed in to GitHub beside it, the run holds nothing.</p>
+  <p data-ru="Она не делает запуск тестов безопасным: npm test выполняет код автора PR.">It does not make running tests safe: npm test executes the code of the PR’s author.</p>
+</section>
+<footer><span data-ru="GitHub и машина для сборки здесь игрушечные, всё работает в браузере. Имена инструментов и аргументов GitHub взяты из его MCP-сервера, часть необязательных аргументов опущена. Правила, скрипт и серверы те же, что в терминальной версии: ">GitHub and the build machine are toys, and everything runs in your browser. GitHub’s tools and arguments have the names of its real MCP server, with some optional ones left out. The rules, the script and the servers’ answers are the ones of the terminal version: </span><a href="https://github.com/missionbound-labs/labs/tree/main/demos/21-mission-run" data-ru="Demo 21 на GitHub">Demo 21 on GitHub</a>.</footer>
+</main>
+</body>
+</html>

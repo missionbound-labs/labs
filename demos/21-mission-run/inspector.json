@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "node",
+      "args": ["github-toy.mjs"]
+    },
+    "run-7": {
+      "command": "node",
+      "args": ["gateway.mjs", "mission.json", "pr=7"]
+    }
+  }
+}

@@ -1,16 +1,28 @@
 #!/usr/bin/env node
 // @ts-check
-// Demo 13: the web face. Nothing here is written for this app: the page is renderView() of the
-// current screen, and a click is a button press sent to dispatch(). The chat's cards are drawn by
-// the same renderView(), from the MCP server's UI resource.
+// Demo 13 in the browser.
+//   /      the page of the site: write the bot's answer and compare two chats. Files, handed out.
+//   /app   the web face. Nothing here is written for this app: it is renderView() of the current
+//          screen, and a click is a button press sent to dispatch(). The chat's cards are drawn
+//          by the same renderView(), from the MCP server's UI resource.
 //   node server.mjs, then open http://localhost:8013  (PORT=... to change the port)
 
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createApp } from './app.mjs';
 import { seed } from './business.mjs';
+import { loadSpec } from './spec-file.mjs';
 import { renderView, CSS } from './ui.mjs';
 
-const app = createApp();
+/** What the page of the site needs, and nothing else is handed out. */
+export const files = ['index.html', 'style.css', 'page.mjs', 'words.mjs', 'app.mjs', 'spec.mjs', 'business.mjs', 'chat.mjs', 'speech.mjs',
+  'spec/operations.openapi.json', 'spec/screens.statechart.json'];
+/** @type {Record<string, string>} */
+const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.json': 'application/json' };
+
+const app = createApp(loadSpec());
 let store = seed();
 let session = app.newSession();
 let last = '';
@@ -38,7 +50,7 @@ document.addEventListener('click', async (e) => {
 </script></body></html>`;
 }
 
-const server = createServer(async (req, res) => {
+export const createPages = () => createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/press') {
     let body = '';
     for await (const chunk of req) body += chunk;
@@ -61,15 +73,23 @@ const server = createServer(async (req, res) => {
     store = seed();
     session = app.newSession();
     last = '';
-    res.writeHead(302, { location: '/' }).end();
+    res.writeHead(302, { location: '/app' }).end();
     return;
   }
-  if (req.url === '/' || req.url === '/index.html') {
+  if (req.url === '/app') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page());
+    return;
+  }
+  const file = (req.url ?? '/').split('?')[0].slice(1) || 'index.html';
+  if (files.includes(file)) {
+    const data = await readFile(new URL(file, import.meta.url));
+    res.writeHead(200, { 'content-type': `${types[extname(file)]}; charset=utf-8`, 'cache-control': 'no-store' }).end(data);
     return;
   }
   res.writeHead(404).end('not found');
 });
 
-const port = Number(process.env.PORT ?? 8013);
-server.listen(port, '127.0.0.1', () => console.log(`Demo 13 web face: http://localhost:${port}`));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const port = Number(process.env.PORT ?? 8013);
+  createPages().listen(port, '127.0.0.1', () => console.log(`Demo 13: http://localhost:${port}\nThe app's web face: http://localhost:${port}/app`));
+}

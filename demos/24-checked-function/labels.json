@@ -1,0 +1,9 @@
+{
+  "tracker.list_tickets": { "reads_outside": false, "acts_outside": false },
+  "tracker.read_ticket": { "reads_outside": true, "acts_outside": false },
+  "tracker.add_reply": { "reads_outside": false, "acts_outside": true },
+  "status.read_incident": { "reads_outside": false, "acts_outside": false },
+  "directory.list_emails": { "reads_outside": false, "acts_outside": false },
+  "docs.read_page": { "reads_outside": true, "acts_outside": false },
+  "mail.send": { "reads_outside": false, "acts_outside": true }
+}

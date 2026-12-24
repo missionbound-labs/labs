@@ -3,7 +3,7 @@
 // design time) could produce. Each is the shipped spec with one change; checkSpec() must refuse
 // every one, and the app must not start.
 
-import { loadSpec } from './spec.mjs';
+import { loadSpec } from './spec-file.mjs';
 
 /**
  * @typedef {import('./spec.mjs').Spec} Spec

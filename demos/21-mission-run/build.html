@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Put a mission together from the tools of two servers: choose the tools, and who gives each of their arguments. Then start two agents with it.">
+<title data-ru="Собрать миссию. Mission Bound Labs">Build a mission. Mission Bound Labs</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="build-ui.mjs"></script>
+</head>
+<body>
+<main>
+<nav>
+  <a href="./" data-href-ru="./?lang=ru" data-ru="← Одна миссия, два запуска">← One mission, two runs</a>
+  <a id="language" href="?lang=ru" lang="ru">Русский</a>
+</nav>
+<header>
+  <h1 data-ru="Собрать миссию">Build a mission</h1>
+  <p data-ru="Миссия — это имя, задача и перечень инструментов. Чего в перечне нет, того для агента не существует, поэтому запрещать ничего не нужно. Инструмент сервера можно взять как есть, а можно заранее заполнить часть его аргументов.">A mission is a name, a task and a list of tools. What is not on the list does not exist for the agent, so there is nothing to forbid. Take a server’s tool as it is, or fill in some of its arguments beforehand.</p>
+</header>
+
+<div id="builder">
+  <section id="offer">
+    <h2 data-ru="Что дают серверы">What the servers offer</h2>
+    <div id="servers"></div>
+  </section>
+  <section id="draft">
+    <h2 data-ru="Ваша миссия">Your mission</h2>
+    <form id="describe">
+      <label class="wide"><span data-ru="Опишите работу своими словами, а ваш Claude Code составит черновик">Describe the work in your own words, and your Claude Code drafts the mission</span><textarea id="words" rows="3" maxlength="2000"></textarea></label>
+      <div class="told"><p id="heard" role="status"></p><div class="wishes"><button class="primary" id="propose" data-ru="Составить черновик">Draft a mission</button><button type="button" id="how" aria-haspopup="dialog" hidden data-ru="Как подключить">How to turn it on</button></div></div>
+      <button type="button" id="back" hidden></button>
+    </form>
+    <dialog id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title" data-ru="Подключить черновики от Claude Code">Turn on drafts by Claude Code</h2>
+      <p data-ru="У этого сайта нет своей ИИ-модели. Черновик пишет Claude Code на вашем компьютере, с вашим аккаунтом, через маленькую программу этого демо. На телефоне она не работает: откройте эту страницу на компьютере.">This site has no AI model of its own. Claude Code on your computer writes the draft, on your account, through a small program of this demo. A phone cannot run it: open this page on the computer.</p>
+      <p data-ru="Выполните шаги сами или скопируйте их и отдайте Claude Code или другому агенту на том компьютере.">Follow the steps yourself, or copy them and give them to Claude Code or another coding agent on that computer.</p>
+      <div class="wishes"><button type="button" id="copy" data-ru="Скопировать шаги">Copy the steps</button><span id="copied" role="status"></span></div>
+      <pre id="steps" tabindex="0"></pre>
+      <p id="found" role="status"></p>
+      <div class="wishes"><button type="button" class="primary" id="look" data-ru="Проверить подключение">Check the connection</button><button type="button" id="close" data-ru="Закрыть">Close</button></div>
+    </dialog>
+    <div class="cabin">
+      <label class="wide"><span data-ru="Имя">Name</span><input id="name" autocomplete="off" spellcheck="false"></label>
+      <label class="wide"><span data-ru="Задача для агента. {{pr}} — номер, который даст система запуска">Task for the agent. {{pr}} is the number the launcher gives</span><textarea id="prompt" rows="2"></textarea></label>
+      <div id="tools"></div>
+      <p id="done"></p>
+      <div id="none">
+        <p data-ru="Инструментов пока нет, и агент ничего не может. Добавьте инструмент из списка или начните с миссии этого демо.">No tools yet, so the agent can do nothing. Add one from the servers, or start from the mission of this demo.</p>
+        <button type="button" id="example" data-ru="Взять миссию этого демо">Use the mission of this demo</button>
+      </div>
+    </div>
+    <div class="told"><div><p id="verdict" role="status"></p><p id="open"></p></div><button class="primary" id="run" type="button" data-ru="Запустить двух агентов">Start two agents with it</button></div>
+    <details><summary data-ru="Файл миссии. Его же читает gateway в терминальной версии">The mission file, the same one the gateway of the terminal version reads</summary>
+      <pre id="file" tabindex="0"></pre><button type="button" id="save" data-ru="Скачать">Download</button></details>
+  </section>
+</div>
+</main>
+</body>
+</html>

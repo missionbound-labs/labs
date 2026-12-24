@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-ru="Шесть диспетчеров · Сеть и правила">Six controllers · A network and rules</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="capacity.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="11"/><path d="M20 2v36M2 20h36" opacity=".35"/><path d="M20 20 33 7A18 18 0 0 1 38 20Z" fill="currentColor" fill-opacity=".3"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>
+ <div><h1 data-ru="Шесть диспетчеров">Six controllers</h1><small data-ru="LAB 19.3　/　Сеть и правила">LAB 19.3　/　A network and rules</small></div></div>
+ <div class="tools"><a href="./" data-href-ru="./?lang=ru" data-ru="Версия 1">Version 1</a><button id="rules" data-ru="Справка">Help</button><button id="train" data-ru="Обучение">Training</button><button id="explain" data-ru="Разбор">Breakdown</button><button id="report" data-ru="100 смен">100 shifts</button><a id="language" href="?lang=ru" lang="ru" data-ru="English">Русский</a></div>
+</header>
+<div class="toolbar">
+ <button id="play" data-ru="Ⅱ Пауза">Ⅱ Pause</button><button id="reset" title="Replay the shift" data-ru-title="Повторить смену" aria-label="Replay the shift" data-ru-aria-label="Повторить смену">↺</button>
+ <button id="step" data-ru="+3 с">+3 s</button>
+ <select id="speed" aria-label="Speed" data-ru-aria-label="Скорость"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option><option value="15">15×</option></select>
+ <strong id="clock">00:00</strong><input id="time" aria-label="Shift time" data-ru-aria-label="Время смены" type="range" min="0" max="180" value="0">
+ <button id="diff" data-ru="К расхождению">To first difference</button>
+ <select id="shift" aria-label="Shift number" data-ru-aria-label="Номер смены"></select>
+</div>
+<div class="strip">
+ <span id="traffic"></span>
+ <div class="match"><button id="pair" aria-pressed="false" data-ru="Только пара">Only the pair</button>
+ <label><span data-ru="RL против">RL against</span> <select id="against" aria-label="Compare the network with a controller" data-ru-aria-label="Сравнить сеть с диспетчером"></select></label></div>
+ <span id="lead"></span>
+</div>
+<main id="boards"></main>
+<template id="board">
+ <section>
+  <div class="top"><h2></h2><span class="result"></span></div>
+  <canvas></canvas>
+  <div class="event"></div>
+  <div class="scores">
+   <div><b></b><span data-ru="В секторе">In the sector</span></div><div><b></b><span data-ru="Ждут">Waiting</span></div><div title="Average wait to enter, including the queue" data-ru-title="Среднее ожидание входа, включая очередь"><b></b><span data-ru="Ожидание">Wait</span></div><div><b></b><span data-ru="Нарушения">Violations</span></div>
+  </div>
+ </section>
+</template>
+<div id="bottom"><span data-ru="Общее ядро · 60 заявок · 3 минуты · вымышленный сектор">Shared kernel · 60 requests · 3 minutes · made-up sector</span><button id="next" data-ru="Следующая смена →">Next shift →</button></div>
+<dialog id="help">
+ <form method="dialog"><button aria-label="Close" data-ru-aria-label="Закрыть">×</button></form>
+ <h2 data-ru="Сколько рейсов успеет пройти?">How many flights can get through?</h2>
+ <p data-ru="Все шесть диспетчеров получают один поток заявок и одинаковую погоду. За три минуты надо вывести из сектора как можно больше рейсов. Очко начисляется на выходе через 36 секунд после входа.">All six controllers get the same stream of requests and the same weather. In three minutes, as many flights as possible must leave the sector. A point is scored at the exit, 36 seconds after entry.</p>
+ <p data-ru="Каждые три секунды общее ядро предлагает допустимые пары «рейс + маршрут» для первых шести ожидающих. Можно пропустить один рейс за такт. Если вариантов нет, все ждут. Последний вход возможен в 02:24. Счётчик ожидания включает оставшихся в очереди.">Every three seconds the shared kernel offers the allowed “flight + route” pairs for the first six waiting flights. One flight can be let in per tick. If there are no options, everyone waits. The last possible entry is at 02:24. The wait counter includes flights left in the queue.</p>
+ <p><b data-ru="01 · По очереди.">01 · In order.</b> <span data-ru="Первый рейс, который может пройти. Приоритет маршрутов — центр, север, юг.">The first flight that can get through. Routes are tried in the order center, north, south.</span></p>
+ <p><b data-ru="02 · С прогнозом.">02 · Look-ahead.</b> <span data-ru="Выбирает вариант, который закроет меньше маршрутов другим ожидающим в следующие три такта. При равенстве действует как 01.">Chooses the option that will close the fewest routes to the other waiting flights over the next three ticks. On a tie it acts like 01.</span></p>
+ <p><b data-ru="03 и 04 · Одна сеть до и после обучения.">03 and 04 · One network before and after training.</b> <span data-ru="Оценивает доступные пары. При обучении получает награду за общее число вышедших рейсов. В показе всегда выбирает пару с максимальной оценкой.">Scores the available pairs. In training it is rewarded for the total number of flights that exit. In the show it always takes the pair with the highest score.</span></p>
+ <p><b data-ru="05 · Случайный выбор.">05 · Random choice.</b> <span data-ru="У каждой разрешённой пары «рейс + маршрут» равные шансы. У рейса с тремя маршрутами втрое больше шансов, чем у рейса с одним. Повтор смены сохраняет последовательность случайных чисел.">Every allowed “flight + route” pair has the same chance. A flight with three routes is three times as likely as a flight with one. Replaying a shift keeps the sequence of random numbers.</span></p>
+ <p><b data-ru="06 · Шесть правил.">06 · Six rules.</b> <span data-ru="Складывает целые баллы и выбирает максимум. Правила получены по решениям сохранённой обученной сети на 256 учебных сменах. Диспетчер 06 работает без обращения к ней. Повтор обучения в браузере меняет только нейросеть.">Adds up whole points and takes the maximum. The rules were derived from the decisions of the saved trained network on 256 training shifts. Controller 06 works without consulting it. Retraining in the browser changes only the network.</span></p>
+ <p data-ru="Жёлтый пунктир предупреждает о грозе. Ядро знает расписание гроз и проверяет непрерывные траектории на сближение и попадание в активную зону. Решения действуют до выхода из сектора.">A yellow dashed line warns of a storm. The kernel knows the storm schedule and checks continuous trajectories for conflicts and for entering an active zone. Decisions hold until the flight leaves the sector.</p>
+ <p data-ru="«Разница» останавливает время на первом различии в выбранной паре. «Разбор» показывает, как сеть и шесть правил решили одну задачу. Условные трассы и интервалы предназначены только для эксперимента.">“Difference” stops the clock at the first difference in the chosen pair. “Breakdown” shows how the network and the six rules solved the same problem. The made-up routes and separations are for this experiment only.</p>
+</dialog>
+<dialog id="summary">
+ <form method="dialog"><button aria-label="Close" data-ru-aria-label="Закрыть">×</button></form>
+ <h2 data-ru="100 контрольных смен">100 test shifts</h2>
+ <p data-ru="Рейсы, вышедшие из сектора за 3 минуты, в среднем по сменам. Все 100 потоков отделены от обучения и выбора весов.">Flights that left the sector in 3 minutes, averaged over the shifts. All 100 streams are separate from training and from the choice of weights.</p>
+ <div id="bars"></div>
+ <div class="compare"><span data-ru="Сеть после RL против">The network after RL against</span><select id="rival" aria-label="Opponent" data-ru-aria-label="Соперник"></select></div>
+ <div id="wins"></div><p id="agreement"></p>
+ <button id="verify" data-ru="Проверить ещё 1 000 смен">Check another 1,000 shifts</button>
+ <div id="validation" aria-live="polite"></div>
+ <p data-ru="Повторы · номер смены и результат сети">Replays · shift number and the network’s result</p><div id="grid"></div>
+ <p id="caption"></p><p data-ru="Выбери любую смену для просмотра. Цвет и знак показывают результат обученной сети относительно выбранного соперника.">Choose any shift to watch. The color and the sign show how the trained network did against the chosen opponent.</p>
+</dialog>
+<dialog id="breakdown">
+ <form method="dialog"><button aria-label="Close" data-ru-aria-label="Закрыть">×</button></form>
+ <h2 data-ru="04 · Сеть и 06 · Шесть правил">04 · Network and 06 · Six rules</h2>
+ <p id="decision"></p>
+ <table><thead id="routeNames"></thead><tbody id="terms"></tbody><tfoot id="totals"></tfoot></table>
+ <p id="why"></p>
+ <button id="watch" data-ru="Показать на радарах">Show on the radars</button>
+ <p data-ru="Каждый балл умножается на число таких случаев. Переход с северной полосы на южную стоит два шага. Для остальных рейсов считаются потери в ближайшие 3 такта. При равенстве выигрывает более ранняя заявка, затем центр, север, юг.">Each point value is multiplied by the number of such cases. Moving from the north lane to the south one costs two steps. For the other flights, losses over the next 3 ticks are counted. On a tie the earlier request wins, then center, north, south.</p>
+ <p data-ru="Подобрали баллы по оценкам сети, затем убрали четыре из десяти признаков. В учебных сменах совпали 8 150 из 8 894 выборов. Совпадение на контрольных сменах — в разделе «100 смен».">The points were fitted to the network’s scores, then four of the ten features were removed. In the training shifts 8,150 of 8,894 choices matched. The match on the test shifts is under “100 shifts”.</p>
+</dialog>
+<dialog id="learning">
+ <form method="dialog"><button aria-label="Close" data-ru-aria-label="Закрыть">×</button></form>
+ <h2 data-ru="Обучение с подкреплением">Reinforcement learning</h2>
+ <p data-ru="Число вышедших рейсов в среднем на 40 проверочных сменах. Каждая точка — проверка после 600 учебных смен. Чем выше, тем лучше.">Flights that exited, averaged over 40 validation shifts. Each point is a check after 600 training shifts. Higher is better.</p>
+ <svg id="curve" role="img" aria-label="How the network’s training went" data-ru-aria-label="Ход обучения сети" viewBox="0 0 560 200"></svg>
+ <div id="legend"><span data-ru="● Нейросеть">● Neural network</span><span data-ru="┄ По очереди">┄ In order</span><span data-ru="┄ С прогнозом">┄ Look-ahead</span></div>
+ <p id="progress" aria-live="polite"></p>
+ <button id="again" data-ru="Обучить заново в браузере">Train again in the browser</button>
+ <p data-ru="REINFORCE · 10 входов · 8 скрытых нейронов. Сеть выбирает действие из списка допустимых. Итоговая награда за смену — один балл за каждый вышедший рейс. Учитель не подсказывает маршрут.">REINFORCE · 10 inputs · 8 hidden neurons. The network chooses an action from the list of allowed ones. The final reward for a shift is one point for every flight that exited. No teacher suggests a route.</p>
+ <p data-ru="Повтор использует те же начальные веса и случайные числа. По завершении лучшая сеть по проверочным сменам заменит текущую в этой вкладке. После обновления страницы вернутся сохранённые веса.">A repeat uses the same starting weights and random numbers. When it finishes, the network that did best on the validation shifts replaces the current one in this tab. After a page reload the saved weights return.</p>
+</dialog>
+<script type="module" src="race.mjs"></script>
+</body></html>

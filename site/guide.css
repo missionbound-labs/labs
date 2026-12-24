@@ -1,0 +1,33 @@
+#mb-guide {
+  --guide-bg:#edf3ec; --guide-fg:#183f36; --guide-accent:#1f624f; --guide-line:#cbdcd3;
+  margin:0 0 14px; color:var(--guide-fg); font:15px/1.52 "Segoe UI",Arial,sans-serif;
+}
+.lab-hero + #mb-guide, p + #mb-guide {margin-top:14px}
+[data-theme="dark"] #mb-guide,#mb-guide.mb-night {
+  --guide-bg:#112735; --guide-fg:#e4f1f6; --guide-accent:#75dfc5; --guide-line:#2f495a;
+}
+#mb-guide details {margin:0;padding:0;border:1px solid var(--guide-line);border-radius:12px;background:var(--guide-bg)}
+#mb-guide details[hidden] {display:none}
+#mb-guide summary {display:flex;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;list-style:none;
+  font:600 15px/1.4 "Segoe UI",Arial,sans-serif;letter-spacing:normal;color:inherit;text-align:start}
+#mb-guide summary::-webkit-details-marker {display:none}
+#mb-guide summary:focus-visible {outline:3px solid var(--guide-accent);outline-offset:2px;border-radius:10px}
+#mb-guide summary svg {flex:none;color:var(--guide-accent)}
+#mb-guide summary b {display:flex;align-items:center;gap:10px;margin-inline-start:auto;font-size:14px;color:var(--guide-accent)}
+#mb-guide summary b::after {content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:translateY(-2px) rotate(45deg)}
+#mb-guide details[open] summary b::after {transform:translateY(2px) rotate(225deg)}
+#mb-guide summary:hover b {text-decoration:underline;text-underline-offset:3px}
+#mb-guide details > div {display:grid;grid-template-columns:1fr 1fr 1.15fr;border-top:1px solid var(--guide-line);padding:15px 0}
+#mb-guide p {font:inherit;text-align:start;color:inherit;margin:0;padding:0 18px;overflow-wrap:anywhere;max-width:unset}
+#mb-guide p+p {border-inline-start:1px solid var(--guide-line)}
+#mb-guide strong {display:block;font-size:14px;color:var(--guide-accent);margin-bottom:4px}
+@media(max-width:850px) {
+  #mb-guide details > div {grid-template-columns:1fr;gap:13px}
+  #mb-guide p+p {border:0}
+}
+@media(max-width:600px) {
+  #mb-guide summary {gap:8px;font-size:14px;padding:11px 12px}
+  #mb-guide summary svg {display:none}
+  #mb-guide summary b {font-size:13px;gap:6px}
+  #mb-guide p {padding:0 13px}
+}

@@ -19,16 +19,17 @@
 
 import { createInterface } from 'node:readline';
 import { createApp } from './app.mjs';
-import { seed, quote, REASON_LABEL } from './business.mjs';
+import { seed, quote } from './business.mjs';
+import { loadSpec } from './spec-file.mjs';
 import { operations, commitmentFields } from './spec.mjs';
 import { renderView, CSS } from './ui.mjs';
-import { describe, cards } from './chat.mjs';
+import { describe, cards, confirmText } from './chat.mjs';
 
 const UI_URI = 'ui://refunds/screen';
 const UI_MIME = 'text/html;profile=mcp-app';
 const UI_EXT = 'io.modelcontextprotocol/ui';
 
-const app = createApp();
+const app = createApp(loadSpec());
 const store = seed();
 const session = app.newSession();
 const ops = operations(app.spec);
@@ -103,7 +104,7 @@ async function call(name, args) {
     }
     const answer = await ask('elicitation/create', {
       mode: 'form',
-      message: `Refund $${q.amount} for ${booking.id} (${REASON_LABEL[/** @type {import('./business.mjs').Reason} */ (args.reason)]}). ${q.conditions.map((c) => c.text).join(' ')}`,
+      message: confirmText(booking.id, args.reason, q),
       requestedSchema: { type: 'object', properties: { confirm: { type: 'boolean', title: `Refund $${q.amount}` } }, required: ['confirm'] },
     });
     if (answer?.result?.action !== 'accept' || answer.result.content?.confirm !== true) return screenResult('The customer did not confirm, so nothing was done.');

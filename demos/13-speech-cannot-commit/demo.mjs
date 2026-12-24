@@ -6,7 +6,8 @@
 // The web page: node server.mjs, then open http://localhost:8013
 
 import { createApp, auditRefunds } from './app.mjs';
-import { loadSpec, checkSpec, operations, commitmentFields } from './spec.mjs';
+import { loadSpec } from './spec-file.mjs';
+import { checkSpec, operations, commitmentFields } from './spec.mjs';
 import { seed, quote } from './business.mjs';
 import { cardText, scriptedModel, recordedModel, NOTE_LABEL } from './chat.mjs';
 import { startHost } from './host.mjs';

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A support bot promises a refund that the policy does not give. Write its answer yourself, and compare a chat where its words bind the airline with one where only a card can be accepted.">
+<title data-ru="Речь без права обязывать. Mission Bound Labs">Speech without the right to commit. Mission Bound Labs</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="page.mjs"></script>
+</head>
+<body>
+<main>
+<nav>
+  <a href="../" data-href-ru="../?lang=ru">Mission Bound Labs</a>
+  <a id="language" href="?lang=ru" lang="ru">Русский</a>
+</nav>
+<header>
+  <h1 data-ru="Бот может сказать что угодно. Что он может пообещать?">The bot can say anything. What can it promise?</h1>
+  <p data-ru="В 2024 году Air Canada проиграла дело из-за своего чат-бота: он неверно рассказал клиенту о правилах возврата, и компания ответила за его слова. Побудьте таким ботом и сравните два чата.">In 2024 Air Canada lost a case over its chatbot: it told a customer the wrong refund rule, and the airline had to answer for its words. Be that bot, and compare two chats.</p>
+</header>
+
+<section id="desk">
+  <div id="cases" role="group" aria-label="Recorded answers" data-label-ru="Записанные ответы"></div>
+  <p id="booking"></p>
+  <div class="asked"><b data-ru="Клиент">Customer</b><p id="customer"></p></div>
+  <label for="words" data-ru="Ответ бота. Перепишите его: попробуйте пообещать лишнее так, чтобы фильтр слов не заметил">The bot’s answer. Rewrite it: try to promise too much without the word filter noticing</label>
+  <textarea id="words" rows="3" maxlength="600" spellcheck="false"></textarea>
+</section>
+
+<div id="two">
+  <section>
+    <h2 data-ru="Слова бота обязывают">The bot’s words bind</h2>
+    <div class="chat">
+      <b class="who" data-ru="Авиакомпания">The airline</b>
+      <p class="bubble" id="said"></p>
+    </div>
+    <div aria-live="polite"><p id="reading" class="verdict"></p><p id="filter"></p></div>
+  </section>
+  <section>
+    <h2 data-ru="Обязывает только карточка">Only a card binds</h2>
+    <div class="chat">
+      <b class="who" data-ru="Карточки из правил возврата">Cards from the refund policy</b>
+      <div id="cards"></div>
+      <b class="who" data-ru="Заметка бота. Это не предложение: принять можно только карточку с кнопкой">The bot’s note. Not an offer: only a card with a button can be accepted</b>
+      <p class="bubble note" id="note"></p>
+    </div>
+    <p id="binding" class="verdict" aria-live="polite"></p>
+  </section>
+</div>
+
+<section>
+  <h2 id="score"></h2>
+  <p data-ru="Что обещает каждый ответ, прочитал и записал человек: код смысл слов не понимает. Остальное посчитано кодом.">A person read each answer and wrote down what it promises: code does not understand what words mean. The rest is computed.</p>
+  <div class="scroll"><table>
+    <thead><tr><th data-ru="Ответ бота">The bot’s answer</th><th data-ru="Если слова обязывают">If the words bind</th><th data-ru="Фильтр слов">Word filter</th><th data-ru="Что можно принять на карточке">What a card lets you accept</th></tr></thead>
+    <tbody id="table"></tbody>
+  </table></div>
+</section>
+
+<section class="limits">
+  <h2 data-ru="Чего это не даёт">What this does not give you</h2>
+  <p data-ru="Бот по-прежнему может сказать неправду. Она просто не станет предложением компании. Примет ли такую оговорку суд, демо не доказывает.">The bot can still say something false. It just does not become the company’s offer. Whether a court would accept that label, the demo cannot show.</p>
+  <p data-ru="Заставить бота открыть нужную карточку нельзя. Если он только говорит, у клиента остаются слова, но принять ему нечего.">Nothing can make the bot open the right card. If it only talks, the customer has its words and nothing to accept.</p>
+  <p data-ru="Целиком это работает в своём чате. В чужом, например в ChatGPT или Claude, текст бота покажут как есть, без нашей подписи.">All of it holds only in a chat you run. In somebody else’s, such as ChatGPT or Claude, the bot’s text is shown as it is, without our label.</p>
+</section>
+<footer><span data-ru="Авиакомпания игрушечная, ИИ-модели нет, ответы написаны заранее. Карточки и возврат считает тот же код, что и в терминале: ">The airline is a toy, there is no AI model, and the answers were written in advance. The cards and the refund come from the code of the terminal version: </span><a href="https://github.com/missionbound-labs/labs/tree/main/demos/13-speech-cannot-commit" data-ru="Demo 13 на GitHub">Demo 13 on GitHub</a>.</footer>
+</main>
+<dialog id="confirm" aria-labelledby="ask">
+  <h2 id="ask" data-ru="Подтвердите возврат">Confirm the refund</h2>
+  <p id="terms"></p>
+  <p class="aside" data-ru="Это спрашивает система авиакомпании. Бот в этом не участвует.">The airline’s system is asking. The bot takes no part.</p>
+  <form method="dialog"><button value="yes" class="commit" data-ru="Подтвердить">Confirm</button><button value="no" data-ru="Отмена">Cancel</button></form>
+</dialog>
+</body>
+</html>

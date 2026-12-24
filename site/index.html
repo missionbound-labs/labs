@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mission Bound Labs · Interactive AI experiments</title>
+  <meta name="description" content="Explore how tools and rules shape AI agent behavior. Run experiments with chess, coffee machines, air traffic and code review in your browser.">
+  <link rel="icon" href="mark.svg">
+  <link rel="preload" href="demos/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="gallery.css">
+  <script defer src="gallery.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="./"><img src="mark.svg" alt="" width="35" height="35">Mission Bound Labs</a>
+  <nav>
+    <a href="#experiments" data-i="labs">Experiments</a>
+    <a href="#about" data-i="about">About</a>
+    <a class="github" href="https://github.com/missionbound-labs/labs" aria-label="GitHub">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7 0-.7 0-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.2-3.1 0 0 1-.3 3.3 1.2a11.6 11.6 0 0 1 6 0C17.3 5 18.3 5.3 18.3 5.3c.7 1.6.3 2.8.2 3.1.8.8 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.5 5.8.5.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></svg>
+      <span>GitHub ↗</span></a>
+    <label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.7"/><ellipse cx="12" cy="12" rx="4.2" ry="9.7"/><path d="M2.4 12h19.2"/></svg>
+      <select aria-label="Language" id="lang"><option value="en">EN</option><option value="ru">RU</option><option value="he">HE</option></select></label>
+  </nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1 id="title">How much freedom<br>should an <em>agent</em> have?</h1>
+      <p data-i="intro">Mission Bound Labs explores how the tools and rules you give an AI agent shape what it can do. Change one constraint and watch what happens.</p>
+    </div>
+    <img src="art/mission.svg" alt="" fetchpriority="high" width="520" height="296">
+  </section>
+  <section id="experiments">
+    <div class="toolbar">
+      <h2><span data-i="labs">Experiments</span> <sup id="count" aria-live="polite"></sup></h2>
+      <div id="filters" role="group" aria-label="Filter experiments">
+        <button data-filter="all" data-i="all" aria-pressed="true">All</button>
+        <button data-filter="control" data-i="control">Agent control</button>
+        <button data-filter="simulation" data-i="simulation">Simulation</button>
+        <button data-filter="learning" data-i="learning">Learning</button>
+      </div>
+    </div>
+    <div id="grid"></div>
+    <noscript><a href="crema/">Crema</a> · <a href="chess/">AI Chess Arena</a> · <a href="air-traffic/">Air traffic</a> · <a href="demos/02-reviewer-cannot-approve/">Review</a></noscript>
+  </section>
+  <section id="about">
+    <h2 data-i="why">What does “mission bound” mean?</h2>
+    <div><p data-i="idea"></p><p data-i="case"></p>
+    <a href="https://github.com/missionbound-labs/labs" data-i="source">Explore the source on GitHub ↗</a></div>
+  </section>
+</main>
+<footer class="wrap"><a href="https://sergeyvlasov.pro/">Sergey Vlasov ↗</a><a href="#" data-i="top">Back to top ↑</a></footer>
+</body>
+</html>

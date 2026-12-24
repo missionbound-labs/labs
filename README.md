@@ -7,6 +7,9 @@ action after the agent has chosen it: a filter, a classifier, a "denied" message
 take the other road. They decide what the agent's world contains *before* the agent acts, and
 enforce it with plain, deterministic code. No model sits on the decision path.
 
+What we mean by a **world**, a **mission** and a **run**, and where allow and deny rules still belong:
+[CONCEPTS.md](CONCEPTS.md).
+
 Each demo is one small experiment: a claim, the code that tests it, and an honest note on what
 it does and does not show. Two words, used the same way everywhere:
 
@@ -16,7 +19,13 @@ it does and does not show. Two words, used the same way everywhere:
   the AWS demos it is a small set of resources the demo creates in your account and removes
   when you are done.
 
-## Try a demo: give the prompt to your agent
+## Try a demo
+
+Open [the interactive gallery](https://missionboundlabs.com/) built from this repository.
+Start with the coffee machine, replay a chess game or compare controllers in the same airspace.
+The browser editions of Demos 01–03 simulate the scenarios. For the actual gateways, run the labs locally.
+
+### Give the prompt to your agent
 
 You do not need to clone anything by hand. Open the demo's `AGENT-PROMPT.md`, copy the prompt
 into your coding agent (Claude Code, Codex, Grok Build, Antigravity, or any agent that can run
@@ -33,7 +42,15 @@ changes your setup, and to stop if something it needs is missing.
 | 03 | [A mandate the ticket cannot change](demos/03-mandate-gate/) | A Cedar policy at the gateway checks the session mandate on every MCP tool call, so in a read-only session a support ticket that tells the agent to export the database gets DENY with the policy's name, and the tool never runs | Your machine | [AGENT-PROMPT.md](demos/03-mandate-gate/AGENT-PROMPT.md) |
 | 04 | [A temporal rule remembers tools, not data](demos/04-temporal-gate/) | A Dogwood temporal rule stops an injected export after the session read a ticket; the same text through another tool gets past it: call history is not data provenance | Your machine | [AGENT-PROMPT.md](demos/04-temporal-gate/AGENT-PROMPT.md) |
 | 05 | [A per-session budget that the caller can reset](demos/05-policy-blindspots/) | AgentCore Policy keeps a temporal budget per policy session, and the caller names the session: a new session id starts the budget again | AWS | [AGENT-PROMPT.md](demos/05-policy-blindspots/AGENT-PROMPT.md) |
-| 13 | [Speech without the right to commit](demos/13-speech-cannot-commit/) | One app spec (OpenAPI plus a statechart) gives a web page and an MCP chat; in the chat the agent's prose binds nothing, and a refund can be accepted only on a card the system draws, confirmed past the model. Of seven replies, five commit the airline beyond its policy as prose, none as cards | Your machine | [AGENT-PROMPT.md](demos/13-speech-cannot-commit/AGENT-PROMPT.md) |
+| 13 | [Speech without the right to commit](demos/13-speech-cannot-commit/) | A support bot may say anything, but only a card drawn from the refund policy can be accepted: of seven recorded answers, five promise more than the policy when the words bind, none when only cards do | Browser or your machine | [AGENT-PROMPT.md](demos/13-speech-cannot-commit/AGENT-PROMPT.md) |
+| 17 | [AI Chess Arena](demos/17-ai-chess-arena/) | Compare free play, move validation and a menu of legal moves. | Browser or your machine | [Agent setup](demos/17-ai-chess-arena/AGENT-PROMPT.md) |
+| 18 | [Crema • 3D coffee machine](demos/18-coffee-machine/) | Hand off an order, retrain a barista or compare two cafés. | Browser or your machine | [Agent setup](demos/18-coffee-machine/AGENT-PROMPT.md) |
+| 19 | [Air traffic control](demos/19-air-traffic/) | Compare four controllers, then test six strategies under shared constraints. | Browser or your machine | [Agent setup](demos/19-air-traffic/AGENT-PROMPT.md) |
+| 20 | [Jev and payment consent](demos/20-jev-bill/) | Replay 600 intent decisions and change an invoice between approval and payment. | Browser or your machine | [Agent setup](demos/20-jev-bill/AGENT-PROMPT.md) |
+| 21 | [One mission, one run, one pull request](demos/21-mission-run/) | The launcher settles the agent's tools and its pull request before the start, so text in that pull request cannot send a comment to another one | Browser or your machine | [AGENT-PROMPT.md](demos/21-mission-run/AGENT-PROMPT.md) |
+| 24 | [A function checked before it runs](demos/24-checked-function/) | When raw tools carry labels, a checker goes through every path of a function written over them, and refuses it before it runs if a stranger's text could come before an outward action | Browser or your machine | [AGENT-PROMPT.md](demos/24-checked-function/AGENT-PROMPT.md) |
+
+For the browser edition and hosting instructions see [the site guide](site/README.md).
 
 Planned, in this order (each number is fixed now, so links will not move):
 
@@ -45,6 +62,12 @@ Planned, in this order (each number is fixed now, so links will not move):
 | 09 | An interceptor that remembers taint | A REQUEST/RESPONSE interceptor keeps session taint outside the caller's reach and closes the Demo 05 reset; latency p50/p95 | AWS |
 | 10 | Audit kit | A read-only check of an AgentCore account's Gateway, Policy and Identity setup | AWS, read-only |
 | 11 | Attack evals | Attack success rate and session cost before and after the policies | AWS |
+| 22 | An agent that waits | Three ways to wait for something slow: the tool blocks, the agent sets an alarm, or the event wakes the agent in the same session. What wakes the agent, and which ways work in any MCP client | Your machine |
+| 23 | A tool that calls an agent | A tool runs an agent inside, and code posts a notification after every call. The agent's answer varies; the steps around it do not | Your machine |
+| 25 | Wide enough, narrow enough | A calibration stand: widen or narrow an agent's world and see at once whether the mission still finishes and which known attacks get through. One of its missions is impossible: no world the stand can set lets it finish and stops every attack | Your machine |
+
+Demos 22, 23 and 25 are still ideas. What each should show, and what is open, is in [PLANNED.md](PLANNED.md).
+It also has an idea for [a guided path](PLANNED.md#a-guided-path-yes-but-what-if) through the demos.
 
 Demos 03, 04 and 05 tell one story: a support agent reads a ticket with an injected instruction.
 Demo 03 stops it with a session mandate, Demo 04 with a temporal rule (and shows where that

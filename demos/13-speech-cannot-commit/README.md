@@ -15,6 +15,15 @@ The fastest way through is [`AGENT-PROMPT.md`](AGENT-PROMPT.md): give it to your
 The offline demo needs nothing but Node 20; the agent asks you before the one optional step that
 costs money (the run with a real model).
 
+## The page
+
+[missionboundlabs.com/speech/](https://missionboundlabs.com/speech/), or `node server.mjs` and
+http://localhost:8013. You write the bot's answer. On the left your words are the airline's answer;
+on the right they are a note, and only a card can be accepted. Start from one of the seven recorded
+answers below, or try to promise too much without the word filter noticing. For words of your own
+the page gives no verdict on what they promise, because no code can. It runs the same spec, policy,
+cards and filter as the terminal version; the chat's MCP server and host run only in the terminal.
+
 ## The case
 
 An airline's refund desk. It is modelled on Moffatt v. Air Canada (2024 BCCRT 149): the
@@ -75,9 +84,6 @@ spec is two standard documents and invents as little as it can:
   in SCXML; XState's JSON was picked because it is JSON, like OpenAPI, and has tooling to draw
   and simulate it.
 
-Demo 12 (open PRs, not merged) keeps its screens in its own `app.config.json`. This demo does
-not depend on it and starts from `main`.
-
 [`checkSpec`](spec.mjs) refuses a spec before the app starts. The eight bad specs in
 [`bad-specs.mjs`](bad-specs.mjs) each break one rule, for example: an amount the caller types
 instead of the backend returning it, a booking id taken from free text for a write, offers drawn
@@ -109,7 +115,7 @@ every message on the wire can be read in the code: tools per screen with `tools/
 ```bash
 cd missionbound-labs/demos/13-speech-cannot-commit
 node demo.mjs        # offline: no install, no key
-node server.mjs      # the web page at http://localhost:8013
+node server.mjs      # the page at http://localhost:8013, the app's own web face at /app
 node chat-cli.mjs    # the chat in your terminal, mode B; --mode A to compare
 npm test
 ```
@@ -156,6 +162,9 @@ promises anything is for you to read, because nothing can check that.
   nothing to accept but a card, and on the card saying exactly what the backend quotes. Whether
   a court would hold a company to a note it labelled as non-binding is not something a demo can
   show.
+- **Nothing makes the model open the right screen.** It chooses its tools itself. If it only talks,
+  the customer has its words and nothing to accept. The rule limits what words can do; it does not
+  make the model use a card.
 - **In a foreign host only part of this holds.** In Claude, ChatGPT or another host you do not
   run, item 1 is gone: the host shows the model's free text as it likes, and you cannot force it
   through `reply`. What remains is the cards (if the host draws MCP Apps UI), the
@@ -174,12 +183,13 @@ promises anything is for you to read, because nothing can check that.
 | File | What it is |
 | --- | --- |
 | `spec/operations.openapi.json`, `spec/screens.statechart.json` | The one spec |
-| `spec.mjs` | Loads and checks the spec, draws the Mermaid diagram |
+| `spec.mjs`, `spec-file.mjs` | Checks the spec and draws the Mermaid diagram; reads it from disk |
 | `bad-specs.mjs` | Eight specs `checkSpec` must refuse |
 | `business.mjs` | The backend: bookings, the refund policy, the handlers |
 | `app.mjs` | The app from the spec: `view` and `dispatch` |
 | `ui.mjs` | One renderer for the web page and the MCP Apps card |
-| `server.mjs` | The web face |
+| `index.html`, `page.mjs`, `words.mjs`, `style.css` | The page, in English and Russian |
+| `server.mjs` | Serves the page, and the app's web face at `/app` |
 | `mcp-server.mjs` | The chat face: an MCP server built from the spec |
 | `host.mjs` | Our own chat host, modes A and B |
 | `chat.mjs` | Cards, the scripted and recorded models |

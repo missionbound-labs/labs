@@ -138,6 +138,3 @@ export async function startHost({ customer, command = ['node', join(here, 'mcp-s
     },
   };
 }
-
-/** Tools as the buttons the scripted interpreter understands. @param {Tool[]} tools */
-export const asButtons = (tools) => tools.filter((t) => t.name !== 'reply').map((t) => ({ event: t.name, label: t.title ?? t.name, args: t.inputSchema }));

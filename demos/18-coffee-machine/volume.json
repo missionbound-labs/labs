@@ -1,0 +1,10 @@
+{
+  "initialMl": 40,
+  "orderMl": 80,
+  "options": [
+    { "ml": 40,  "strength": 2, "name": { "en": "Espresso", "ru": "Эспрессо", "he": "אספרסו" } },
+    { "ml": 80,  "strength": 3, "name": { "en": "Doppio",   "ru": "Доппио",   "he": "דופיו" } },
+    { "ml": 110, "strength": 2, "name": { "en": "Lungo",    "ru": "Лунго",    "he": "לונגו" } },
+    { "ml": 120, "strength": 2, "name": { "en": "Maxi",     "ru": "Макси",    "he": "מקסי" } }
+  ]
+}

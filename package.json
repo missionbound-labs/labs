@@ -5,15 +5,26 @@
   "description": "Small, runnable demos in governing what an AI agent's world contains",
   "type": "module",
   "engines": { "node": ">=20" },
-  "workspaces": ["demos/04-temporal-gate"],
+  "workspaces": ["demos/04-temporal-gate", "demos/17-ai-chess-arena", "demos/18-coffee-machine"],
   "scripts": {
-    "test": "node --test demos/*/test.mjs",
+    "test": "node --test demos/*/test.mjs demos/04-temporal-gate/manifest-spike/spike.test.mjs",
     "demo:01": "node demos/01-absent-tool/demo.mjs",
     "demo:02": "node demos/02-reviewer-cannot-approve/demo.mjs",
     "demo:03": "node demos/03-mandate-gate/demo.mjs",
     "demo:04": "node demos/04-temporal-gate/demo.mjs",
+    "build": "node scripts/build-site.mjs",
+    "demo:17": "node demos/17-ai-chess-arena/demo.mjs",
+    "lab:19": "node demos/19-air-traffic/server.mjs",
+    "demo:19": "node demos/19-air-traffic/demo.mjs",
+    "lab:18": "node demos/18-coffee-machine/server.mjs",
+    "demo:18": "node demos/18-coffee-machine/demo.mjs",
     "demo:05": "node demos/05-policy-blindspots/demo.mjs",
-    "demo:13": "node demos/13-speech-cannot-commit/demo.mjs"
+    "demo:13": "node demos/13-speech-cannot-commit/demo.mjs",
+    "lab:13": "node demos/13-speech-cannot-commit/server.mjs",
+    "demo:21": "node demos/21-mission-run/demo.mjs",
+    "lab:21": "node demos/21-mission-run/server.mjs",
+    "demo:24": "node demos/24-checked-function/demo.mjs",
+    "lab:24": "node demos/24-checked-function/server.mjs"
   },
   "license": "MIT"
 }

@@ -3,7 +3,7 @@
 // It has no screen, button or rule of its own: change the spec and the app changes, and the
 // web page and the chat with it. dispatch() is the only way anything changes.
 
-import { loadSpec, checkSpec, operations, callerSchema, commitmentFields, checkValue } from './spec.mjs';
+import { checkSpec, operations, callerSchema, commitmentFields, checkValue } from './spec.mjs';
 import { HANDLERS, CUSTOMER, quote } from './business.mjs';
 
 /**
@@ -21,9 +21,9 @@ import { HANDLERS, CUSTOMER, quote } from './business.mjs';
 
 /**
  * Build the app from a spec. Refuses to start on a spec that fails checkSpec().
- * @param {Spec} [spec] @param {typeof HANDLERS} [handlers]
+ * @param {Spec} spec @param {typeof HANDLERS} [handlers]
  */
-export function createApp(spec = loadSpec(), handlers = HANDLERS) {
+export function createApp(spec, handlers = HANDLERS) {
   const problems = checkSpec(spec);
   if (problems.length) {
     const e = new Error(`the spec failed its check:\n${problems.map((p) => `  ${p.code} at ${p.where}: ${p.message}`).join('\n')}`);

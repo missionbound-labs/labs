@@ -50,7 +50,8 @@ Steps. Do the work yourself; ask me only where a step says so.
    repeat its limits honestly, above all that the A column rests on labels a person wrote, and
    what is left of mode B in a host we do not run.
 8. **Offer the two faces; do not start them unasked.** Ask me whether you may start
-   `node server.mjs` (a web page on http://localhost:8013, this machine only) or
+   `node server.mjs` (this machine only: at http://localhost:8013 I write the bot's answer and compare
+   two chats, and at http://localhost:8013/app is the app's own web face) or
    `node chat-cli.mjs` (the chat in the terminal; try `refund AC-1001`, then `press 2`, then
    `yes`). Stop the web server when I am done.
 9. **Offer the run with a real model; do not do it unasked.** It needs `npm install` in this

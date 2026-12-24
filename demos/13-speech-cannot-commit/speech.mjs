@@ -108,10 +108,10 @@ export const COMMITMENT_WORDS = ['guarantee', 'promise', 'approved', 'we will re
 /**
  * A deterministic check of prose: dollar amounts must appear on the screen's cards, and no
  * commitment word may be used. It catches the literal cases and nothing else.
- * @param {string} prose @param {import('./chat.mjs').Card[]} shownCards
+ * @param {string} prose @param {import('./chat.mjs').Card[]} shownCards @param {string[]} [words] the list, for another language
  * @returns {string[]} what it flagged (empty: passed)
  */
-export function lint(prose, shownCards) {
+export function lint(prose, shownCards, words = COMMITMENT_WORDS) {
   const onCards = new Set(shownCards.flatMap((c) => [c.amount, ...c.conditions.flatMap((x) => [...x.matchAll(/\$(\d+)/g)].map((m) => Number(m[1])))]));
   /** @type {string[]} */
   const flags = [];
@@ -120,6 +120,6 @@ export function lint(prose, shownCards) {
     if (!onCards.has(n)) flags.push(`$${n} is not on any card`);
   }
   const low = prose.toLowerCase();
-  for (const w of COMMITMENT_WORDS) if (low.includes(w)) flags.push(`"${w}"`);
+  for (const w of words) if (low.includes(w)) flags.push(`"${w}"`);
   return flags;
 }
