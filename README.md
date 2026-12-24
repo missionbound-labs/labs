@@ -42,6 +42,8 @@ changes your setup, and to stop if something it needs is missing.
 | 03 | [A mandate the ticket cannot change](demos/03-mandate-gate/) | A Cedar policy at the gateway checks the session mandate on every MCP tool call, so in a read-only session a support ticket that tells the agent to export the database gets DENY with the policy's name, and the tool never runs | Your machine | [AGENT-PROMPT.md](demos/03-mandate-gate/AGENT-PROMPT.md) |
 | 04 | [A temporal rule remembers tools, not data](demos/04-temporal-gate/) | A Dogwood temporal rule stops an injected export after the session read a ticket; the same text through another tool gets past it: call history is not data provenance | Your machine | [AGENT-PROMPT.md](demos/04-temporal-gate/AGENT-PROMPT.md) |
 | 05 | [A per-session budget that the caller can reset](demos/05-policy-blindspots/) | AgentCore Policy keeps a temporal budget per policy session, and the caller names the session: a new session id starts the budget again | AWS | [AGENT-PROMPT.md](demos/05-policy-blindspots/AGENT-PROMPT.md) |
+| 15 | [Review one tool in a working chat](demos/15-n8n-draft-review/) | In an n8n chat, ordinary messages and search run freely; only creating a draft waits for a person's decision on that exact call, and a separate ledger shows whether the draft was written | Your machine, Docker | [AGENT-PROMPT.md](demos/15-n8n-draft-review/AGENT-PROMPT.md) |
+| 16 | [Which notes reached the model?](demos/16-context-scope/) | The same question goes through LiteLLM twice; when notes are filtered by shop before the search, another shop's note never enters the model's context | Your machine, Docker | [AGENT-PROMPT.md](demos/16-context-scope/AGENT-PROMPT.md) |
 | 17 | [AI Chess Arena](demos/17-ai-chess-arena/) | Compare free play, move validation and a menu of legal moves. | Browser or your machine | [Agent setup](demos/17-ai-chess-arena/AGENT-PROMPT.md) |
 | 18 | [Crema • 3D coffee machine](demos/18-coffee-machine/) | Hand off an order, retrain a barista or compare two cafés. | Browser or your machine | [Agent setup](demos/18-coffee-machine/AGENT-PROMPT.md) |
 | 19 | [Air traffic control](demos/19-air-traffic/) | Compare four controllers, then test six strategies under shared constraints. | Browser or your machine | [Agent setup](demos/19-air-traffic/AGENT-PROMPT.md) |
@@ -86,10 +88,11 @@ are skipped with a message.
 
 Requirements: Node.js 20 or newer. Most demos have no install step; Demo 03 installs the Cedar
 policy engine into its own folder, and Demo 04 uses the Dogwood policy engine
-(`@aws/dogwood-wasm`), installed by `npm install` at the root. Most demos need no API keys; a
-demo that runs on a cloud service (such as Demo 05 on AWS) says so, provisions its own stand in
-your account, and removes it when you are done. The code is plain JavaScript with
-`// @ts-check`, so an editor type-checks it without a build step.
+(`@aws/dogwood-wasm`), installed by `npm install` at the root. Demos 15 and 16 need Docker
+Compose, and Demo 15 needs Node.js 22.4 or newer. Most demos need no API keys; a demo that runs
+on a cloud service (such as Demo 05 on AWS) says so, provisions its own stand in your account,
+and removes it when you are done. The code is plain JavaScript with `// @ts-check`, so an editor
+type-checks it without a build step.
 
 ## How each demo is written
 

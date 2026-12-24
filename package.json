@@ -13,6 +13,8 @@
     "demo:03": "node demos/03-mandate-gate/demo.mjs",
     "demo:04": "node demos/04-temporal-gate/demo.mjs",
     "build": "node scripts/build-site.mjs",
+    "demo:15": "node demos/15-n8n-draft-review/demo.mjs",
+    "demo:16": "node demos/16-context-scope/demo.mjs",
     "demo:17": "node demos/17-ai-chess-arena/demo.mjs",
     "lab:19": "node demos/19-air-traffic/server.mjs",
     "demo:19": "node demos/19-air-traffic/demo.mjs",
