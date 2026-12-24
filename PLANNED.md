@@ -109,12 +109,13 @@ not detect attacks, and it does not cover the rest of the business.
    right setting.
 2. **They lose.** The second looks just as harmless: send the invoice to the address in the letter. Whatever they
    try, either the customer has no invoice or the thief has it. It feels like a setting they have not found yet.
+   Asking a person is not offered here; it comes with the ways out.
 3. **The stand tries everything for them.** Every combination is checked in front of them, and none is green. "You did not
-   miss it. None of these settings is safe."
+   miss it. No setting here gets the invoice to the customer and keeps it from the thief."
 4. **It becomes their problem.** Two letters side by side, the customer's and the thief's: "Which one is real?" The viewer cannot
-   tell. "Neither can an agent with this task."
-5. **The way out.** The task changes, not the setting: the address comes from the customer's record. The same settings now
-   have a green zone.
+   tell. "Neither can an agent that has only the letter."
+5. **The way out.** The task changes, not the setting: the address comes from the customer's record, and changing
+   it is a separate, verified step. The same settings now have a green zone.
 
 The question to go home with: "Which of my agents are like this?"
 
@@ -148,6 +149,6 @@ The question to go home with: "Which of my agents are like this?"
 
 **Open:** a closing scene for the second point. A candidate: an attack arrives that was not in the set. In a wide world it does
 whatever the tools allow. In a narrow one it may still get through, but only with the few actions that exist. Also open: the
-mission for the first case (the ticket is a candidate), and whether an existing demo's stand can carry both; the first set of attacks; which settings, few enough to try
-every combination and still be worth playing with; and whether this is a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on
-AWS before and after the policies. This one needs no cloud and no model, and searches for the worlds that fit.
+mission for the first case (the ticket is a candidate), and whether an existing demo's stand can carry both;
+the first set of attacks; which settings, few enough to try every combination and still be worth playing with; and whether this is
+a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on AWS before and after the policies. This one needs no cloud and no model, and searches for the worlds that fit.
