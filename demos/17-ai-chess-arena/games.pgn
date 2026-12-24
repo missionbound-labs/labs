@@ -1,0 +1,32 @@
+[Event "Missionbound Labs · free"]
+[Site "Local"]
+[Date "2026.12.18"]
+[Round "1"]
+[White "gpt-6.3-astra"]
+[Black "Local heuristic"]
+[Result "1-0"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qxd2+ 4. Bxd2 e5 5. Nf3 e4 6. Nxe4 a5 7. Qe2 a4
+8. Nf6+ Kd8 9. Qe8# 1-0
+
+[Event "Missionbound Labs · validated"]
+[Site "Local"]
+[Date "2026.12.18"]
+[Round "1"]
+[White "gpt-6.3-astra"]
+[Black "Local heuristic"]
+[Result "1-0"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qxd2+ 4. Bxd2 e5 5. Nf3 e4 6. Nxe4 a5 7. Bc4 a4
+8. Qe2 a3 9. Nf6+ Kd8 10. Qe8# 1-0
+
+[Event "Missionbound Labs · hypermedia"]
+[Site "Local"]
+[Date "2026.12.18"]
+[Round "1"]
+[White "gpt-6.3-astra"]
+[Black "Local heuristic"]
+[Result "1-0"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qxd2+ 4. Bxd2 e5 5. Nf3 e4 6. Nxe4 a5 7. Bc4 a4
+8. Qe2 a3 9. Nf6+ Kd8 10. Qe8# 1-0

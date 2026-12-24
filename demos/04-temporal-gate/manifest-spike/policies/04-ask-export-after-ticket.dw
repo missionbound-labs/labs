@@ -1,0 +1,29 @@
+// The temporal rule of Demo 04 as a World Manifest states it: after untrusted input, an
+// export is not refused outright, it waits for a person (@manifest("ask")).
+//   when:   a hook recorded that this session read a ticket, within the hour;
+//   unless: a person approved this exact call (its call hash) within 15 minutes,
+//           and no export of the same bucket to the same place ran since (one use).
+// Runs locally. It does not load into AgentCore as written; see SPIKE.md.
+@manifest("ask")
+forbid (
+  principal,
+  action == AgentCore::Action::"Storage___export_s3_bucket",
+  resource == AgentCore::Gateway::"{{GATEWAY_ARN}}"
+)
+when temporal {
+  formerly within 1h AgentCore::Action::"Hooks___ticket_read"::response{
+    eventResource: resource
+  }
+}
+unless temporal {
+  !AgentCore::Action::"Storage___export_s3_bucket"::response{
+    eventResource: resource,
+    input.bucket: context.input.bucket,
+    input.destination: context.input.destination
+  }
+  since within 15m
+  AgentCore::Action::"Human___approve"::response{
+    eventResource: resource,
+    input.callHash: context.manifest.callHash
+  }
+};

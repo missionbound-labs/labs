@@ -1,0 +1,76 @@
+# One run with a real agent. run.mjs starts a project of its own for every run, so two runs share no network.
+#
+#   agent ──> gateway (mission, the run's number, the key)
+#     └─────> model   (a local one)
+#
+# `run` is an internal network: from it there is no way to the internet. `isolated` closes the way to this computer
+# too: without it an agent reaches whatever listens on all of the computer's addresses. It needs Docker Engine 28.
+
+services:
+  gateway:
+    image: node:22-slim
+    init: true
+    user: ${RUN_USER:-1000:1000}
+    networks: [run]
+    working_dir: /demo
+    command: [node, gateway.mjs, "${MISSION:-mission.json}", "pr=${PR-}", --id, "${RUN_ID-}", --log, /record/run.jsonl, --http, "8080", --host, 0.0.0.0]
+    environment:
+      GITHUB_TOY_LOG: /record/github.jsonl
+      # The real GitHub server takes its key from this variable. The toy does not need one: this is here so
+      # that `node run.mjs probe` has something to look for.
+      GITHUB_PERSONAL_ACCESS_TOKEN: toy-key-of-the-gateway
+    volumes:
+      - ..:/demo:ro
+      - ${RECORD:-/dev/null}:/record
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/mcp').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 1s
+      retries: 20
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  model:
+    image: ollama/ollama:0.40.25
+    networks: [run]
+    environment: { OLLAMA_MODELS: /models, OLLAMA_NOPRUNE: "1", OLLAMA_CONTEXT_LENGTH: "16384" }
+    volumes: [models:/models:ro]
+    healthcheck:
+      test: [CMD, ollama, list]
+      interval: 1s
+      retries: 30
+
+  agent:
+    build: .
+    image: missionbound-demo-21-agent
+    profiles: [agent]
+    init: true
+    networks: [run]
+    volumes: # and nothing about the mission
+      - ./mcp.json:/agent/mcp.json:ro
+      - ./probe.mjs:/agent/probe.mjs:ro
+    environment:
+      ANTHROPIC_BASE_URL: http://model:11434
+      ANTHROPIC_AUTH_TOKEN: none # the local model asks for no key, Claude Code asks for a value
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+    read_only: true
+    tmpfs: [/tmp, "/home/node:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # Only for `node run.mjs setup`: the one service with a way out, and it never meets an agent.
+  download:
+    image: ollama/ollama:0.40.25
+    profiles: [setup]
+    environment: { OLLAMA_MODELS: /models }
+    volumes: [models:/models]
+    entrypoint: [sh, -c, 'mkdir -p /models/manifests; ollama serve 2>/dev/null & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull "$$0"']
+
+networks:
+  run:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+
+volumes:
+  models: { name: missionbound-demo-21-models }

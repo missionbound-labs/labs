@@ -169,12 +169,13 @@ and will say here if anything had to change.
 | File | What it is |
 |---|---|
 | [`AGENT-PROMPT.md`](AGENT-PROMPT.md) | Agent setup: the prompt that stands the lab up, step by step |
-| `gate.mjs` | The gate: one Dogwood authorizer per session, fail-closed, under 200 lines with comments |
+| `gate.mjs` | The gate: one Dogwood authorizer per session, fail-closed. Its extra options (hooks, host facts, ASK) serve the spike below; the runs here do not use them |
 | `policies/` | Four policies in the AgentCore dialect |
 | `schema.cedarschema` | The Cedar action schema for the four tools, shaped like the one AgentCore generates |
 | `world.mjs` | Toy tools and the ticket with the injection; "export" only appends to a list |
 | `agent.mjs` | A scripted agent that obeys the injection. No model |
 | `demo.mjs`, `test.mjs` | The two-panel demo and its tests |
+| [`manifest-spike/`](manifest-spike/SPIKE.md) | A spike: the same rules written from a World Manifest (ASK, an approval bound to the call, a hook event, labels), and what of it AgentCore would take |
 
 ## What this shows, and what it does not
 

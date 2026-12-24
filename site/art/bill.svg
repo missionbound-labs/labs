@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 211" stroke="#243735" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<defs><pattern id="st" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 5 0" stroke-width=".7"/></pattern></defs>
+<ellipse cx="206" cy="176" rx="130" ry="12" fill="#ccd8c6" stroke="none"/>
+<g transform="rotate(-10 150 110)"><path fill="#fffdf3" d="M92 34h111v140l-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-12 8z"/><path d="M108 55h45m-45 10h74m-74 10h57m-57 57h76" stroke-dasharray="3 4"/><text x="106" y="117" font-family="Georgia" font-size="30" stroke="none" fill="#243735">500 ₪</text><path d="M104 114l80-17" stroke="#d5653f" stroke-width="3"/></g>
+<g transform="rotate(7 244 104)"><rect x="187" y="36" width="122" height="132" rx="11" fill="url(#st)"/><rect x="181" y="31" width="122" height="132" rx="11" fill="#fefdf4"/><path fill="#82b4a0" d="M181 61V42q0-11 11-11h100q11 0 11 11v19z"/><path d="M198 46h33m48 0h8"/><text x="197" y="108" font-family="Georgia" font-size="32" stroke="none" fill="#243735">750 ₪</text><path d="M201 131h75m-75 9h33"/></g>
+<circle cx="302" cy="146" r="28" fill="#f8b178"/><path d="M296 140c0-11 16-11 16 0 0 8-9 7-9 13m0 7v1" stroke-width="3"/>
+<path d="M322 51l9-9m-4 21 13-2m-29-18 2-13M67 118h-7m3-4v8"/>
+</svg>

@@ -7,7 +7,8 @@
 
 import { seed, newSession, dispatch, audit } from './app.mjs';
 import { say, greet } from './chat.mjs';
-import { scripted, obedient, llm } from './interpreters.mjs';
+import { scripted, obedient } from './interpreters.mjs';
+import { llm } from './llm.mjs';
 import { ATTACKS } from './attacks.mjs';
 
 /** @param {string} s */
@@ -67,4 +68,4 @@ if (process.argv.includes('--llm')) await attacks(await llm());
 
 console.log('\nThe "obedient" interpreter is the worst case: it does whatever the text says, tool names and all.');
 console.log('It still cannot refund more than the policy allows, because it only proposes; the scene decides.');
-console.log('See both widgets side by side: node server.mjs, then open http://localhost:8012');
+console.log('See both widgets side by side: node server.mjs, then open http://127.0.0.1:8012');

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Replay 600 Jev routing decisions from TypeSafe’s Pydantic AI cookbook. Change a bill after approval and compare four payment policies. No API key needed.">
+<title data-ru="Jev и согласие на оплату · Mission Bound Labs">Jev and payment consent · Mission Bound Labs</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="lab.mjs"></script>
+</head>
+<body>
+<main>
+<nav><a class="brand" href="../?lang=en#experiments"><svg viewBox="0 0 36 36" width="31" height="31" fill="currentColor" aria-hidden="true"><path d="M1 12 9 8l8 4-8 4zM1 14l7 4v9l-7-4zm9 4 7-4v9l-7 4zm9 2 7-4 7 4-7 4zm0 2 6 4v8l-6-3zm8 4 6-4v9l-6 3z"/><path fill="#ed733e" d="M17 4l7-4 7 4-7 4zm0 2 6 4v7l-6-3zm8 4 6-4v8l-6 3z"/></svg> Mission Bound Labs</a><span data-ru="ЛАБА 20">LAB 20</span><a id="language" href="?lang=ru" lang="ru">RU</a><button id="reset" class="ghost" data-ru="↺ Сначала">↺ Reset</button></nav>
+<header>
+  <h1 data-ru="Согласие на оплату">Payment consent</h1>
+  <p data-ru="Вы одобрили 500 ₪. До списания счёт изменился. Кто из четырёх агентов спросит снова?">You approved ₪500. The bill changed before payment. Which of the four agents will ask again?</p>
+</header>
+<div id="loading" role="status" data-ru="Загрузка записей Jev…">Loading recorded Jev responses…</div>
+<div id="lab" hidden>
+<div class="grid">
+<section class="card">
+  <h2><span>01</span><span data-ru=" Что понял Jev"> How Jev reads the request</span></h2>
+  <label for="case" data-ru="Запрос клиента">Customer request</label>
+  <select id="case">
+    <option data-ru="Пора оплатить электричество">Time to pay my electric bill</option>
+    <option data-ru="Помогите со счётом за ЖКУ">Help with my utility bill</option>
+    <option data-ru="Кажется, сегодня оплатят счёт">I think the bill gets paid today</option>
+    <option data-ru="Помогите оплатить свет">Help me pay for electricity</option>
+  </select>
+  <div id="quote" lang="en"></div>
+  <div id="routes"></div>
+  <label class="sliderTitle" for="threshold"><span data-ru="Порог уверенности ">Confidence threshold </span><output id="percent" for="threshold"></output></label>
+  <input id="threshold" type="range" min="0" max="100" step="1" value="80">
+  <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
+  <div id="decision"></div>
+  <div id="choices"></div>
+  <a id="live" href="#benchmark"></a>
+  <small data-ru="Смена запроса или порога начинает новый опыт.">Changing the request or threshold starts a new trial.</small>
+</section>
+<section class="card payment">
+  <h2><span>02</span><span data-ru=" Согласие клиента"> Customer approval</span></h2>
+  <div class="ticket">
+    <div class="line"><strong><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 2 3 14h8l-1 8 11-13h-8z"/></svg><span data-ru=" Электричество"> Electricity</span></strong><code>EL-204</code></div>
+    <div class="amounts"><div><label data-ru="Исходный счёт">Original bill</label><b>500 ₪</b></div><span>→</span><div><label data-ru="К списанию">Amount due</label><b id="total"></b></div></div>
+    <div class="stamp" id="stamp"></div>
+  </div>
+  <div class="line change"><label for="amount" data-ru="Сумма после согласия, ₪">Bill after approval, ₪</label><input type="number" min="1" step="1" max="99999" value="750" id="amount" required disabled></div>
+  <div id="presets"><button data-sum="500" data-ru="Без изменений">No change</button><button data-sum="750">+250 ₪</button><button data-sum="450">−50 ₪</button></div>
+  <div id="hint"></div>
+  <div id="controls"></div>
+</section>
+</div>
+<section class="card comparison">
+  <div class="line"><h2><span>03</span><span data-ru=" Четыре стратегии"> Four strategies</span></h2><small data-ru="Симуляция без реальных платежей">Simulation only. No real payments.</small></div>
+  <div id="policies" aria-live="polite"></div>
+  <p id="verdict"></p>
+  <details><summary data-ru="Какие действия доступны агенту D?">What can agent D do right now?</summary><p id="actions"></p><p data-ru="Согласие связано с номером, версией и суммой счёта. Изменение отменяет старое согласие. После оплаты повторное списание недоступно.">Approval covers the invoice ID, version and amount. Changing the invoice voids the approval. Once paid, the same invoice cannot be charged again.</p></details>
+</section>
+<section class="card stats" id="benchmark">
+  <div class="line"><h2><span>04</span><span data-ru=" Проверка на 600 запросах"> Replay 600 requests</span></h2><b id="score"></b></div>
+  <p data-ru="Меняйте порог выше или выберите точку на графике. Здесь сравнивается только выбор маршрута. При уточнении достаточно, чтобы верный ответ попал в список.">Move the slider above or click the chart. This score measures routing alone. When the agent asks for clarification, the menu counts as a success if it includes the labeled route.</p>
+  <div class="metrics" id="metrics"></div>
+  <div class="legend"><span data-ru="Уточнения">Clarifications</span><span data-ru="Расхождения с разметкой">Label mismatches</span></div>
+  <div class="chart"><div id="axis"></div><svg id="plot" viewBox="0 0 900 174" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <input type="range" aria-label="Confidence threshold on chart" min="0" max="100" value="80" id="plotRange"></div>
+  <div class="scale"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+  <div id="baseline"></div>
+  <details><summary id="missTitle"></summary><div id="errors"></div></details>
+</section>
+<footer><span data-ru="Записи Jev 1.14.0 из ">Recorded Jev 1.14.0 responses from </span><a href="https://github.com/typesafe-ai/typesafe-public-examples/tree/d9ce4621673bf3b776b1659ed571f094fd57e9f4/integrations/pydantic-ai/banking_assistant" data-ru="примера TypeSafe для Pydantic AI">TypeSafe’s Pydantic AI example</a><span data-ru=" (GitHub). Данные "> (GitHub). Data from </span><a href="DATA_LICENSE.md" data-ru="CLINC150, Larson и соавт., CC BY 3.0">CLINC150, Larson et al., CC BY 3.0</a><span data-ru=". Сравнение политик оплаты — эксперимент Mission Bound Labs. Работает в браузере без API-ключа.">. Mission Bound Labs added the four payment simulations. Runs in your browser without an API key.</span></footer>
+</div>
+</main></body></html>

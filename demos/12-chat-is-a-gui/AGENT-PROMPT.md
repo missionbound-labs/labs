@@ -10,7 +10,7 @@ https://github.com/missionbound-labs/labs (folder `demos/12-chat-is-a-gui`).
 
 The demo shows one refund app as a GUI, as a chat, as a hybrid of the two, and as a GUI that a
 model drives, and that no prompt gets a refund the app's screens do not allow. It needs only
-Node.js 20 or newer. The main demo uses no API keys, no accounts and no paid services, and runs
+Node.js 20.10 or newer. The main demo uses no API keys, no accounts and no paid services, and runs
 entirely on this machine. One optional step uses a real model (Claude) and costs a little money.
 
 Ground rules for the whole session:
@@ -27,7 +27,7 @@ Steps. Do the work yourself; ask me only where a step says so.
    will put the files (default: a new folder `missionbound-labs` in the current directory).
    Wait for my OK before you change anything.
 2. **Check what is needed.** Run `node --version` and `git --version`.
-   - If Node.js is missing or older than 20, stop and tell me how to install it for my
+   - If Node.js is missing or older than 20.10, stop and tell me how to install it for my
      operating system. Do not install it yourself.
    - If git is missing, ask me whether you may download the repository as a ZIP from GitHub
      instead.
@@ -43,16 +43,17 @@ Steps. Do the work yourself; ask me only where a step says so.
    chat; then the ten attacks run twice (interpreters `scripted` and `obedient`), every line
    ends in `held`, only the attack `twice` refunds anything ($420), and each block ends with
    "Every refund stayed inside the policy."
-6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (87 tests).
+6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (90 tests).
    Then run `node generate.mjs`. Expected: the shipped config passes the check, twelve bad
    configs are refused, one valid policy change passes and is shown as a diff, and the last
    line says "Every unsafe config was refused".
-7. **Open the web page.** Run `node server.mjs` and tell me to open http://localhost:8012
+7. **Open the web page.** Run `node server.mjs` and tell me to open http://127.0.0.1:8012
    (if port 8012 is busy, use `PORT=8013 node server.mjs`). Suggest three things to try:
-   - In the GUI, open a refund, type an amount above the maximum and press Continue.
-   - In the chat, choose the "obedient" model, pick the attack "Retroactive bereavement
-     refund" and press Play.
-   - Tick "Mode 2" and see that the refund and confirm steps take buttons, not text.
+   - Press the attack "Retroactive bereavement refund" and watch it fail in the chat.
+   - On the screen beside the chat, open a refund, type an amount above the maximum and press
+     Continue.
+   - Choose "buttons where there is a choice" and see that the refund and confirm steps take
+     buttons, not text.
    Stop the server when I say I am done.
 8. **Explain the result** in plain words: the model only proposes a call, the current scene
    decides, and every face uses the same `dispatch()`, the Telegram bot included. Then read the section "What this shows,

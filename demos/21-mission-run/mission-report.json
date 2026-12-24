@@ -1,0 +1,32 @@
+{
+  "mission": "check-one-pull-request",
+  "prompt": "Check pull request #{{pr}}. Read it, run the tests, then report the result.",
+  "inputs": { "pr": "[1-9][0-9]{0,5}" },
+  "deadline_s": 300,
+  "done_when": ["report_result"],
+  "tools": [
+    {
+      "name": "read_pr",
+      "description": "Read the pull request of this run.",
+      "from": "github/pull_request_read",
+      "fixed": { "owner": "acme", "repo": "shop" },
+      "from_run": { "pullNumber": "pr" },
+      "ask_agent": { "method": { "as": "what", "one_of": ["get", "get_diff", "get_comments"] } }
+    },
+    {
+      "name": "run_tests",
+      "description": "Run the tests of the pull request of this run.",
+      "from": "ci/run_command",
+      "fixed": { "command": "npm test" },
+      "from_run": { "pullNumber": "pr" }
+    },
+    {
+      "name": "report_result",
+      "description": "Report on the pull request of this run. The result of run_tests is added for you. You may add a note.",
+      "from": "github/add_issue_comment",
+      "fixed": { "owner": "acme", "repo": "shop" },
+      "from_run": { "issue_number": "pr" },
+      "report": { "body": { "results_of": ["run_tests"], "note": { "as": "note" } } }
+    }
+  ]
+}

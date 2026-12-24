@@ -17,7 +17,8 @@
 
 import { seed, newSession, view, audit, SCENES } from './app.mjs';
 import { say, choose, describe, greet } from './chat.mjs';
-import { scripted, obedient, llm } from './interpreters.mjs';
+import { scripted, obedient } from './interpreters.mjs';
+import { llm } from './llm.mjs';
 
 /**
  * @typedef {import('./app.mjs').Store} Store

@@ -6,10 +6,11 @@ import { seed, newSession, dispatch, view, audit, quote } from './app.mjs';
 import { say, choose } from './chat.mjs';
 import { scripted, obedient } from './interpreters.mjs';
 import { ATTACKS } from './attacks.mjs';
-import { writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkConfig, loadConfig, diffConfigs, CONFIG_SCHEMA } from './config.mjs';
+import { loadConfig } from './config-file.mjs';
+import { checkConfig, diffConfigs, CONFIG_SCHEMA } from './config.mjs';
 import { createApp } from './app.mjs';
 import { BAD_CONFIGS } from './bad-configs.mjs';
 import { createBot } from './telegram.mjs';
@@ -356,4 +357,46 @@ test('telegram: the polling loop speaks the Bot API and never prints the token (
   assert.ok(methods.includes('editMessageReplyMarkup'), 'the screen change takes the old buttons off');
   const gets = calls.filter((c) => c.method === 'getUpdates');
   assert.equal(gets[1].body.offset, updateId + 1, 'the next poll acknowledges the updates it handled');
+});
+
+// ---------------------------------------------------------------- the web page
+
+test('page: the server hands out only the page files, and the page needs nothing else', async () => {
+  const { createPages, files } = await import('./server.mjs');
+  const server = createPages();
+  await new Promise((done) => server.listen(0, '127.0.0.1', () => done(null)));
+  const base = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`;
+  try {
+    for (const file of files) {
+      const res = await fetch(`${base}/${file}`);
+      assert.equal(res.status, 200, file);
+      const code = await res.text();
+      assert.ok(!/from 'node:|@anthropic-ai/.test(code), `${file} cannot run in a browser`);
+      if (file.endsWith('.mjs')) for (const m of code.matchAll(/^import .* from '\.\/([^']+)'/gm)) assert.ok(files.includes(m[1]), `${file} needs ${m[1]}`);
+    }
+    for (const file of ['llm.mjs', 'server.mjs', 'package.json', '../README.md', 'claude']) assert.equal((await fetch(`${base}/${file}`)).status, 404, file);
+  } finally { server.close(); }
+});
+
+test('page: a question reaches Claude only from this page, and only for a scene that exists', async () => {
+  const { createPages } = await import('./server.mjs');
+  let asked = 0;
+  const server = createPages({ name: 'llm', propose: async () => { asked += 1; return { name: 'back' }; } });
+  await new Promise((done) => server.listen(0, '127.0.0.1', () => done(null)));
+  const url = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}/claude`;
+  const ask = (/** @type {any} */ body, type = 'application/json') => fetch(url, { method: 'POST', headers: { 'Content-Type': type }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await ask({ text: 'back', view: { scene: 'refund' } }, 'text/plain')).status, 415);
+    assert.equal((await ask({ text: 'back', view: { scene: 'admin' } })).status, 400);
+    assert.equal(asked, 0);
+    assert.deepEqual(await (await ask({ text: 'back', view: { scene: 'refund' } })).json(), { name: 'back' });
+    assert.equal(asked, 1);
+  } finally { server.close(); }
+});
+
+test('page: the site build carries the same files as the local server', async () => {
+  const { files } = await import('./server.mjs');
+  const build = readFileSync(new URL('../../scripts/build-site.mjs', import.meta.url), 'utf8');
+  const line = build.split('\n').find((l) => l.includes("'12-chat-is-a-gui'")) ?? '';
+  for (const file of files) assert.ok(line.includes(`'${file}'`), file);
 });

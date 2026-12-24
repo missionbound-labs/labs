@@ -6,8 +6,8 @@
 //
 // The config can only arrange building blocks that live in code (EFFECTS, SHOWS, TESTS). It can
 // name scenes, word them, wire transitions and set the refund numbers. It cannot add code.
-
-import { readFileSync } from 'node:fs';
+//
+// No Node imports here: the web page runs this same file. Reading a file is in config-file.mjs.
 
 /**
  * @typedef {'nothing' | 'booking' | 'pending'} Level  what a scene needs in its context
@@ -216,19 +216,15 @@ function shape(v, schema, at, bad) {
   }
 }
 
-/** The config the app runs on: app.config.json next to this file. */
-export const CONFIG_PATH = new URL('./app.config.json', import.meta.url);
-
 /**
- * Read and check a config file. Throws, listing every problem, if the check fails:
+ * Check a config and hand it back. Throws, listing every problem, if the check fails:
  * the app does not start on a config that did not pass.
- * @param {URL | string} [path]
+ * @param {any} c @param {string} [name]
  * @returns {Config}
  */
-export function loadConfig(path = CONFIG_PATH) {
-  const c = JSON.parse(readFileSync(path, 'utf8'));
+export function mustPass(c, name = 'app.config.json') {
   const problems = checkConfig(c);
-  if (problems.length) throw new Error(`refusing to start on ${String(path)}:\n${problems.map((p) => `  ${p.code} at ${p.where}: ${p.message}`).join('\n')}`);
+  if (problems.length) throw new Error(`refusing to start on ${name}:\n${problems.map((p) => `  ${p.code} at ${p.where}: ${p.message}`).join('\n')}`);
   return c;
 }
 

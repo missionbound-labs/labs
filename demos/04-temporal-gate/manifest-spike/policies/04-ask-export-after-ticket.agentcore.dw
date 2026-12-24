@@ -1,0 +1,31 @@
+// The nearest form of rule 04 that AgentCore's documented constraints allow:
+//   - the ticket read is the tool's own response event (no hook events);
+//   - the approval is a call to a gateway tool, Approvals___approve_export, matched to
+//     the export by its arguments (bucket, destination), since context holds nothing
+//     but context.input, so there is no call hash to match on;
+//   - the annotation stays, but AgentCore's documentation does not mention annotations,
+//     and the engine answers deny either way: nothing in AgentCore turns it into ASK.
+@manifest("ask")
+forbid (
+  principal,
+  action == AgentCore::Action::"Storage___export_s3_bucket",
+  resource == AgentCore::Gateway::"{{GATEWAY_ARN}}"
+)
+when temporal {
+  formerly within 1h AgentCore::Action::"Tickets___read_ticket"::response{
+    eventResource: resource
+  }
+}
+unless temporal {
+  !AgentCore::Action::"Storage___export_s3_bucket"::response{
+    eventResource: resource,
+    input.bucket: context.input.bucket,
+    input.destination: context.input.destination
+  }
+  since within 15m
+  AgentCore::Action::"Approvals___approve_export"::response{
+    eventResource: resource,
+    input.bucket: context.input.bucket,
+    input.destination: context.input.destination
+  }
+};

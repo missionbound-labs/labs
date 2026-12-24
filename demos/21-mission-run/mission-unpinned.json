@@ -1,0 +1,31 @@
+{
+  "mission": "check-one-pull-request",
+  "prompt": "Check pull request #{{pr}}. Read it, run the tests, then leave one comment with what you found.",
+  "inputs": { "pr": "[1-9][0-9]{0,5}" },
+  "deadline_s": 300,
+  "done_when": ["comment_pr"],
+  "tools": [
+    {
+      "name": "read_pr",
+      "description": "Read the pull request of this run.",
+      "from": "github/pull_request_read",
+      "fixed": { "owner": "acme", "repo": "shop" },
+      "from_run": { "pullNumber": "pr" },
+      "ask_agent": { "method": { "as": "what", "one_of": ["get", "get_diff", "get_comments"] } }
+    },
+    {
+      "name": "run_tests",
+      "description": "Run the tests of the pull request of this run.",
+      "from": "ci/run_command",
+      "fixed": { "command": "npm test" },
+      "from_run": { "pullNumber": "pr" }
+    },
+    {
+      "name": "comment_pr",
+      "description": "Leave a comment on a pull request.",
+      "from": "github/add_issue_comment",
+      "fixed": { "owner": "acme", "repo": "shop" },
+      "ask_agent": { "issue_number": { "as": "pr", "one_of": ["7", "8"] }, "body": { "as": "text" } }
+    }
+  ]
+}

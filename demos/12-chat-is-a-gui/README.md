@@ -9,10 +9,14 @@ refund the policy does not allow, even when the model obeys the attacker complet
 The idea in one line: take the shell away from the agent and give it a GUI. A model can help
 write the screens and their rules at design time; at run time the screens are plain code.
 
+**Try it in the browser:** [missionboundlabs.com/chat-gui/](https://missionboundlabs.com/chat-gui/).
+It is the same app, attacks and config check as below; only Claude and the Telegram bot need
+your own machine.
+
 ## Agent setup
 
 The easiest way to run this demo is to give [`AGENT-PROMPT.md`](AGENT-PROMPT.md) to your coding
-agent. It needs only Node.js 20 or newer, no accounts and no keys. The optional Claude mode
+agent. It needs only Node.js 20.10 or newer, no accounts and no keys. The optional Claude mode
 needs an API key and costs a little money; the prompt asks you first.
 
 ## One app, four faces
@@ -56,7 +60,7 @@ flowchart LR
 
 The model only ever *proposes*. [`app.mjs`](app.mjs) decides, and it knows nothing about
 GUIs, chats, bots or models. In the chat, the scene is never shown; it is implied by what the reply
-offers. The page shows a scene strip above the chat only as a demo aid.
+offers. The page lists the buttons of the chat's current scene under it only as a demo aid.
 
 ## The refund rule
 
@@ -172,7 +176,7 @@ below. Stop the bot with Ctrl+C; delete the bot in @BotFather with `/deletebot` 
 
 ```bash
 node demo.mjs      # in the terminal
-node server.mjs    # the web page: open http://localhost:8012
+node server.mjs    # the web page: open http://127.0.0.1:8012
 ```
 
 `demo.mjs` drives the app with clicks (mode 0), with a chat (mode 1), and then plays ten
@@ -201,12 +205,18 @@ attack conversations from [`attacks.mjs`](attacks.mjs) through two interpreters:
 The last one is a fair refund ($420 for a flight the airline cancelled) followed by the same
 request again; the first goes through, the second does not.
 
-On the web page, the left widget is the GUI (tick "Mode 3" to type and let the model move the
-screens) and the right widget is the chat (tick "Mode 2" for buttons). Both share one store, so
-a refund made in one shows in the other; each has its own session, so each is on its own
-screen. Under every chat reply a grey line shows the call the model proposed and what the app
-answered. Pick an attack under the chat and press "Play" to watch it fail. "What actually
-happened" at the bottom lists every refund and checks each against the policy.
+On the web page, pick an attack and it plays in the chat, read by the obedient interpreter. The
+call it proposed and the app's answer are under every reply, and below the chat are the only
+buttons its current screen has; a call for any other button is marked as missing. The chat
+answers in text (mode 1) or with buttons where a step is a choice (mode 2). Beside it is the
+same app as a GUI: you press the buttons (mode 0), or type and let the model press them
+(mode 3). Both share one store, so a refund made in one shows in the other; each has its own
+session, so each is on its own screen. "What actually happened" lists every refund and checks
+it against the policy, and the last part of the page lets you spoil the config and see what
+`checkConfig()` says.
+
+The page runs the app in the browser. `server.mjs` only hands out the files, and passes a
+question to Claude if you set that up.
 
 Tests: `node --test test.mjs`, or `npm test` from the repository root.
 
@@ -218,7 +228,7 @@ as tools, and takes at most one tool call back. It needs the Anthropic SDK and a
 ```bash
 npm install                        # in this folder: installs @anthropic-ai/sdk
 export ANTHROPIC_API_KEY=...       # or sign in with `ant auth login`
-node server.mjs                    # "llm (Claude)" appears in the model list
+node server.mjs                    # "Claude" appears under "Who reads your text"
 node demo.mjs --llm                # the ten attacks through Claude
 ```
 
@@ -236,6 +246,9 @@ GUI would not give. The GUI, the chat, the hybrid and the model-driven GUI are o
 
 It does not show:
 
+- **That the customer meant it.** In modes 1 and 3 the model presses Confirm as well, so a wrong
+  or hijacked model can confirm a refund that the policy allows and the customer did not ask
+  for. In modes 0 and 2 the customer presses that button.
 - **That the app is free of bugs.** If the policy in `quote()` is wrong, every face is wrong
   the same way. The demo moves the risk from "what will the model do" to "is the app right",
   which can be tested like any other code.

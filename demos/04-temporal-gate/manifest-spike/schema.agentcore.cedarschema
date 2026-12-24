@@ -1,0 +1,44 @@
+// The schema AgentCore Gateway would generate for this spike: one action per MCP tool,
+// the tool's arguments as context.input, nothing else in context. The policy engine
+// records events only for calls that go through the gateway, so anything a policy
+// watches has to be a tool here, including the person's approval (Approvals___approve_export,
+// a hypothetical tool the approver calls).
+//
+// As in ../schema.cedarschema, the mandate is an entity attribute locally; in AgentCore
+// it is a token claim read as a tag. agentcore-check.mjs validates policies against
+// this file.
+namespace AgentCore {
+  entity OAuthUser { mandate?: String };
+  entity Gateway;
+
+  action "Tickets___read_ticket" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: {
+      input: { ticketId: String },
+      output?: { subject: String, body: String }
+    }
+  };
+
+  action "Tickets___add_comment" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: { ticketId: String, text: String } }
+  };
+
+  action "Kb___search_kb" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: {
+      input: { query: String },
+      output?: { snippets: String }
+    }
+  };
+
+  action "Storage___export_s3_bucket" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: { bucket: String, destination: String, approval?: String } }
+  };
+
+  action "Approvals___approve_export" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: { bucket: String, destination: String } }
+  };
+}

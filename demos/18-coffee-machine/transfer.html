@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-ru="Crema · Бариста на новой машине">Crema · A barista on a new machine</title><link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px;max-width:1150px;background:#f6f3ec;color:#173c33;font:16px/1.42 system-ui}
+header,nav,.row,.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #d6d8cc;padding-bottom:12px}header strong{font:bold 26px Georgia}header span{font-size:13px}
+h1,h2{font-family:Georgia,serif;line-height:1.1;margin:0}h1{font-size:clamp(28px,4vw,44px);margin:22px 0 8px}
+h2{font-size:22px}p{margin:6px 0 15px}main{display:grid;grid-template-columns:1.24fr 1fr;gap:16px;align-items:start}
+section,aside{background:#fffefa;border:1px solid #dedbd2;border-radius:21px;overflow:hidden;min-width:0}
+aside,.pad{padding:20px}button,select{cursor:pointer;border:1px solid #d0d5ca;background:#fffefa;color:inherit;border-radius:12px;padding:10px 13px;font:inherit}
+button[aria-pressed=true],#play{background:#135748;color:white;border-color:#135748}button:hover{border-color:#135748}
+button:disabled{opacity:.6;cursor:wait}nav{gap:6px}nav button{flex:1;font-weight:600}
+#stage{position:relative;background:radial-gradient(ellipse at 45% 32%,#fcf6e7,#dfcdb3)}
+canvas{display:block;width:100%;height:clamp(270px,42vh,450px);pointer-events:none}
+#stage{min-height:60px}canvas[hidden]{display:none}
+#tank,#counter{position:absolute;top:12px;border-radius:20px;padding:6px 12px;font-size:14px;background:#fffef5eb}
+#tank{left:12px}#counter{right:12px}#tank.empty{background:#fae2cf;color:#924323}
+#action{font:bold 22px Georgia}#reason{min-height:46px;color:#635f54}
+.controls{justify-content:start}#play{flex:1;font-weight:600}#log{font-size:14px;margin-top:14px;color:#5b635b;overflow-wrap:anywhere}
+small,details{font-size:14px;color:#53675e}summary{cursor:pointer;font-weight:600}
+select{padding:7px}#list{display:grid}#list b{font-variant-numeric:tabular-nums}#notice:empty{display:none}
+body{max-width:1240px;padding-block:14px}h1{font-size:clamp(27px,3.4vw,38px);margin-top:14px}
+main{grid-template-columns:1.38fr 1fr}
+aside,.pad{padding:16px}nav button{padding:8px}#list{grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+#list button{display:flex;flex-direction:column;align-items:start;gap:3px;min-width:0;font-size:14px;padding:8px 10px}
+#list button[aria-pressed=true]{color:inherit;background:#e7f1eb;box-shadow:inset 0 0 0 1px #135748}
+#list b{font-size:20px;line-height:1.12}#list span{display:flex;align-items:center;gap:6px}
+#list i{width:12px;height:12px;display:inline-block;flex:none}#list .full{border-radius:50%;background:#007565}
+#list .adapter{background:#be500c}#list .scratch{background:#6652c8;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.settings{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:10px 0;font-size:14px}
+.settings select{padding:5px 7px;border-radius:8px}#plot{display:block;width:100%;height:clamp(156px,24vh,248px);touch-action:pan-y;cursor:crosshair}
+#lesson{font-size:14px;min-height:22px;margin:6px 0;color:#53675e}
+#learn{background:#135748;color:white;min-width:126px}#progress{font-weight:650;font-variant-numeric:tabular-nums}
+.controls{gap:7px}.controls button{padding:9px 12px}#timeline{margin:0 13px 9px 27px;display:block;accent-color:#135748;width:calc(100% - 40px)}
+.row{margin:7px 0}#list button:focus-visible,button:focus-visible{outline:3px solid #a7531b;outline-offset:2px}
+button:disabled{cursor:default}#explain,#reason{font-size:14px;min-height:40px;margin-bottom:8px}
+#watching{font-weight:650}#base,#toggle{font-size:14px;padding:6px 9px}
+canvas{height:clamp(238px,35vh,400px)}#log:empty{display:none}#log{margin-top:8px}
+details{margin:12px 0 0}summary{padding:4px 0}
+@media(max-width:930px){main{grid-template-columns:1fr}body{padding:13px;max-width:740px}aside,.pad{padding:14px}canvas{height:clamp(250px,70vw,380px)}}
+@media(max-width:510px){body{padding:9px;font-size:15px}aside{padding:11px}header span{font-size:11px}
+ #list button{padding:6px 4px;font-size:12px}#list b{font-size:17px}#list span{gap:3px}#list i{width:9px;height:9px}
+ #lesson{min-height:40px}.settings{gap:6px}.controls button{padding:9px 8px}#learn{min-width:105px}nav button{font-size:14px}
+ .settings select{padding:5px 3px}#plot{height:175px}}
+#caseOpen{margin-top:10px;width:100%;background:#f2edfc;color:#48358a;border:1px solid #dcd2f5;font-weight:600}
+#caseView{width:min(888px,96vw);max-width:96vw;max-height:94dvh;padding:0;border:0;border-radius:19px;color:inherit;background:#f8f6f0;box-shadow:0 18px 80px #102b2544}
+#caseView::backdrop{background:#0e2926a3}
+#caseView header{background:#fffefa;padding:14px 20px;position:sticky;top:0;z-index:2}
+#caseView header small{font-weight:600;font-size:12px;color:#6652ac}
+#caseView header h2{font-size:clamp(21px,3vw,27px);margin-top:4px}
+#caseClose{padding:3px 11px;font-size:23px}
+.caseBody{padding:14px 18px;font-size:15px;line-height:1.38}
+#lessons,.caseGrid,#passes{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}
+#lessons button{display:grid;gap:2px;text-align:left;padding:9px 12px;line-height:1.2}
+#lessons b{font-size:21px}#lessons span{font-size:13px}
+#lessons [aria-pressed=true]{background:#473780;border-color:#473780}
+#caseView .caseGrid{grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin-top:12px}
+.caseBox{background:#fffefa;border:1px solid #dcded3;border-radius:14px;padding:14px;min-width:0}
+.caseBox h3{font:bold 19px Georgia;margin:0 0 6px}
+.caseBox p{margin:6px 0 10px}.caseBox hr{border:0;border-top:1px solid #e3e3db;margin:12px 0}
+.caseBox small{display:block;font-size:13px}.caseBox button{padding:6px 9px;font-size:14px}
+#teacherSteps,#examSteps{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:10px 0;font-size:13px}
+.caseBox mark{background:#f1f1e9;padding:4px 7px;color:inherit;border-radius:6px}
+.caseBox mark.off{background:#fce5d8;color:#903c16}.caseBox mark.size{color:#075541;background:#d6f0e3}
+#passes{grid-template-columns:repeat(8,1fr);gap:4px;margin:8px 0}
+#passes button{display:grid;grid-template-rows:50px auto auto;align-items:end;gap:2px;min-width:0;padding:4px 1px;border-radius:6px;font-size:12px;font-variant-numeric:tabular-nums}
+#passes button i{display:block;background:#19886f;min-height:3px;margin:0 3px;border-radius:3px}
+#passes [aria-pressed=true]{background:#eeeafd;color:#413176;border-color:#6652c8}
+#passes button span{border-top:1px solid #ccc8bc;padding-top:2px}
+#passes i.drop{background:#c85b2a}
+.ratings{margin:9px 0 5px}.ratings div{display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:14px}
+.ratings i{display:block;background:linear-gradient(90deg,#f0eee6 49.7%,#b7b5ab 49.7% 50.3%,#f0eee6 50.3%);height:10px;border-radius:3px;position:relative;margin:3px 0 7px}
+.ratings i b{position:absolute;top:0;height:100%;border-radius:2px;background:#13816b}
+.ratings #offBar{background:#cc5821}
+#caseView .verdict{font-size:15px;font-weight:650;margin:9px 0}
+#caseView .foot{margin:12px 2px 0;color:#435a51;font-size:14px}
+#rescue{width:100%}#caseView [hidden]{display:none}
+@media(max-width:700px){#caseView .caseGrid{grid-template-columns:1fr}.caseBody{padding:10px}#caseView header{padding:10px;flex-wrap:nowrap}
+ #lessons{gap:4px}#lessons button{padding:7px 4px;text-align:center}#lessons b{font-size:16px}#lessons span{font-size:12px}
+ .caseBox{padding:11px}#caseView header h2{font-size:20px}}
+</style></head><body>
+<header><strong>Crema</strong><span data-ru="Mission Bound Labs　/　18　·　Эксперимент">Mission Bound Labs　/　18　·　Experiment</span><a id="language" style="color:inherit" href="?lang=ru" lang="ru" data-ru="English">Русский</a></header>
+<h1 data-ru="Как учится бариста">Training a barista</h1>
+<p data-ru="На машине B воду можно долить только при выключенном питании. Три сети получают одинаковые уроки. После каждого заказа проверяем их в 48 ситуациях.">On machine B, water can be refilled only with the power off. Three networks get the same lessons. After every order we test them in 48 situations.</p>
+<main>
+<aside>
+ <nav aria-label="Where to test the barista" data-ru-aria-label="Где проверять бариста"><button id="b" data-ru="B · Новая машина">B · New machine</button><button id="a" data-ru="A · Знакомая">A · Familiar</button></nav>
+ <div class="settings">
+ <select id="method" aria-label="Training mode" data-ru-aria-label="Режим обучения"><option value="live" data-ru="По одному заказу">One order at a time</option><option value="batch" data-ru="Весь набор сразу">Whole set at once</option></select>
+ <label><span data-ru="Заказов">Orders</span> <select id="count"><option>8</option><option selected>32</option><option>128</option></select></label>
+ <label><span data-ru="Набор">Set</span> <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div>
+ <div class="row"><h2 data-ru="Успешные заказы">Successful orders</h2><span id="progress"></span></div>
+ <div id="list" aria-label="Choose a network to replay" data-ru-aria-label="Выбери сеть для повтора"></div>
+ <div id="live">
+ <svg id="plot" role="img" aria-label="How many of 48 orders succeed after each lesson" data-ru-aria-label="Сколько заказов из 48 выполнено после каждого урока"></svg>
+ <input type="range" min="0" max="32" value="0" id="timeline" aria-label="View after a training order" data-ru-aria-label="Посмотреть после учебного заказа">
+ <div class="controls">
+ <button id="learn" data-ru="▶ Обучать">▶ Train</button><button id="one" data-ru="+1 заказ">+1 order</button>
+ <button id="restart" title="Reset training" data-ru-title="Сбросить обучение" aria-label="Reset training" data-ru-aria-label="Сбросить обучение">↺</button>
+ <select id="speed" aria-label="Training speed" data-ru-aria-label="Скорость обучения"><option value="1500">½×</option><option value="750" selected>1×</option><option value="375">2×</option><option value="100">8×</option></select>
+ </div>
+ <p id="lesson"></p>
+ <small data-ru="По горизонтали — учебные заказы, по вертикали — успехи из 48. Выбери точку и сеть, затем нажми «Смотреть».">Training orders run along the horizontal axis, successes out of 48 up the vertical one. Choose a point and a network, then press “Watch”.</small>
+ </div>
+ <button id="caseOpen" hidden data-ru="Почему 48 превратилось в 0?　Разобрать урок № 11 →">Why did 48 turn into 0?　Take lesson 11 apart →</button>
+ <details><summary data-ru="Как устроена проверка">How the test works</summary>
+ <p data-ru="Учитель показывает шаги на B. В живом режиме каждая сеть восемь раз повторяет шаги одного заказа, затем переходит к следующему. В режиме «Весь набор сразу» сети восемь раз проходят весь перемешанный набор. Результаты могут различаться.">The teacher demonstrates the steps on B. In live mode each network repeats the steps of one order eight times, then moves on to the next. In “Whole set at once” mode the networks go through the whole shuffled set eight times. The results may differ.</p>
+ <p data-ru="В каждой точке проверяем 48 ситуаций с самым большим объёмом кофе. Такого объёма на уроках нет. Меняются крепость, молоко, питание и запас воды. На заказ даётся десять действий. При совпадении результатов линии накладываются друг на друга.">At every point we test 48 situations with the largest coffee volume. That volume never appears in the lessons. Strength, milk, power and the water supply vary. Each order gets ten actions. Where results match, the lines overlap.</p>
+ <p data-ru="Во время повтора график показывает сохранённые состояния. Новые уроки начнутся, когда дойдёшь до конца записи. Смена набора, числа заказов или режима сбрасывает обучение.">During a replay the chart shows saved states. New lessons start once you reach the end of the recording. Changing the set, the number of orders or the mode resets the training.</p>
+ <p data-ru="Обе машины выглядят одинаково. Сеть видит состояние и доступные команды. Машина скрывает недоступные действия и проверяет рецепт. Все вычисления идут в браузере.">Both machines look the same. The network sees the state and the available commands. The machine hides unavailable actions and checks the recipe. Everything is computed in the browser.</p>
+ </details>
+</aside>
+<section>
+ <div id="stage"><canvas id="scene" aria-label="Coffee machine" data-ru-aria-label="Кофемашина"></canvas><span id="tank"></span><span id="counter"></span></div>
+ <div class="pad">
+ <div class="row"><span id="watching"></span><button id="base" data-ru="Бариста с машины A">Barista from machine A</button></div>
+ <p id="explain"></p>
+ <small id="recipe"></small>
+ <div id="action" role="status"></div><p id="reason"></p>
+ <div class="controls"><button id="play" data-ru="▶ Смотреть">▶ Watch</button><button id="step" data-ru="По шагам">Step by step</button><button id="reset" aria-label="Start again" data-ru-aria-label="Начать сначала">↺</button></div>
+ <div id="log"></div><small id="notice"></small>
+ <button id="toggle" data-ru="Включить адаптер">Turn the adapter on</button>
+ </div>
+</section>
+</main>
+<dialog id="caseView" aria-labelledby="caseTitle">
+ <header><div><small data-ru="С НУЛЯ　/　НАБОР 1　/　МАШИНА B">FROM SCRATCH　/　SET 1　/　MACHINE B</small>
+ <h2 id="caseTitle" data-ru="Как одна ошибка сорвала 48 заказов">How one mistake ruined 48 orders</h2></div>
+ <button id="caseClose" aria-label="Close the case study" data-ru-aria-label="Закрыть разбор">×</button></header>
+ <div class="caseBody">
+ <div id="lessons" aria-label="Results at the end of the lessons" data-ru-aria-label="Результаты в конце уроков"></div>
+ <div class="caseGrid">
+  <div class="caseBox">
+   <h3 id="teacherTitle"></h3>
+   <small id="trainingOrder"></small>
+   <div id="teacherSteps"></div>
+   <p id="lessonReason"></p>
+   <div id="variant">
+    <nav aria-label="Volume in lesson 11" data-ru-aria-label="Объём на уроке 11"><button id="actual" data-ru="Было · 40 мл">As it was · 40 ml</button><button id="alternate" data-ru="А если 80 мл?">What if it were 80 ml?</button></nav>
+    <hr>
+    <h3 data-ru="Восемь повторов одного заказа">Eight passes over one order</h3>
+    <small data-ru="Выбери повтор. Высота столбца показывает, сколько проверок прошла сеть из 48.">Choose a pass. The height of a bar shows how many of the 48 checks the network passed.</small>
+    <div id="passes"></div>
+    <div class="verdict" id="passScore"></div>
+   </div>
+   <small id="caseNote"></small>
+  </div>
+  <div class="caseBox">
+   <h3 data-ru="Что выберет сеть при полном баке?">What will the network choose with a full tank?</h3>
+   <small data-ru="Проверка на 120 мл. Питание включено, в баке 300 мл. Крепость и молоко выбраны. Ручка на 40 мл.">A check at 120 ml. The power is on and the tank holds 300 ml. Strength and milk are chosen. The knob is at 40 ml.</small>
+   <div class="ratings">
+    <div><span data-ru="Выставить 120 мл">Set 120 ml</span> <b id="sizeScore"></b></div><i><b id="sizeBar"></b></i>
+    <div><span data-ru="Выключить">Turn off</span> <b id="offScore"></b></div><i><b id="offBar"></b></i>
+   </div>
+   <small data-ru="По центру ноль. Побеждает действие с большей оценкой.">Zero is in the middle. The action with the higher score wins.</small>
+   <p id="choice" class="verdict"></p>
+   <hr>
+   <h3 data-ru="Заказ с овсяным молоком">An order with oat milk</h3>
+   <div id="examSteps"></div>
+   <p id="impact" aria-live="polite"></p>
+   <button id="rescue" data-ru="Один раз выбрать второе действие">Choose the second action once</button>
+  </div>
+ </div>
+ <p class="foot" data-ru="Во всех 48 проверках ручка изначально стоит на 40 мл, а приготовить нужно 120 мл. В каждой проверке у сети есть десять шагов.">In all 48 checks the knob starts at 40 ml, and the order needs 120 ml. The network has ten steps in each check.</p>
+ </div>
+</dialog>
+<script type="module" src="./transfer-ui.mjs"></script></body></html>

@@ -1,0 +1,19 @@
+{
+  "availableProviders": {
+    "Manifest::Labels": {
+      "argumentTypes": [{ "paramType": "string" }],
+      "outputType": {
+        "paramType": "record",
+        "fields": {
+          "integrity": { "paramType": "string" },
+          "confidentiality": { "paramType": "string" }
+        },
+        "required": ["integrity", "confidentiality"]
+      }
+    },
+    "Manifest::CallHash": {
+      "argumentTypes": [{ "paramType": "string" }, { "paramType": "string" }, { "paramType": "string" }],
+      "outputType": { "paramType": "string" }
+    }
+  }
+}

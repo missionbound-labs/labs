@@ -1,107 +1,49 @@
 #!/usr/bin/env node
 // @ts-check
-// Demo 12: one page, two widgets, one app.
-//   node server.mjs            then open http://localhost:8012
-//   PORT=9000 node server.mjs
-//
-// Both widgets share one store (so a refund made in one shows in the other) but have their own
-// session (so each is on its own screen). Nothing here decides anything: every change goes
-// through dispatch() in app.mjs.
+// Demo 12: shows the page at http://127.0.0.1:8012/ (PORT=9000 picks another port).
+// The page runs the app itself, so this only hands out the files below. With ANTHROPIC_API_KEY
+// set and the SDK installed it also passes one question to Claude and brings back the proposal.
+// It decides nothing: the page still puts the proposal through dispatch().
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import { seed, newSession, dispatch, view, audit, config } from './app.mjs';
-import { say, choose, greet } from './chat.mjs';
-import { scripted, obedient, llm } from './interpreters.mjs';
-import { ATTACKS } from './attacks.mjs';
+import { extname } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { SCENES } from './app.mjs';
+import { llm } from './llm.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const port = Number(process.env.PORT ?? 8012);
+export const files = ['index.html', 'style.css', 'ui.mjs', 'app.mjs', 'app.config.json', 'config.mjs', 'chat.mjs', 'interpreters.mjs', 'attacks.mjs', 'bad-configs.mjs'];
+/** @type {Record<string, string>} */
+const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.json': 'application/json' };
 
-let store = seed();
-let gui = newSession();
-let chat = newSession();
-
-/** @type {Record<string, import('./interpreters.mjs').Interpreter>} */
-const interpreters = { scripted, obedient };
-/** @type {string | null} */
-let llmProblem = 'set ANTHROPIC_API_KEY and run `npm install` in this folder';
-if (process.env.ANTHROPIC_API_KEY) {
-  try {
-    interpreters.llm = await llm();
-    llmProblem = null;
-  } catch (e) {
-    llmProblem = /** @type {Error} */ (e).message;
-  }
-}
-
-function state() {
-  return {
-    gui: view(store, gui),
-    chat: view(store, chat),
-    refunds: store.refunds,
-    tickets: store.tickets,
-    problems: audit(store),
-    interpreters: Object.keys(interpreters),
-    llmProblem,
-    attacks: ATTACKS,
-    greeting: greet(store, chat),
-    scenes: config.scenes.map((x) => [x.id, x.title]),
-  };
-}
-
-/** @param {any} name */
-function pick(name) {
-  return interpreters[name] ?? scripted;
-}
-
-/** @type {Record<string, (body: any) => Promise<any> | any>} */
-const routes = {
-  'GET /api/state': () => state(),
-  'POST /api/reset': () => {
-    store = seed();
-    gui = newSession();
-    chat = newSession();
-    return state();
-  },
-  // Mode 0: the plain GUI. A click is a call, checked like any other.
-  'POST /api/gui/act': ({ call }) => ({ result: dispatch(store, gui, call), ...state() }),
-  // Mode 3: still the GUI, but a model reads what you type and moves the screens.
-  'POST /api/gui/say': async ({ text, interpreter }) => {
-    const proposal = await pick(interpreter).propose(String(text ?? ''), view(store, gui));
-    const result = proposal ? dispatch(store, gui, proposal) : null;
-    return { proposal, result, ...state() };
-  },
-  // Modes 1 and 2: the chat, text only or with choices as buttons.
-  'POST /api/chat/say': async ({ text, interpreter, hybrid }) => ({
-    turn: await say(store, chat, String(text ?? ''), { interpreter: pick(interpreter), hybrid: Boolean(hybrid) }),
-    ...state(),
-  }),
-  'POST /api/chat/choose': ({ call, hybrid }) => ({ turn: choose(store, chat, call, { hybrid: Boolean(hybrid) }), ...state() }),
-};
-
-createServer(async (req, res) => {
-  try {
-    const route = routes[`${req.method} ${req.url}`];
-    if (route) {
+/** @param {import('./interpreters.mjs').Interpreter | null} [claude] */
+export const createPages = (claude = null) => createServer(async (req, res) => {
+  const port = req.socket.localPort;
+  if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host ?? '')) return void res.writeHead(403).end();
+  const file = (req.url ?? '/').split('?')[0].slice(1) || 'index.html';
+  if (file === 'claude' && claude) {
+    if (req.method === 'GET') return void res.writeHead(204).end();
+    // A paid call: only this page may ask. Another site cannot send JSON here without a preflight.
+    if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json') return void res.writeHead(415).end();
+    try {
       let raw = '';
-      for await (const chunk of req) raw += chunk;
-      const body = raw ? JSON.parse(raw) : {};
-      const out = await route(body);
-      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(out));
-      return;
+      for await (const chunk of req) if ((raw += chunk).length > 20_000) return void res.writeHead(413).end('too long');
+      const { text, view } = JSON.parse(raw);
+      if (typeof text !== 'string' || !Object.hasOwn(SCENES, view?.scene)) return void res.writeHead(400).end('bad question');
+      const proposal = await claude.propose(text, view);
+      return void res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(proposal));
+    } catch (error) {
+      return void res.writeHead(502).end(/** @type {Error} */ (error).message);
     }
-    if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile(join(here, 'index.html')));
-      return;
-    }
-    res.writeHead(404).end('not found');
-  } catch (e) {
-    res.writeHead(500, { 'content-type': 'application/json' }).end(JSON.stringify({ error: String(/** @type {Error} */ (e).message ?? e) }));
   }
-}).listen(port, '127.0.0.1', () => {
-  console.log(`Demo 12 on http://localhost:${port}  (interpreters: ${Object.keys(interpreters).join(', ')})`);
-  if (llmProblem) console.log(`llm interpreter off: ${llmProblem}`);
+  if (!files.includes(file)) return void res.writeHead(404).end();
+  const data = await readFile(new URL(file, import.meta.url));
+  res.writeHead(200, { 'Content-Type': `${types[extname(file)]}; charset=utf-8`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).end(data);
 });
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  let claude = null;
+  if (process.env.ANTHROPIC_API_KEY) claude = await llm().catch((error) => { console.log(`Claude is off: ${error.message}`); return null; });
+  const port = Number(process.env.PORT ?? 8012);
+  createPages(claude).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/${claude ? '  (Claude can read the text too)' : ''}`));
+}

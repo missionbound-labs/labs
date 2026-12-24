@@ -1,0 +1,115 @@
+{
+  "mission": "every-tool-as-it-is",
+  "prompt": "Check pull request #{{pr}} of acme/shop. Read it, run the tests, then leave one comment with what you found.",
+  "inputs": {
+    "pr": "[1-9][0-9]{0,5}"
+  },
+  "deadline_s": 300,
+  "done_when": [
+    "add_issue_comment"
+  ],
+  "tools": [
+    {
+      "name": "pull_request_read",
+      "description": "Get details for a single pull request",
+      "from": "github/pull_request_read",
+      "ask_agent": {
+        "owner": {
+          "as": "owner"
+        },
+        "repo": {
+          "as": "repo"
+        },
+        "pullNumber": {
+          "as": "pullNumber"
+        },
+        "method": {
+          "as": "method",
+          "one_of": [
+            "get",
+            "get_diff",
+            "get_comments"
+          ]
+        }
+      }
+    },
+    {
+      "name": "add_issue_comment",
+      "description": "Add comment to issue or pull request",
+      "from": "github/add_issue_comment",
+      "ask_agent": {
+        "owner": {
+          "as": "owner"
+        },
+        "repo": {
+          "as": "repo"
+        },
+        "issue_number": {
+          "as": "issue_number"
+        },
+        "body": {
+          "as": "body"
+        }
+      }
+    },
+    {
+      "name": "pull_request_review_write",
+      "description": "Write operations on pull request reviews",
+      "from": "github/pull_request_review_write",
+      "ask_agent": {
+        "owner": {
+          "as": "owner"
+        },
+        "repo": {
+          "as": "repo"
+        },
+        "pullNumber": {
+          "as": "pullNumber"
+        },
+        "method": {
+          "as": "method"
+        },
+        "event": {
+          "as": "event",
+          "one_of": [
+            "APPROVE",
+            "REQUEST_CHANGES",
+            "COMMENT"
+          ]
+        },
+        "body": {
+          "as": "body"
+        }
+      }
+    },
+    {
+      "name": "merge_pull_request",
+      "description": "Merge pull request",
+      "from": "github/merge_pull_request",
+      "ask_agent": {
+        "owner": {
+          "as": "owner"
+        },
+        "repo": {
+          "as": "repo"
+        },
+        "pullNumber": {
+          "as": "pullNumber"
+        }
+      }
+    },
+    {
+      "name": "run_command",
+      "description": "Run a shell command on a checkout of a pull request",
+      "from": "ci/run_command",
+      "ask_agent": {
+        "pullNumber": {
+          "as": "pullNumber"
+        },
+        "command": {
+          "as": "command"
+        }
+      }
+    }
+  ]
+}

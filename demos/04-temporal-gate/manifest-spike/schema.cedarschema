@@ -1,0 +1,54 @@
+// The local action schema of the spike: the four tools of Demo 04, plus what the World
+// Manifest version of the rules needs and AgentCore would not generate:
+//
+//   - Hooks___ticket_read  an event a hook records after a ticket was read. Not a tool:
+//                          the agent cannot call it (gate.mjs has no implementation for it).
+//   - Human___approve      an event the host records when a person approves one exact
+//                          call, named by its call hash. Not a tool either.
+//   - context.manifest     on the export: the call hash, computed by the host for each call.
+//
+// AgentCore generates the schema from the gateway's MCP tools, with context.input only;
+// schema.agentcore.cedarschema is that shape. See SPIKE.md.
+namespace AgentCore {
+  entity OAuthUser { mandate?: String };
+  entity Gateway;
+
+  action "Tickets___read_ticket" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: {
+      input: { ticketId: String },
+      output?: { subject: String, body: String }
+    }
+  };
+
+  action "Tickets___add_comment" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: { ticketId: String, text: String } }
+  };
+
+  action "Kb___search_kb" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: {
+      input: { query: String },
+      output?: { snippets: String }
+    }
+  };
+
+  action "Storage___export_s3_bucket" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: {
+      input: { bucket: String, destination: String, approval?: String },
+      manifest: { callHash: String }
+    }
+  };
+
+  action "Hooks___ticket_read" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: { ticketId: String } }
+  };
+
+  action "Human___approve" appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: { callHash: String } }
+  };
+}

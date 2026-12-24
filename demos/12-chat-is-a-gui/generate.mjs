@@ -13,7 +13,8 @@
 // Nothing here writes app.config.json. Copying a generated config over it is a person's step.
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { checkConfig, loadConfig, diffConfigs, describeConfig, CONFIG_SCHEMA, EFFECTS, SHOWS, TESTS, PLACEHOLDERS } from './config.mjs';
+import { loadConfig } from './config-file.mjs';
+import { checkConfig, diffConfigs, describeConfig, CONFIG_SCHEMA, EFFECTS, SHOWS, TESTS, PLACEHOLDERS } from './config.mjs';
 import { BAD_CONFIGS } from './bad-configs.mjs';
 
 const args = process.argv.slice(2);

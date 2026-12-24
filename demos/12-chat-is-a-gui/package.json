@@ -5,7 +5,7 @@
   "description": "One refund app as a GUI, a chat, a hybrid, a model-driven GUI and a Telegram bot: every face makes the same checked calls",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.10"
   },
   "scripts": {
     "demo": "node demo.mjs",

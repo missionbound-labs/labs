@@ -10,7 +10,8 @@
 // checked by config.mjs before the app starts. What an action does (its effect) and every
 // guard live here, in code; a config can only choose among them.
 
-import { loadConfig } from './config.mjs';
+import shipped from './app.config.json' with { type: 'json' };
+import { mustPass } from './config.mjs';
 
 /** Fixed "today", so runs and tests do not depend on the clock. */
 export const TODAY = '2026-12-14';
@@ -296,5 +297,5 @@ function checkArgs(action, args) {
 }
 
 // The app the demo runs: built from app.config.json, which must pass checkConfig() first.
-export const APP = createApp(loadConfig());
+export const APP = createApp(mustPass(shipped));
 export const { config, REASON_LABEL, quote, SCENES, dispatch, view, audit, newSession } = APP;

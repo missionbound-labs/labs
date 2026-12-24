@@ -1,0 +1,8 @@
+{
+  "source.refund_policy": {
+    "from": "docs.read_page",
+    "fixed": { "page": "policies/refunds" },
+    "who_can_write": "the support leads",
+    "trusted": true
+  }
+}

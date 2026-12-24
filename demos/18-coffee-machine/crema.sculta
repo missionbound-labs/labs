@@ -1,0 +1,10 @@
+# Crema 18. Fixed housing, Z up. All moving parts are separate in the web scene.
+# sculta eval --scene --smooth 36 --out crema.glb crema.sculta
+def roundbody(w,d,h,r) = box(w,d,h) | bevel(all,r,segs=6)
+case = roundbody(3.88,2.85,1.34,0.237) | move(0,0,3.59) | color(0.18,0.38,0.34)
+spine = roundbody(3.68,1.66,2.94,0.21) | move(0,0.56,1.89) | color(0.18,0.38,0.34)
+foot = roundbody(3.88,3.22,0.42,0.173) | move(0,-0.145,0.32) | color(0.18,0.38,0.34)
+trim = roundbody(3.74,3.11,0.13,0.06) | move(0,-0.15,0.14) | color(0.85,0.62,0.27)
+lid = roundbody(3.41,2.39,0.09,0.044) | move(0,0,4.26) | color(0.15,0.22,0.21)
+tray = roundbody(3.54,1.57,0.105,0.05) | move(0,-0.92,0.535) | color(0.8,0.79,0.7)
+panel = roundbody(3.18,0.12,2.38,0.059) | move(0,-0.27,1.73) | color(0.14,0.19,0.19)

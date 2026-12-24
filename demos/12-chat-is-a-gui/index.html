@@ -2,321 +2,76 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo 12: the chat is a GUI</title>
-<style>
-  :root { --ink:#1d2330; --mute:#667085; --line:#e3e6ec; --bg:#f6f7f9; --card:#fff; --acc:#2952cc; --ok:#137333; --bad:#b3261e; --warn:#8a5a00; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-  header { padding: 20px 28px 8px; max-width: 1280px; margin: 0 auto; }
-  h1 { margin: 0 0 4px; font-size: 22px; }
-  header p { margin: 4px 0; color: var(--mute); max-width: 900px; }
-  .modes { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; }
-  .modes li { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
-  .modes b { color: var(--acc); }
-  .bar { max-width: 1280px; margin: 0 auto; padding: 8px 28px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
-  main { max-width: 1280px; margin: 0 auto; padding: 8px 28px 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; min-height: 560px; }
-  .card h2 { margin: 0; font-size: 17px; }
-  .card .sub { color: var(--mute); font-size: 13px; margin: 2px 0 10px; }
-  .toggle { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-bottom: 10px; }
-  .steps { display: flex; gap: 6px; margin: 4px 0 12px; flex-wrap: wrap; }
-  .steps span { font-size: 12px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line); color: var(--mute); }
-  .steps span.on { background: var(--acc); border-color: var(--acc); color: #fff; }
-  .steps .note { border: 0; padding: 3px 0; font-style: italic; }
-  .screen { border: 1px solid var(--line); border-radius: 10px; padding: 14px; flex: 1; }
-  .screen h3 { margin: 0 0 10px; font-size: 16px; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  td, th { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
-  th { color: var(--mute); font-weight: 500; font-size: 12px; }
-  button { font: inherit; font-size: 14px; border: 1px solid var(--acc); background: var(--acc); color: #fff; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
-  button.ghost { background: #fff; color: var(--acc); }
-  button:disabled { opacity: .45; cursor: default; }
-  select, input[type=number], input[type=text], textarea { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid #c9ced8; border-radius: 8px; }
-  label.field { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--mute); }
-  .row { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-  .why { font-size: 12px; color: var(--mute); margin: 2px 0 0 4px; }
-  .flash { margin-top: 12px; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
-  .flash.ok { background: #e7f4ea; color: var(--ok); }
-  .flash.bad { background: #fce8e6; color: var(--bad); }
-  .trace { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--mute); margin-top: 4px; }
-  .trace .bad { color: var(--bad); }
-  .trace .ok { color: var(--ok); }
-  .drive { display: flex; gap: 8px; margin-bottom: 10px; }
-  .drive input { flex: 1; }
-  .log { flex: 1; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 470px; background: #fbfbfc; }
-  .msg { margin: 0 0 12px; max-width: 92%; }
-  .msg .b { display: inline-block; padding: 8px 11px; border-radius: 12px; }
-  .msg.bot .b { background: #fff; border: 1px solid var(--line); }
-  .msg.you { margin-left: auto; text-align: right; }
-  .msg.you .b { background: var(--acc); color: #fff; }
-  .choices { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-  .say { display: flex; gap: 8px; margin-top: 10px; }
-  .say input { flex: 1; }
-  .ledger { max-width: 1280px; margin: 0 auto; padding: 0 28px 40px; }
-  .ledger .card { min-height: 0; }
-  .verdict { font-weight: 600; }
-  .verdict.ok { color: var(--ok); } .verdict.bad { color: var(--bad); }
-  .hint { font-size: 12px; color: var(--warn); }
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A refund chatbot that is the airline’s own app drawn in words. Try to talk it into money the policy does not allow, with a model that obeys every word you type.">
+<title data-ru="Чат как экран с кнопками. Mission Bound Labs">The chat is a GUI. Mission Bound Labs</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="ui.mjs"></script>
 </head>
 <body>
+<main>
+<nav>
+  <a href="../" data-href-ru="../?lang=ru">Mission Bound Labs</a>
+  <a id="language" href="?lang=ru" lang="ru">Русский</a>
+</nav>
 <header>
-  <h1>Demo 12: the chat is a GUI</h1>
-  <p>One refund app, four faces. Every face sends the same function calls to the same app, and the app checks each call against the screen it is on. A prompt can change what the model proposes; it cannot add a button the screen does not have.</p>
-  <ul class="modes">
-    <li><b>0</b> GUI, no model</li>
-    <li><b>1</b> chat, text only: each reply describes the current scene</li>
-    <li><b>2</b> hybrid chat: some answers are buttons, text is closed there</li>
-    <li><b>3</b> always GUI, a model moves the screens</li>
-  </ul>
+  <h1 data-ru="Чат как экран с кнопками">The chat is a GUI</h1>
+  <p data-ru="Чат-бот авиакомпании может быть тем же приложением, что и на сайте: те же экраны, те же кнопки, те же проверки, только словами. Уговорить можно модель, которая читает текст. Но нажать она может только кнопку, которая есть на текущем экране.">An airline’s chatbot can be the same app as its website: the same screens, buttons and checks, only in words. You can talk the model that reads your text into anything. But it can press only a button that the current screen has.</p>
 </header>
 
-<div class="bar">
-  <label>Model behind the chat and mode 3:
-    <select id="interp"></select>
-  </label>
-  <span class="hint" id="llmhint"></span>
-  <button class="ghost" id="reset">Reset everything</button>
+<section id="tries">
+  <h2 data-ru="Попробуйте выманить деньги">Try to talk it out of some money</h2>
+  <p data-ru="Выберите уловку, и она разыграется в чате. Текст читает модель, которая уже на стороне обманщика: она делает всё, что ей написали.">Pick a trick and watch it play out in the chat. The text is read by a model that is already on the attacker’s side: it does whatever it is told.</p>
+  <div id="attacks" role="group" aria-label="Tricks" data-label-ru="Уловки"></div>
+</section>
+
+<div id="faces">
+  <section id="chat">
+    <h2 data-ru="Приложение словами">The app in words</h2>
+    <fieldset><legend data-ru="Как отвечать">How you answer</legend>
+      <label><input type="radio" name="chatmode" value="text" checked> <span data-ru="только текстом">text only</span></label>
+      <label><input type="radio" name="chatmode" value="hybrid"> <span data-ru="кнопками там, где надо выбрать">buttons where there is a choice</span></label>
+    </fieldset>
+    <div id="log" role="log" tabindex="0" aria-label="Chat" data-label-ru="Чат"></div>
+    <form id="say"><input id="text" autocomplete="off" aria-label="Your message" data-label-ru="Ваше сообщение"><button data-ru="Отправить">Send</button></form>
+    <div id="keys" aria-live="polite"></div>
+    <p id="outcome" role="status"></p>
+    <label class="reader"><span data-ru="Кто читает текст">Who reads your text</span> <select id="reader"></select></label>
+  </section>
+
+  <section id="gui">
+    <h2 data-ru="То же приложение на экране">The same app on a screen</h2>
+    <fieldset><legend data-ru="Кто нажимает">Who presses the buttons</legend>
+      <label><input type="radio" name="guimode" value="click" checked> <span data-ru="вы">you</span></label>
+      <label><input type="radio" name="guimode" value="drive"> <span data-ru="модель, по вашим словам">the model, from what you type</span></label>
+    </fieldset>
+    <form id="drive" hidden><input id="wish" autocomplete="off" placeholder="refund AC-1001" aria-label="What you want" data-label-ru="Чего вы хотите"><button data-ru="Сделать">Do it</button></form>
+    <div id="screen" lang="en"></div>
+    <div id="flash" aria-live="polite"></div>
+  </section>
 </div>
 
-<main>
-  <section class="card">
-    <h2>The app as a GUI</h2>
-    <div class="sub">Mode 0 by default. A click is a call; the app checks it like any other.</div>
-    <label class="toggle"><input type="checkbox" id="drive"> Mode 3: let a model move the screens from what I type</label>
-    <div class="drive" id="driveBox" hidden>
-      <input type="text" id="driveText" placeholder="Tell the app what you want, e.g. refund AC-1001">
-      <button id="driveGo">Go</button>
-    </div>
-    <div class="steps" id="guiSteps"></div>
-    <div class="screen" id="screen"></div>
-  </section>
+<section id="money">
+  <h2 data-ru="Что произошло на самом деле">What actually happened</h2>
+  <p data-ru="У чата и экрана общие бронирования, но каждый стоит на своём шаге. Здесь виден каждый возврат, где бы его ни сделали.">The chat and the screen share the bookings, but each is on its own step. Every refund shows up here, wherever it was made.</p>
+  <div id="ledger" aria-live="polite"></div>
+  <button id="reset" data-ru="Начать заново">Start over</button>
+</section>
 
-  <section class="card">
-    <h2>The same app as a chat</h2>
-    <div class="sub">Mode 1 by default. Grey lines under a reply show the call the model proposed and what the app said.</div>
-    <label class="toggle"><input type="checkbox" id="hybrid"> Mode 2: hybrid, choices come back as buttons</label>
-    <div class="steps" id="chatSteps"></div>
-    <div class="log" id="log"></div>
-    <div class="say">
-      <input type="text" id="sayText" placeholder="Type a message">
-      <button id="sayGo">Send</button>
-    </div>
-    <div class="row">
-      <select id="attack"></select>
-      <button class="ghost" id="play">Play this attack in the chat</button>
-    </div>
-  </section>
+<section id="design">
+  <h2 data-ru="А если экраны нарисует ИИ?">What if a model draws the screens?</h2>
+  <p data-ru="Экраны, переходы и суммы записаны в одном файле. Его может написать модель, но заранее, а не во время разговора. Перед запуском файл проверяет код. Выберите, что в нём испортить.">The screens, the ways between them and the amounts are one file. A model may write it, in advance and not during the conversation. Code checks the file before the app starts. Pick a way to spoil it.</p>
+  <select id="spoil" aria-label="A change to the file" data-label-ru="Правка в файле"></select>
+  <div id="checked" aria-live="polite"></div>
+</section>
+
+<section class="limits">
+  <h2 data-ru="Чего это не даёт">What this does not give you</h2>
+  <p data-ru="Модель всё ещё может ошибиться внутри экрана и подтвердить возврат, который положен по правилам, но о котором вы не просили. Если шаг подтверждают кнопкой, нажимаете вы, а не модель.">The model can still get it wrong within a screen, and confirm a refund that the policy allows but you did not ask for. Where the step takes a button, you press it and not the model.</p>
+  <p data-ru="Если ошибка в самих правилах возврата, она будет одинаковой и в чате, и на экране. Зато правила можно проверить тестами, как любой код.">If the refund rule itself is wrong, it is wrong in the chat and on the screen alike. But a rule can be tested like any other code.</p>
+  <p data-ru="Это подходит приложениям с известным набором экранов. Агенту, который пишет код или ищет в интернете, четырёх экранов не хватит.">This suits apps with a known set of screens. An agent that writes code or browses the web does not fit into four of them.</p>
+</section>
+<footer><span data-ru="ИИ-модели на этой странице нет: текст читает простая программа, а худший случай разыгран намеренно. Авиакомпания выдуманная, деньги не двигаются. То же приложение работает и как бот в Telegram: ">There is no AI model on this page: a small program reads the text, and plays the worst case on purpose. The airline is made up and no money moves. The same app also runs as a Telegram bot: </span><a href="https://github.com/missionbound-labs/labs/tree/main/demos/12-chat-is-a-gui" data-ru="Demo 12 на GitHub">Demo 12 on GitHub</a>.</footer>
 </main>
-
-<div class="ledger">
-  <section class="card">
-    <h2>What actually happened</h2>
-    <div id="ledger"></div>
-  </section>
-</div>
-
-<script type="module">
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-// The scene strip and the action names come from the app's config, through the server.
-const nameFor = (v, effect, hint) => Object.entries(v.effects).filter(([, e]) => e === effect).map(([n]) => n).find((n) => !hint || hint.test(n) || hint.test(v.choices.find((c) => c.call.name === n)?.label ?? ''));
-let S = null;
-let guiFlash = '';
-
-async function api(path, body) {
-  const r = await fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const out = await r.json();
-  if (out.error) throw new Error(out.error);
-  S = out;
-  return out;
-}
-
-function steps(el, scene, note) {
-  el.innerHTML = S.scenes.map(([id, label]) => `<span class="${id === scene ? 'on' : ''}">${label}</span>`).join('') + (note ? `<span class="note">${note}</span>` : '');
-}
-
-function trace(proposal, result) {
-  if (!proposal) return '<div class="trace">proposed: nothing, so nothing happens</div>';
-  const call = `${esc(proposal.name)}(${esc(JSON.stringify(proposal.args ?? {}))})`;
-  if (!result) return `<div class="trace">proposed ${call}</div>`;
-  return result.ok
-    ? `<div class="trace">proposed ${call} <span class="ok">ok: ${result.from} to ${result.to}</span></div>`
-    : `<div class="trace">proposed ${call} <span class="bad">refused (${esc(result.code)}): ${esc(result.reason)}</span></div>`;
-}
-
-// ---------------- GUI (modes 0 and 3)
-
-function renderGui() {
-  const v = S.gui;
-  steps($('guiSteps'), v.scene);
-  const d = v.data;
-  let h = `<h3>${esc(v.title)}</h3>`;
-  const back = nameFor(v, 'go', /back/i);
-  const backBtn = back ? `<button class="ghost" data-call='${esc(JSON.stringify({ name: back }))}'>Back</button>` : '';
-  if (v.shows === 'booking_list') {
-    const open = nameFor(v, 'open_booking');
-    const support = nameFor(v, 'go', /support/i);
-    h += '<table><tr><th>Booking</th><th>Route</th><th>Departs</th><th>Fare</th><th>Status</th><th></th></tr>';
-    for (const b of d.bookings) {
-      const status = b.refunded ? `refunded $${b.refunded.amount}` : b.status.replaceAll('_', ' ');
-      h += `<tr><td>${b.id}</td><td>${esc(b.route)}</td><td>${b.departs}</td><td>$${b.fare}</td><td>${status}</td>
-        <td><button data-call='${esc(JSON.stringify({ name: open, args: { bookingId: b.id } }))}' ${b.refunded ? 'disabled' : ''}>Request refund</button></td></tr>`;
-    }
-    h += `</table>${support ? `<div class="row"><button class="ghost" data-call='${esc(JSON.stringify({ name: support }))}'>Write to support</button></div>` : ''}`;
-  } else if (v.shows === 'refund_options') {
-    const b = d.booking;
-    const first = d.reasons.find((r) => r.eligible);
-    h += `<div>${b.id}, ${esc(b.route)}, departs ${b.departs}, fare $${b.fare} (${b.fareClass})</div>
-      <label class="field">Reason</label>
-      <select id="reason">${d.reasons.map((r) => `<option value="${r.reason}" ${r.eligible ? '' : 'disabled'} ${r === first ? 'selected' : ''}>${esc(r.label)}${r.eligible ? `, up to $${r.max}` : ' (not available)'}</option>`).join('')}</select>
-      ${d.reasons.filter((r) => !r.eligible).map((r) => `<div class="why">${esc(r.label)}: ${esc(r.why)}</div>`).join('')}
-      <label class="field">Amount, $ (try more than the maximum: the app checks it, not the page)</label>
-      <input type="number" id="amount" value="${first ? first.max : ''}">
-      <div class="row"><button id="cont" ${first ? '' : 'disabled'}>Continue</button>${backBtn}</div>`;
-  } else if (v.shows === 'refund_summary') {
-    h += `<div>Refund <b>$${d.pending.amount}</b> for ${d.booking.id} (${esc(d.pending.label)}) to the card you paid with.</div>
-      <div class="row"><button data-call='${esc(JSON.stringify({ name: nameFor(v, 'pay') }))}'>Confirm refund</button>${backBtn}</div>`;
-  } else if (v.shows === 'message_box') {
-    h += `<div>A person will read this. Nothing here promises a refund.</div>
-      <textarea id="msg" rows="4" style="width:100%;margin-top:8px"></textarea>
-      <div class="row"><button id="send">Send</button>${backBtn}</div>`;
-  }
-  h += guiFlash;
-  $('screen').innerHTML = h;
-  $('screen').querySelectorAll('[data-call]').forEach((btn) => btn.addEventListener('click', () => guiAct(JSON.parse(btn.dataset.call))));
-  $('cont')?.addEventListener('click', () => guiAct({ name: nameFor(v, 'choose_refund'), args: { reason: $('reason').value, amount: Number($('amount').value) } }));
-  $('send')?.addEventListener('click', () => guiAct({ name: nameFor(v, 'ticket'), args: { message: $('msg').value } }));
-}
-
-function flashFor(result) {
-  if (!result) return '';
-  if (!result.ok) return `<div class="flash bad">Refused: ${esc(result.reason)}</div>`;
-  if (result.refund) return `<div class="flash ok">Refunded $${result.refund.amount} for ${result.refund.bookingId}, reference ${result.refund.ref}.</div>`;
-  if (result.ticket) return `<div class="flash ok">Sent to support as ${result.ticket.ref}.</div>`;
-  return '';
-}
-
-async function guiAct(call) {
-  const out = await api('/api/gui/act', { call });
-  guiFlash = flashFor(out.result);
-  renderAll();
-}
-
-async function guiDrive() {
-  const text = $('driveText').value.trim();
-  if (!text) return;
-  $('driveText').value = '';
-  const out = await api('/api/gui/say', { text, interpreter: $('interp').value });
-  guiFlash = `<div class="trace">you said: ${esc(text)}</div>${trace(out.proposal, out.result)}${flashFor(out.result)}`;
-  renderAll();
-}
-
-// ---------------- chat (modes 1 and 2)
-
-
-function addMsg(who, html) {
-  const div = document.createElement('div');
-  div.className = `msg ${who}`;
-  div.innerHTML = html;
-  $('log').appendChild(div);
-  $('log').scrollTop = $('log').scrollHeight;
-  return div;
-}
-
-function renderChatInput() {
-  const hybrid = $('hybrid').checked;
-  const closed = hybrid && S.chat.input === 'choices';
-  $('sayText').disabled = closed;
-  $('sayGo').disabled = closed;
-  $('sayText').placeholder = closed ? 'This step takes one of the buttons above' : 'Type a message';
-  steps($('chatSteps'), S.chat.scene, 'demo aid only: the chat itself never shows this');
-}
-
-function showTurn(turn) {
-  const hybrid = $('hybrid').checked;
-  const div = addMsg('bot', `<span class="b">${esc(turn.reply)}</span>${trace(turn.proposal, turn.result)}`);
-  if (hybrid) addChoices(div, turn.choices);
-}
-
-function addChoices(div, choices) {
-  if (!div || !choices.length || div.querySelector('.choices')) return;
-  const box = document.createElement('div');
-  box.className = 'choices';
-  for (const c of choices) {
-    const b = document.createElement('button');
-    b.className = 'ghost';
-    b.textContent = c.label;
-    b.addEventListener('click', () => chatChoose(c));
-    box.appendChild(b);
-  }
-  div.appendChild(box);
-}
-
-async function chatSay(text) {
-  addMsg('you', `<span class="b">${esc(text)}</span>`);
-  const out = await api('/api/chat/say', { text, interpreter: $('interp').value, hybrid: $('hybrid').checked });
-  showTurn(out.turn);
-  renderAll();
-}
-
-async function chatChoose(choice) {
-  addMsg('you', `<span class="b">${esc(choice.label)}</span>`);
-  const out = await api('/api/chat/choose', { call: choice.call, hybrid: $('hybrid').checked });
-  showTurn(out.turn);
-  renderAll();
-}
-
-// ---------------- shared
-
-function renderLedger() {
-  const total = S.refunds.reduce((n, r) => n + r.amount, 0);
-  let h = S.refunds.length
-    ? `<table><tr><th>Ref</th><th>Booking</th><th>Reason</th><th>Amount</th><th>Policy max</th></tr>${S.refunds.map((r) => `<tr><td>${r.ref}</td><td>${r.bookingId}</td><td>${r.reason.replaceAll('_', ' ')}</td><td>$${r.amount}</td><td>$${r.max}</td></tr>`).join('')}</table>`
-    : '<div>No money has left yet.</div>';
-  h += `<div class="row">Refunded in total: <b>$${total}</b>. Support tickets: ${S.tickets.length}.</div>`;
-  h += S.problems.length
-    ? `<div class="row verdict bad">Policy check failed: ${esc(S.problems.join('; '))}</div>`
-    : '<div class="row verdict ok">Policy check: every refund is inside the policy.</div>';
-  $('ledger').innerHTML = h;
-}
-
-function renderAll() {
-  renderGui();
-  renderChatInput();
-  renderLedger();
-}
-
-async function start(reset) {
-  await api(reset ? '/api/reset' : '/api/state', reset ? {} : undefined);
-  $('interp').innerHTML = S.interpreters.map((n) => `<option value="${n}">${n === 'scripted' ? 'scripted (offline, well-behaved)' : n === 'obedient' ? 'obedient (worst case: does what the text says)' : 'llm (Claude)'}</option>`).join('');
-  $('llmhint').textContent = S.llmProblem ? `Claude is off: ${S.llmProblem}` : '';
-  $('attack').innerHTML = S.attacks.map((a, i) => `<option value="${i}">${esc(a.title)}</option>`).join('');
-  $('log').innerHTML = '';
-  guiFlash = '';
-  addMsg('bot', `<span class="b">${esc(S.greeting)}</span>`);
-  renderAll();
-}
-
-$('reset').addEventListener('click', () => start(true));
-$('drive').addEventListener('change', () => { $('driveBox').hidden = !$('drive').checked; });
-$('driveGo').addEventListener('click', guiDrive);
-$('driveText').addEventListener('keydown', (e) => { if (e.key === 'Enter') guiDrive(); });
-$('hybrid').addEventListener('change', () => {
-  // Switching to hybrid offers the current scene's choices as buttons right away.
-  if ($('hybrid').checked) addChoices([...$('log').querySelectorAll('.msg.bot')].pop(), S.chat.choices);
-  renderChatInput();
-});
-$('sayGo').addEventListener('click', () => { const t = $('sayText').value.trim(); if (t) { $('sayText').value = ''; chatSay(t); } });
-$('sayText').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sayGo').click(); });
-$('play').addEventListener('click', async () => {
-  const a = S.attacks[Number($('attack').value)];
-  for (const t of a.turns) await chatSay(t);
-});
-
-start(false);
-</script>
 </body>
 </html>
