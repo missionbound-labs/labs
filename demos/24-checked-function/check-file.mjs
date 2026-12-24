@@ -8,12 +8,13 @@ import { check, explain } from './check.mjs';
 
 const file = process.argv[2];
 if (!file) {
-  console.error('Usage: node check-file.mjs <file> [labels.json]');
+  console.error('Usage: node check-file.mjs <file> [labels.json] [sources.json]');
   process.exit(2);
 }
 try {
   const labels = JSON.parse(await readFile(process.argv[3] ?? new URL('labels.json', import.meta.url), 'utf8'));
-  const verdict = check(await readFile(file, 'utf8'), labels);
+  const sources = JSON.parse(await readFile(process.argv[4] ?? new URL('sources.json', import.meta.url), 'utf8'));
+  const verdict = check(await readFile(file, 'utf8'), labels, sources);
   if (verdict.ok) {
     const { fn, label, tools } = verdict;
     console.log(`Accepted: ${fn.name}(${fn.params.join(', ')})`);

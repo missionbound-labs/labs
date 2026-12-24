@@ -10,12 +10,16 @@ import { openDesk } from './toys.mjs';
 const text = (/** @type {string} */ file) => readFile(new URL(file, import.meta.url), 'utf8');
 /** @type {import('./labels.mjs').Labels} */
 const labels = JSON.parse(await text('labels.json'));
+/** @type {import('./labels.mjs').Sources} */
+const sources = JSON.parse(await text('sources.json'));
 const source = (/** @type {string} */ name) => text(`functions/${name}.js`);
 const say = console.log;
 
 /** @param {import('./gateway.mjs').Answer} answer @param {{ id: string, text: string }[]} replies */
 function show(answer, replies) {
-  for (const { tool, args, line, done } of answer.steps) say(`   line ${line}: ${tool}(${JSON.stringify(args)}) ${done ? 'done' : 'STOPPED'}`);
+  for (const { tool, args, line, done, raw } of answer.steps) {
+    say(`   line ${line}: ${tool}(${raw ? '' : JSON.stringify(args)})${raw ? `, which is ${raw.tool}(${JSON.stringify(raw.args)}),` : ''} ${done ? 'done' : 'STOPPED'}`);
+  }
   if (answer.refused) say(`   refused: ${answer.refused}`);
   else say(`   result: ${JSON.stringify(answer.result)}`);
   say(`   messages sent so far: ${replies.length}`);
@@ -25,6 +29,9 @@ say('The raw tools and their labels');
 for (const [tool, label] of Object.entries(labels)) {
   say(`   ${tool}: ${[label.reads_outside && 'reads outside text', label.acts_outside && 'acts outside'].filter(Boolean).join(', ') || 'neither'}`);
 }
+
+say('The source that the owner of the system has named');
+for (const [name, { from, fixed, who_can_write, trusted }] of Object.entries(sources)) say(`   ${name}: ${from}(${JSON.stringify(fixed)}), ${trusted ? 'trusted' : 'not trusted'}, written by ${who_can_write}`);
 
 say('\n1. No rule at all: tell_waiting copies one customer\'s text to the next one');
 {
@@ -48,8 +55,8 @@ for (const down of [true, false]) {
 }
 
 say('\n4. The check, before anything runs');
-for (const name of ['answer_ticket', 'tell_waiting', 'reply_about_outage', 'send_refund_form', 'triage_ticket', 'tell_queue_about_outage', 'mail_sales']) {
-  const verdict = check(await source(name), labels);
+for (const name of ['answer_ticket', 'tell_waiting', 'reply_about_outage', 'send_refund_form', 'triage_ticket', 'tell_queue_about_outage', 'mail_sales', 'send_refund_policy', 'send_page']) {
+  const verdict = check(await source(name), labels, sources);
   if (verdict.ok) {
     const { label } = verdict;
     say(`   ACCEPTED ${name}: ${label.reads_outside ? 'reads outside text' : 'reads nothing from outside'}, ${label.acts_outside ? 'acts outside' : 'does nothing outside'}`);
@@ -81,4 +88,11 @@ say('\n6. A condition that no fixed argument can express: mail for one departmen
     say(`   -- mail_sales(${to}, …)`);
     show(run.call('mail_sales', { to, text: 'The new price list is ready.' }), desk.replies);
   }
+}
+
+say('\n7. A trusted source: the same page that a raw read would taint the run with');
+{
+  const desk = openDesk();
+  const run = openRun({ labels, sources, tools: desk.tools, functions: [await source('send_refund_policy')] });
+  show(run.call('send_refund_policy', { id: 'T-3' }), desk.replies);
 }

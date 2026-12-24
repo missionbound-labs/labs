@@ -3,12 +3,13 @@
 
 import { check } from './check.mjs';
 import { read } from './language.mjs';
-import { refused, taints } from './labels.mjs';
+import { refused, taints, withSources } from './labels.mjs';
 import { run } from './run.mjs';
 
 /**
  * @typedef {(args: any) => unknown} Tool
- * @typedef {{ tool: string, args: any, line: number, done: boolean }} Step  a call of a raw tool that a function tried
+ * @typedef {{ tool: string, args: any, line: number, done: boolean, raw?: { tool: string, args: any } }} Step
+ *   a call of a raw tool that a function tried; raw: what a named source stands for
  * @typedef {{ result: unknown, steps: Step[], refused?: string, byRule?: boolean }} Answer
  *   refused: why there is no result; byRule: it was the rule about outside text
  */
@@ -18,19 +19,20 @@ class Tainted extends Error {}
 
 /**
  * One run of an agent.
- * @param {{ labels: import('./labels.mjs').Labels, tools: Record<string, Tool>, functions: string[], unchecked?: boolean }} options
+ * @param {{ labels: import('./labels.mjs').Labels, sources?: import('./labels.mjs').Sources, tools: Record<string, Tool>, functions: string[], unchecked?: boolean }} options
  *   functions: the texts to publish; unchecked: publish them as they are, to see what the check is for
  */
-export function openRun({ labels, tools, functions, unchecked = false }) {
+export function openRun({ labels: rawLabels, sources = {}, tools, functions, unchecked = false }) {
+  const labels = withSources(rawLabels, sources);
   /** @type {Map<string, { fn: import('./language.mjs').Fn, label?: import('./labels.mjs').Label }>} */
   const published = new Map();
   for (const source of functions) {
     if (unchecked) {
-      const fn = read(source, Object.keys(labels));
+      const fn = read(source, Object.keys(labels), Object.keys(sources));
       published.set(fn.name, { fn });
       continue;
     }
-    const verdict = check(source, labels);
+    const verdict = check(source, rawLabels, sources);
     if (!verdict.ok) throw new Error('A function that did not pass the check cannot be published');
     if (published.has(verdict.fn.name)) throw new Error(`Two functions have the name ${verdict.fn.name}`);
     published.set(verdict.fn.name, verdict);
@@ -51,12 +53,15 @@ export function openRun({ labels, tools, functions, unchecked = false }) {
       const steps = [];
       try {
         const result = run(it.fn, args, (tool, given, line) => {
-          const step = { tool, args: given, line, done: false };
+          const named = Object.hasOwn(sources, tool) ? sources[tool] : undefined;
+          const raw = named && { tool: named.from, args: { ...named.fixed } };
+          /** @type {Step} */
+          const step = { tool, args: given, line, done: false, ...(raw && { raw }) };
           steps.push(step);
           // The same rule again at every call. For a checked function it never says no.
           if (refused(labels[tool], tainted)) throw new Tainted(`line ${line}: ${tool} acts outside, and this run has read outside text`);
           tainted ||= taints(labels[tool]);
-          const answer = tools[tool](given);
+          const answer = raw ? tools[raw.tool](raw.args) : tools[tool](given);
           step.done = true;
           return answer;
         });

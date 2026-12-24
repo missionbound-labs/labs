@@ -26,7 +26,7 @@ The Mission Bound Labs site has the same page at `/functions/`. You can change t
 
 ## The labels
 
-A person labels the raw tools once, before anybody writes a function ([`labels.json`](labels.json)):
+The owner of the system labels the raw tools once, before anybody writes a function ([`labels.json`](labels.json)):
 
 | Raw tool | Reads outside text | Acts outside |
 |---|---|---|
@@ -35,7 +35,26 @@ A person labels the raw tools once, before anybody writes a function ([`labels.j
 | `tracker.add_reply`: what a customer gets | | yes |
 | `status.read_incident`: our own status page | | |
 | `directory.list_emails`: the addresses of a department | | |
+| `docs.read_page`: any page, ours or a stranger's | yes | |
 | `mail.send`: a mail to any address | | yes |
+
+**A trusted source has a name.** `docs.read_page` opens our own refund policy and a stranger's page alike, so a label on the tool says too little: trust
+belongs to a place. The owner can name one, in [`sources.json`](sources.json):
+
+```json
+"source.refund_policy": {
+  "from": "docs.read_page",
+  "fixed": { "page": "policies/refunds" },
+  "who_can_write": "the support leads",
+  "trusted": true
+}
+```
+
+A function calls `source.refund_policy()`, with no arguments: there is no address to change. Everything that is not named and trusted counts as outside
+text. The question for the owner is who can write there. Neither the author of a function nor a model that drafts one can answer it for them: a function that
+passes the same address to `docs.read_page` itself is refused.
+
+The checker and the page know tools and sources only by these declarations, much as a compiler knows a function by its header. To check, they call none of them.
 
 The rule has two lines ([`labels.mjs`](labels.mjs)). A call that reads outside text **taints** the run: from then on a stranger's words
 may be at work in it. In a tainted run, a call that acts outside is refused. [Demo 04](../04-temporal-gate/) has a rule of the same kind.
@@ -44,7 +63,7 @@ The rule is used twice, and it is the same code both times:
 
 ```mermaid
 flowchart LR
-  L[Labels of the raw tools] --> C
+  L[Labels of the raw tools,<br/>and the named sources] --> C
   F[Function<br/>written by a person or a model] --> C{Checker<br/>every path, nothing runs}
   C -->|some path breaks the rule| X[Refused, with that path]
   C -->|no path does| P[Published<br/>with the labels it inherits]
@@ -64,6 +83,8 @@ flowchart LR
 | [`triage_ticket`](functions/triage_ticket.js) | accepted, *reads outside text* | It does nothing outside |
 | [`tell_queue_about_outage`](functions/tell_queue_about_outage.js) | accepted, *acts outside* | Three replies, and no outside text on the way |
 | [`mail_sales`](functions/mail_sales.js) | accepted, *acts outside* | It looks the address up in the staff directory first |
+| [`send_refund_policy`](functions/send_refund_policy.js) | accepted, *acts outside* | It reads a source that the owner trusts, and sends its text |
+| [`send_page`](functions/send_page.js) | refused | The same page, by its address: the author of a function cannot declare trust |
 
 **A rule that no fixed argument can express.** "Mail only to sales" cannot be done by fixing `to`, and a rule on the domain does not help
 either: the whole company shares one. `mail_sales` asks the directory, a raw tool that the agent never sees, and sends only if the
@@ -110,12 +131,12 @@ accepted function was never stopped, and every refused one is stopped in some ru
 
 | File | What it is |
 |---|---|
-| `labels.json`, `labels.mjs` | The labels, and the rule |
+| `labels.json`, `sources.json`, `labels.mjs` | The labels, the named sources, and the rule |
 | `language.mjs` | Reads the text of a function into a tree, or says what is not in the language |
 | `check.mjs`, `check-file.mjs` | The checker, and a command that checks a file |
 | `run.mjs` | Runs the tree |
 | `gateway.mjs` | Publishes functions, and applies the rule at every call |
-| `toys.mjs`, `functions/` | The toy support desk, and the seven functions |
+| `toys.mjs`, `functions/` | The toy support desk, and the nine functions |
 | `index.html`, `ui.mjs`, `style.css`, `server.mjs` | The page, and a local server for it |
 | `demo.mjs`, `test.mjs` | The demo and its tests |
 
@@ -126,7 +147,7 @@ accepted function was never stopped, and every refused one is stopped in some ru
   `send_refund_form`: a customer's words decide whether the reply is sent, but not what it says. A checker that follows the text itself
   could accept it. Then somebody has to decide what a stranger may choose, and that is another demo.
 - It takes every condition as one that can go either way. A path that can never happen in practice still counts.
-- **It believes the labels.** Label `read_ticket` as harmless and `answer_ticket` passes. The labels need a person's eyes more than the functions do.
+- **It believes the labels**, those of the sources too: if customers can comment on the policy page, it is not a trusted place, whatever the file says. Label `read_ticket` as harmless and `answer_ticket` passes. The labels need a person's eyes more than the functions do.
 - **It checks one function.** An agent can call `triage_ticket` and then another function. The gateway watches that during the
   run, as it did before. The label is also coarse: `triage_ticket` returns one of three words of ours, and the run is tainted all the same.
 - It knows one danger, a stranger's text that reaches an outward action. It says nothing about private data that leaves, or about whether the

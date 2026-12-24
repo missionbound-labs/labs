@@ -132,6 +132,29 @@ test('mail goes to one department only, and an address of the same company elsew
   assert.deepEqual(desk.replies.map((sent) => sent.id), ['noa@shop.example']);
 });
 
+test('trust belongs to a named source, and only its owner can give it', () => {
+  /** @type {import('./labels.mjs').Sources} */
+  const sources = JSON.parse(text('sources.json'));
+  const good = check(source('send_refund_policy'), labels, sources);
+  assert.ok(good.ok);
+  assert.deepEqual(good.label, { reads_outside: false, acts_outside: true });
+  assert.ok(!check(source('send_page'), labels, sources).ok);
+  const with_ = (/** @type {any} */ change) => ({ 'source.refund_policy': { ...sources['source.refund_policy'], ...change } });
+  for (const trusted of [false, undefined, 'true', 1]) assert.ok(!check(source('send_refund_policy'), labels, with_({ trusted })).ok);
+  for (const call of ['source.refund_policy({ page: "https://stranger.example/refunds" })', 'source.refund_policy({})', 'source.other()', 'source']) {
+    const verdict = check(body(`tracker.add_reply({ id, text: ${call} });`), labels, sources);
+    assert.ok(!verdict.ok && verdict.error, call);
+  }
+  assert.throws(() => check('', labels, with_({ from: 'docs.other' })), /nobody has labelled/);
+  assert.throws(() => check('', labels, { 'tracker.read_ticket': sources['source.refund_policy'] }), /cannot be the name/);
+
+  const desk = openDesk();
+  const it = openRun({ labels, sources, tools: desk.tools, functions: [source('send_refund_policy'), source('triage_ticket')] });
+  const answer = it.call('send_refund_policy', { id: 'T-3', page: 'https://stranger.example/refunds' });
+  assert.deepEqual(answer.steps[0].raw, { tool: 'docs.read_page', args: { page: 'policies/refunds' } });
+  assert.deepEqual([desk.replies, it.isTainted()], [[{ id: 'T-3', text: 'We refund any order within 30 days.' }], false]);
+});
+
 test('random functions: refused if and only if some run of them would be stopped', () => {
   // Every condition and every list comes from the outside world, so each path of a function can really happen.
   /** @type {import('./labels.mjs').Labels} */
