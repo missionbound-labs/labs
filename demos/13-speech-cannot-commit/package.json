@@ -1,0 +1,19 @@
+{
+  "name": "@missionbound-labs/demo-13-speech-cannot-commit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One app spec, two faces: a web page and an MCP chat in which the agent's prose binds nothing and only system-drawn cards commit",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "demo": "node demo.mjs",
+    "demo:llm": "node demo.mjs --llm",
+    "web": "node server.mjs",
+    "chat": "node chat-cli.mjs --mode B",
+    "test": "node --test test.mjs"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "1.21.0"
+  },
+  "license": "MIT"
+}

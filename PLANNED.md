@@ -202,7 +202,7 @@ ends here.
 **Limits to state**
 
 - "It can break nothing" in step 1 is about actions. Words can do harm too: an agent that talks to customers can promise what the
-  business never offered. The path leaves that aside and says so.
+  business never offered. The path leaves that aside and says so; [Demo 13](demos/13-speech-cannot-commit/) takes it up.
 - Asking a person is not free and not a guarantee. Somebody who is asked too often says yes, so this step works only when the steps
   before it have left little to ask about. Code has to decide when to ask, since an unknown attack does not announce itself, and
   the person needs facts the agent did not have.
