@@ -53,7 +53,7 @@ node server.mjs --claude
 Then open http://127.0.0.1:18921/build.html, or press "It is running, connect" in the builder on the site. Without this
 program there is no button to draft with: the site has no model and no key of its own.
 
-- You need Claude Code, signed in. Each press is one request on your account, with the model `sonnet`.
+- You need Claude Code, signed in, and on the `PATH` of that terminal. If something is missing, the program and the builder say what. Each press is one request on your account, with the model `sonnet`.
 - Claude Code gets your description and the servers' list of tools. It runs with no tools, none of your settings, plugins
   or MCP servers, and in an empty folder. API keys of your terminal are not passed to it.
 - While the program runs, https://missionboundlabs.com can ask it for drafts. It can send words, not instructions, tools or

@@ -140,11 +140,21 @@ const drawBack = () => {
   el('back').textContent = mine ? t('Show the draft by Claude Code again', 'Снова показать черновик от Claude Code') : t('Put my previous mission back', 'Вернуть мою прежнюю миссию');
 };
 
-/** @returns {Promise<'ready' | 'no-claude' | 'nothing'>} */
+/** What the visitor can do about each thing that is missing. @type {Record<string, string>} */
+const missing = {
+  nothing: t('This page cannot reach it. If the program is running, allow this site to reach your local network, or open http://127.0.0.1:18921/build.html.', 'Страница до неё не достучалась. Если программа запущена, разрешите сайту доступ к локальной сети или откройте http://127.0.0.1:18921/build.html.'),
+  off: t('The program is running, but without --claude. Stop it with Ctrl+C and start it with: node server.mjs --claude', 'Программа запущена, но без --claude. Остановите её через Ctrl+C и запустите так: node server.mjs --claude'),
+  'not-found': t('The program is running, but it finds no Claude Code on this computer. Install it, open a new terminal and start the program again.', 'Программа запущена, но не находит Claude Code на этом компьютере. Установите его, откройте новый терминал и запустите программу снова.'),
+  'signed-out': t('The program is running, but Claude Code is not signed in. Run claude in a terminal, sign in, and press the button again.', 'Программа запущена, но в Claude Code не выполнен вход. Запустите claude в терминале, войдите и нажмите кнопку ещё раз.'),
+  failed: t('The program found Claude Code, but got no answer from it. Try claude auth status in a terminal.', 'Программа нашла Claude Code, но не получила от него ответа. Попробуйте в терминале claude auth status.'),
+  old: t('The program is running, but it is an older version. Run git pull in its folder and start it again.', 'Программа запущена, но это старая версия. Выполните git pull в её папке и запустите её снова.'),
+};
+
+/** @returns {Promise<string>} 'ready', or what is missing */
 async function look() {
   try {
     const there = await fetch(`${local ? '' : helper}/claude`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15_000) }).then((r) => r.json());
-    return there.demo !== 21 ? 'nothing' : there.claude === true ? 'ready' : 'no-claude';
+    return there.demo !== 21 ? 'nothing' : there.claude === true ? 'ready' : Object.hasOwn(missing, there.why) ? there.why : 'old';
   } catch {
     return 'nothing';
   }
@@ -158,10 +168,7 @@ async function connect(asked) {
   el('connect').hidden = ready;
   try { if (ready) localStorage.setItem(FOUND, '1'); else localStorage.removeItem(FOUND); } catch { /* then the visitor presses it next time too */ }
   if (ready) { if (hadFocus) words.focus(); return; }
-  if (asked) {
-    el('found').textContent = there === 'no-claude' ? t('The program is running, but without --claude, or Claude Code is not signed in.', 'Программа запущена, но без --claude, или в Claude Code не выполнен вход.')
-      : t('This page cannot reach it. If the program is running, allow this site to reach your local network, or open http://127.0.0.1:18921/build.html.', 'Страница до неё не достучалась. Если программа запущена, разрешите сайту доступ к локальной сети или откройте http://127.0.0.1:18921/build.html.');
-  }
+  if (asked) el('found').textContent = missing[there];
 }
 el('look').onclick = () => connect(true);
 // A browser may ask the visitor before a site reaches their computer, so the site looks by itself only where it has been let in.
