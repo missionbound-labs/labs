@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { ask, signedIn } from './claude.mjs';
 import { answerSchema, draftFrom, inputOf, instructions, LONGEST } from './describe.mjs';
 
-const files = ['index.html', 'build.html', 'style.css', 'ui.mjs', 'build-ui.mjs', 'view.mjs', 'draft.mjs', 'room.mjs', 'mission.mjs', 'agent.mjs', 'toys.mjs', 'answers.mjs', 'mission.json', 'mission-unpinned.json'];
+const files = ['index.html', 'build.html', 'report.html', 'style.css', 'ui.mjs', 'build-ui.mjs', 'report-ui.mjs', 'view.mjs', 'draft.mjs', 'room.mjs', 'mission.mjs', 'agent.mjs', 'toys.mjs', 'answers.mjs', 'mission.json', 'mission-unpinned.json', 'mission-report.json'];
 /** @type {Record<string, string>} */
 const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.json': 'application/json' };
 

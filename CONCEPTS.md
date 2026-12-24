@@ -89,7 +89,7 @@ decides to report, and the gateway states the test result. The agent cannot miss
 | Deny rules on tools that exist | [Demo 03](demos/03-mandate-gate/), [Demo 04](demos/04-temporal-gate/) |
 | Narrow tools written in code | [Demo 02](demos/02-reviewer-cannot-approve/) |
 | A mission as a file, and two runs of it; a model drafts, a person reviews | [Demo 21](demos/21-mission-run/) |
-| A result stated by the gateway | An idea being tried in Demo 21 |
+| A result stated by the gateway | [Demo 21](demos/21-mission-run/) |
 | A small part of a ceiling: the mission names a server, the owner of the machine says what that starts | [Demo 21](demos/21-mission-run/), `servers.json` |
 | A list that gets shorter during a run | An idea. The nearest is [Demo 04](demos/04-temporal-gate/): after a ticket is read the export is denied, but it stays on the list |
 | Rights intersected with a mission; code over several raw tools | Ideas. No demo yet |
