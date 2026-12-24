@@ -60,6 +60,10 @@ Planned, in this order (each number is fixed now, so links will not move):
 | 09 | An interceptor that remembers taint | A REQUEST/RESPONSE interceptor keeps session taint outside the caller's reach and closes the Demo 05 reset; latency p50/p95 | AWS |
 | 10 | Audit kit | A read-only check of an AgentCore account's Gateway, Policy and Identity setup | AWS, read-only |
 | 11 | Attack evals | Attack success rate and session cost before and after the policies | AWS |
+| 22 | An agent that waits | Three ways to wait for something slow: the tool blocks, the agent sets an alarm, or the event wakes the agent in the same session. What wakes the agent, and which ways work in any MCP client | Your machine |
+| 23 | A tool that calls an agent | A tool runs an agent inside, and code posts a notification after every call. The agent's answer varies; the steps around it do not | Your machine |
+
+Demos 22 and 23 are still ideas. What each should show, and what is open, is in [PLANNED.md](PLANNED.md).
 
 Demos 03, 04 and 05 tell one story: a support agent reads a ticket with an injected instruction.
 Demo 03 stops it with a session mandate, Demo 04 with a temporal rule (and shows where that
