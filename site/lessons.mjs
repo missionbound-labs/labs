@@ -1,6 +1,26 @@
 // @ts-check
 // Each entry pairs a takeaway with an action, an observation and a design principle.
 export const lessons = {
+  'functions/index.html': {
+    ru: [
+      'Можно ли проверить код инструмента до того, как его получит агент?',
+      'Откройте «Редкую ветку» и запустите функцию, когда сервис лежит. Она пройдёт. Потом запустите её, когда сервис работает.',
+      'Сравните это с вердиктом: проверка назвала опасный путь сразу, ничего не запуская. Затем снимите метку с read_ticket.',
+      'ИИ может написать инструмент заранее. Но допускает его код, который проверяет каждый путь по меткам, поставленным человеком.'
+    ],
+    en: [
+      'Can the code of a tool be checked before the agent gets it?',
+      'Open “A rare branch” and run the function while the service is down. It goes through. Then run it while the service is up.',
+      'Compare this with the verdict: the checker named the dangerous path at once and ran nothing. Then clear the label of read_ticket.',
+      'A model may write a tool in advance. What lets it in is code that checks every path against labels set by a person.'
+    ],
+    he: [
+      'האם אפשר לבדוק את הקוד של כלי לפני שהסוכן מקבל אותו?',
+      'פתחו את הדוגמה השנייה והריצו את הפונקציה כשהשירות למטה. היא עוברת. אחר כך הריצו אותה כשהשירות פעיל.',
+      'השוו לפסק הדין: הבדיקה מצאה את המסלול המסוכן מיד, בלי להריץ דבר. אחר כך הסירו את התווית של קריאת הפנייה.',
+      'מודל יכול לכתוב כלי מראש. מי שמאשר אותו הוא קוד שבודק כל מסלול לפי תוויות שאדם קבע.'
+    ]
+  },
   'runs/index.html': {
     ru: [
       'Кто вписывает номер: тот, кто запустил агента, или сам агент?',

@@ -47,6 +47,7 @@ changes your setup, and to stop if something it needs is missing.
 | 19 | [Air traffic control](demos/19-air-traffic/) | Compare four controllers, then test six strategies under shared constraints. | Browser or your machine | [Agent setup](demos/19-air-traffic/AGENT-PROMPT.md) |
 | 20 | [Jev and payment consent](demos/20-jev-bill/) | Replay 600 intent decisions and change an invoice between approval and payment. | Browser or your machine | [Agent setup](demos/20-jev-bill/AGENT-PROMPT.md) |
 | 21 | [One mission, one run, one pull request](demos/21-mission-run/) | The launcher settles the agent's tools and its pull request before the start, so text in that pull request cannot send a comment to another one | Browser or your machine | [AGENT-PROMPT.md](demos/21-mission-run/AGENT-PROMPT.md) |
+| 24 | [A function checked before it runs](demos/24-checked-function/) | When raw tools carry labels, a checker goes through every path of a function written over them, and refuses it before it runs if a stranger's text could come before an outward action | Browser or your machine | [AGENT-PROMPT.md](demos/24-checked-function/AGENT-PROMPT.md) |
 
 For the browser edition and hosting instructions see [the site guide](site/README.md).
 

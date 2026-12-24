@@ -90,6 +90,8 @@ calls several raw tools and works on their results. Write that code before the r
 have a person review it. Then it is fixed. Code that a model writes during the run is left out on purpose: nobody has read it
 when it starts to act. Reviewed code can return "2 tests failed" in place of a stranger's text, which leaves less
 to be steered by. The price: you now trust that code, so its calls have to stay under the ceiling as well.
+Part of the review can be code too: if the raw tools carry labels, a checker can go through every path of the function before
+it runs, and refuse one that would read a stranger's text and then act outside. [Demo 24](demos/24-checked-function/) does this.
 
 **Can a mission bound what an agent says, and not only what it does?**
 In part. An action need not have an effect outside: a tool can exist only to say something in a fixed form. Once saying is a tool
@@ -118,4 +120,5 @@ decides to report, and the gateway states the test result. The agent cannot miss
 | A result stated by the gateway | [Demo 21](demos/21-mission-run/) |
 | A small part of a ceiling: the mission names a server, the owner of the machine says what that starts | [Demo 21](demos/21-mission-run/), `servers.json` |
 | A list that gets shorter during a run | An idea. The nearest is [Demo 04](demos/04-temporal-gate/): after a ticket is read the export is denied, but the tool still exists |
-| Rights intersected with a mission; code over several raw tools | Ideas. No demo yet |
+| Code over several raw tools, checked before it runs | [Demo 24](demos/24-checked-function/). Not yet as a part of a mission |
+| Rights intersected with a mission | An idea. No demo yet |

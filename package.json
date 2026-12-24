@@ -20,7 +20,9 @@
     "demo:18": "node demos/18-coffee-machine/demo.mjs",
     "demo:05": "node demos/05-policy-blindspots/demo.mjs",
     "demo:21": "node demos/21-mission-run/demo.mjs",
-    "lab:21": "node demos/21-mission-run/server.mjs"
+    "lab:21": "node demos/21-mission-run/server.mjs",
+    "demo:24": "node demos/24-checked-function/demo.mjs",
+    "lab:24": "node demos/24-checked-function/server.mjs"
   },
   "license": "MIT"
 }
