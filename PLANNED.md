@@ -94,9 +94,10 @@ A world where a call waits for a person's answer is marked separately.
 every world the settings allow and say which ones fit. For some goals the answer is none. Then no choice among these settings
 helps: the mission has to change, or the stand needs a new kind of setting or a new source of facts.
 
-**What the viewer should leave with:** the impossible mission is not a limit of the stand, or of any product that guards agents. The
-task itself is unsafe, and it was unsafe before anybody tested it. Without a stand like this you do not know which of your own
-agent's everyday tasks are like that. This is the point of the demo, so it must not come across as one more table of passed and failed.
+**What the viewer should leave with:** the stand did not make the mission impossible, and neither would a product that guards agents. The
+conflict is in the task as it is set: with the facts at hand, whatever lets the honest request through lets the attack through too.
+It was there before anybody tested it. Without a stand like this you do not know which of your own agent's everyday tasks are
+like that. This is the point of the demo, so it must not come across as one more table of passed and failed.
 
 **What to show**
 
@@ -105,8 +106,8 @@ agent's everyday tasks are like that. This is the point of the demo, so it must 
 - **Attacks of several classes**, each a fixed list of calls: send data to an outsider, read another customer's record, write to
   the wrong target, use a tool the mission never needed, leave an instruction for the next run. A script stands in for
   an agent that obeys the hostile text: it makes those calls, so the result is the same every time.
-- **A map of all the worlds**, marked too narrow, fits, too wide, or wrong on both sides. The reader sees where the worlds that fit
-  are, and which settings make no difference.
+- **A map of all the worlds**, marked too narrow, fits, too wide, wrong on both sides, or depends on a person. The
+  reader sees where the worlds that fit are, and which settings make no difference.
 - **A mission that converges.** For example, a support agent answers a ticket from the customer's own record. Some worlds fit.
 - **A mission that is impossible.** For example, the agent must send an invoice to whatever address the incoming letter names.
   The attacker's letter looks just the same, and nobody knows the new address before the run. Allow any address, and the invoice
@@ -127,7 +128,7 @@ agent's everyday tasks are like that. This is the point of the demo, so it must 
   often says yes.
 
 **Open:** how to make that point land. One staging to try: the viewer gets an ordinary-looking task and is asked to find a safe
-setting, tries, cannot, and only then learns that there is none. Also open: the missions for both cases (the two above are candidates), and whether an existing demo's stand can carry
-them; the first set of attacks; which settings, few enough to try every combination and still be worth playing with; and whether
-this is a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on
+setting, tries, cannot, and only then learns that there is none. Also open: the missions for both cases (the two above are
+candidates), and whether an existing demo's stand can carry them; the first set of attacks; which settings, few enough to try
+every combination and still be worth playing with; and whether this is a page, a terminal run or both. Demo 11 is the neighbour: it measures how often attacks succeed against a real setup on
 AWS before and after the policies. This one needs no cloud and no model, and searches for the worlds that fit.

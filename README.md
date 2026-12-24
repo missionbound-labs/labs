@@ -62,7 +62,7 @@ Planned, in this order (each number is fixed now, so links will not move):
 | 11 | Attack evals | Attack success rate and session cost before and after the policies | AWS |
 | 22 | An agent that waits | Three ways to wait for something slow: the tool blocks, the agent sets an alarm, or the event wakes the agent in the same session. What wakes the agent, and which ways work in any MCP client | Your machine |
 | 23 | A tool that calls an agent | A tool runs an agent inside, and code posts a notification after every call. The agent's answer varies; the steps around it do not | Your machine |
-| 25 | Wide enough, narrow enough | A calibration stand: widen or narrow an agent's world and see at once whether the mission still finishes and which known attacks get through. One of its missions is impossible: no world does both | Your machine |
+| 25 | Wide enough, narrow enough | A calibration stand: widen or narrow an agent's world and see at once whether the mission still finishes and which known attacks get through. One of its missions is impossible: no world the stand can set lets it finish and stops every attack | Your machine |
 
 Demos 22, 23 and 25 are still ideas. What each should show, and what is open, is in [PLANNED.md](PLANNED.md).
 
