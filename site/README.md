@@ -16,6 +16,7 @@ can request a translated guide. Crema updates the guide when the machine languag
 | `/jev/` | Demo 20 replays Jev decisions and compares four simulated payment policies. |
 | Missing tool, code review and support ticket | `site/demos/` contains browser simulations adapted from the author's earlier work. The corresponding gateways live in Demos 01–03. |
 | `/chat-gui/` | Demo 12 shows one refund app as a chat and as a screen, with the app, attacks and config check of the terminal version. |
+| `/gift/` | Demo 14 runs four cases under four controls, with WebMCP tools on two local pages. The experiment is that of the terminal version. |
 | `/chess/` | Demo 17 supplies recorded games and generates scripted positions at build time. |
 | `/crema/`, `/crema/cafe.html`, `/crema/transfer.html` | Demo 18 supplies the machine, café simulation and transfer learning experiment. |
 | `/air-traffic/`, `/air-traffic/capacity.html` | Demo 19 supplies the four-controller simulation and throughput experiment. |

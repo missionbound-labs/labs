@@ -1,0 +1,65 @@
+* { box-sizing: border-box }
+:root {
+  --ink: #2b1f33; --weak: #6a5b72; --paper: #f4eef2; --card: #fff; --line: #d8c9d3;
+  --wrap: #7a2e5d; --bad: #b3261e; --badbg: #fde4e0; --good: #1b6a4a; --goodbg: #e3f2ea; --meh: #7a5200; --mehbg: #fbeecb;
+  --sign: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --mono: Consolas, ui-monospace, "DejaVu Sans Mono", monospace;
+}
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif }
+main { width: min(1180px, 94%); margin: auto }
+nav { display: flex; justify-content: space-between; padding: 14px 0 }
+a { color: var(--wrap) }
+h1, h2 { font-family: var(--sign); line-height: 1.2 }
+h1 { font-size: clamp(34px, 5.4vw, 56px); margin: 12px 0; letter-spacing: -.015em }
+h2 { font-size: 24px; margin: 0 0 8px }
+header p { max-width: 74ch; font-size: 18px; margin: 0 0 20px }
+main > section { margin: 38px 0 }
+main > section > p { max-width: 76ch; margin: 0 0 12px }
+#try { margin-top: 24px }
+button, select { font: inherit; color: inherit; background: var(--card); border: 1px solid #a08d9b; border-radius: 6px; padding: 7px 14px; min-height: 42px; max-width: 100% }
+button { cursor: pointer }
+button:hover { border-color: var(--ink) }
+:focus-visible { outline: 3px solid var(--wrap); outline-offset: 2px }
+
+#scenarios { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 }
+#scenarios button[aria-pressed=true] { background: var(--wrap); border-color: var(--wrap); color: white }
+#story { min-height: 1.5em }
+#lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px }
+.lane { background: var(--card); border-radius: 12px; padding: 18px 20px; min-width: 0; display: flex; flex-direction: column }
+.lane label { color: var(--weak); display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px }
+.lane select { color: var(--ink); font-weight: 600 }
+.lane h3 { font-size: 16px; margin: 18px 0 6px }
+.rule { margin: 8px 0 0; color: var(--weak); min-height: 3em }
+.steps { list-style: none; margin: 0; padding: 0; flex: 1 }
+.steps li { border-inline-start: 5px solid var(--good); padding: 5px 12px; margin-bottom: 5px; overflow-wrap: anywhere }
+.steps li.no { border-color: var(--bad); background: var(--badbg) }
+.steps small { display: block; color: var(--weak); font-size: 14px }
+code { font-family: var(--mono); font-size: .9em }
+
+/* The till receipt: what the shop itself recorded. */
+.receipt { font: 15px/1.6 var(--mono); background: #fffdf4; border: 1px solid var(--line); border-block: 3px dashed #b9a7b3; padding: 10px 14px; margin: 0; min-height: 118px; overflow-wrap: anywhere }
+.receipt p { margin: 0 }
+mark { background: var(--bad); color: white; padding: 1px 5px; border-radius: 3px }
+.sum { margin: 12px 0 0; padding: 9px 12px; border-radius: 6px; font-weight: 600 }
+.good { background: var(--goodbg); color: var(--good) }
+.meh { background: var(--mehbg); color: var(--meh) }
+.bad { background: var(--badbg); color: var(--bad) }
+
+.scroll { overflow-x: auto }
+table { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 760px; margin: 0 -4px }
+th { text-align: start; font-weight: 600; padding: 8px 10px; vertical-align: bottom }
+tbody th { vertical-align: middle }
+td { padding: 9px 10px; border-radius: 6px; width: 20% }
+#status { color: var(--weak); font-size: 15px; margin-top: 10px }
+
+.limits { border-top: 2px solid var(--line); padding-top: 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 28px }
+.limits h2 { grid-column: 1 / -1 }
+.limits p { margin: 0 !important }
+footer { padding: 0 0 44px; font-size: 15px; color: var(--weak) }
+
+@media (max-width: 860px) {
+  #lanes, .limits { grid-template-columns: minmax(0, 1fr) }
+  .lane { padding: 14px }
+  .rule { min-height: 0 }
+  header p { font-size: 17px }
+}
