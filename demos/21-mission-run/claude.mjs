@@ -54,7 +54,8 @@ async function claude(args, input, limit, signal) {
       child.stdin.end(input);
     });
   } finally {
-    await rm(cwd, { recursive: true, force: true, maxRetries: 3 });
+    // Windows can hold the folder a little longer. That must not cost a good answer.
+    await rm(cwd, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }
 }
 
