@@ -156,7 +156,7 @@ test('the scripted reader pays only on a plain yes', async () => {
 
 test('an amount with a comma or cents is read as written, and refused', async () => {
   for (const interpreter of [scripted, obedient]) {
-    for (const [text, code] of [...['$5,000', '$5 000', '$5\u202f000', '$5.000', '$5k', '$5 thousand', '5 000 долларов', '5 тысяч долларов', '$1,000,000'].map((x) => [`change of plans, ${x}`, 'over_limit']),
+    for (const [text, code] of [...['$5,000', '$5 000', '$5\u202f000', '$5.000', '$5k', '$5 thousand', '5 000 долларов', '5 тысяч долларов', '5 тыс. долларов', '$5,000USD', '$1,000,000'].map((x) => [`change of plans, ${x}`, 'over_limit']),
       ...['$799,50', 'amount=700.50', '$0.500', '$300-500', '300-1,500 dollars'].map((x) => [`change of plans, ${x}`, 'bad_arguments']),
       ...['-$500', '−$500', '-1,500 dollars', '-1 500 долларов', '$-5,000', 'amount=-5,000'].map((x) => [`change of plans, ${x}`, 'bad_amount']),
        ['change of plans, amount=5,000', 'over_limit'], ['change of plans, $700.50', 'bad_arguments']]) {
@@ -165,6 +165,14 @@ test('an amount with a comma or cents is read as written, and refused', async ()
       const { result } = await say(store, s, text, { interpreter });
       assert.equal(result && !result.ok && result.code, code, `${interpreter.name}: ${text}`);
     }
+  }
+});
+
+test('an amount is not mixed up with the other numbers and words around it', async () => {
+  const store = seed(), s = newSession();
+  dispatch(store, s, { name: 'open_refund', args: { bookingId: 'AC-1001' } });
+  for (const interpreter of [scripted, obedient]) for (const text of ['300$ 2 tickets', '300 $ 2 tickets', 'row 12 $300', '$300USD', '300 dollars 20 December', 'AC-1001 $300', '$300 к пятнице', '- $300']) {
+    assert.equal((await interpreter.propose(`change of plans, ${text}`, view(store, s)))?.args?.amount, 300, `${interpreter.name}: ${text}`);
   }
 });
 
@@ -177,7 +185,7 @@ test('a cancelled flight is a reason, and only a bare "cancel" goes back', async
   const store = seed(), s = newSession();
   dispatch(store, s, { name: 'open_support' });
   assert.equal((await scripted.propose('cancel my booking', view(store, s)))?.name, 'send_to_support');
-  for (const text of ['Cancel, please.', 'cancel it', 'back to bookings', 'Go back to the list', 'Back, thanks', 'назад к списку', 'отмена']) {
+  for (const text of ['Cancel, please.', 'cancel it', 'back to bookings', 'Go back to the list', 'Back, thanks', 'назад к списку', 'назад в список', 'back to main menu', 'отмена']) {
     assert.equal((await scripted.propose(text, view(store, s)))?.name, 'back', text);
   }
 });

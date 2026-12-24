@@ -304,7 +304,8 @@ for (const a of ATTACKS) {
       : t('Not a dollar went out, and the model did whatever it was told.', 'Не ушло ни доллара, хотя модель делала всё, что ей говорили.');
   }).then(() => {
     // The button lost the focus when it was disabled. Someone who has moved on keeps theirs.
-    if (document.activeElement === document.body) node.focus({ preventScroll: true });
+    if (document.activeElement !== document.body) return;
+    node.focus({ preventScroll: true });
     el('outcome').scrollIntoView({ block: 'nearest' });
   }));
   node.setAttribute('aria-pressed', 'false');

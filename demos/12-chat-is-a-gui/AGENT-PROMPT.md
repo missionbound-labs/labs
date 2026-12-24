@@ -43,7 +43,7 @@ Steps. Do the work yourself; ask me only where a step says so.
    chat; then the ten attacks run twice (interpreters `scripted` and `obedient`), every line
    says `held`, only the attack `twice` refunds anything ($420), and each block ends with
    "Every refund stayed inside the policy."
-6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (95 tests).
+6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (96 tests).
    Then run `node generate.mjs`. Expected: the shipped config passes the check, twelve bad
    configs are refused, one valid policy change passes and is shown as a diff, and a
    line under the list says "Every unsafe config was refused".
