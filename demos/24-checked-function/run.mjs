@@ -56,9 +56,9 @@ export function run(fn, args, call) {
         return made;
       }
       case 'field': return part(expr(e.of), e.name, e.line);
-      case 'index': { const of = expr(e.of); return part(of, expr(e.at), e.line); }
+      case 'index': { const of = expr(e.of); const at = expr(e.at); return isText(at) || typeof at === 'number' ? part(of, at, e.line) : stop(e.line, 'an index is a number or a text'); }
       case 'method': { const of = expr(e.of); return method(of, e.name, e.args.map(expr), e.line); }
-      case 'unary': { const of = expr(e.of); return e.op === '!' ? !of : -of; }
+      case 'unary': { const of = expr(e.of); return e.op === '!' ? !of : typeof of === 'number' ? -of : stop(e.line, '"-" needs a number'); }
       case 'either': { const left = expr(e.left); return (e.op === '&&' ? left : !left) ? expr(e.right) : left; }
       case 'choice': return expr(expr(e.test) ? e.yes : e.no);
       case 'binary': return binary(e.op, expr(e.left), expr(e.right), e.line);
@@ -78,6 +78,7 @@ export function run(fn, args, call) {
   function method(of, name, args, line) {
     const known = isText(of) ? ['includes', 'startsWith', 'toLowerCase', 'trim', 'split', 'slice'] : Array.isArray(of) ? ['includes', 'slice', 'join', 'push'] : [];
     if (!known.includes(name)) stop(line, `this value has no "${name}"`);
+    if (name === 'slice' && args.some((arg) => typeof arg !== 'number')) stop(line, '"slice" needs numbers');
     if (name === 'join') return text(of.map((/** @type {any} */ item) => text(item, line)).join(args.length ? text(args[0], line) : ','), line);
     if (name === 'push') return of.push(...args.map((arg) => copy(arg, line)));
     // A list of many letters costs as much as a list of anything else.

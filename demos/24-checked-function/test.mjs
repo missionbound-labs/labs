@@ -95,6 +95,8 @@ test('a value holds nothing that JavaScript adds to it, and a function cannot ru
   assert.throws(() => calc('const l = []; for (const a of ids) l.push(l); return l;'), /too large/);
   assert.deepEqual(calc('const l = [1]; l.push(l); return l;'), [1, [1]]);
   assert.throws(() => calc(`let a = [id]; ${'a = [a, a]; '.repeat(28)} return \`\${a}\`;`), /too large/);
+  // Nothing asks JavaScript to turn a list into a text: nobody counts the steps of that.
+  for (const code of ['-a', 'id[a]', 'id.slice(a)', 'ids.slice(0, a)', 'a < 1']) assert.throws(() => calc(`let a = [id]; ${'a = [a, a]; '.repeat(40)} return ${code};`), /needs|an index is/);
   assert.throws(() => calc('return [1] + [2];'), /needs numbers or texts/);
   assert.throws(() => calc('let s = id; for (const a of ids) s = s + s;'), /too long/);
 });
