@@ -182,13 +182,22 @@ Every answer solves the problem in front of it and leaves something open. The qu
 | 9 | **A stand.** It tries every setting, and sometimes the answer is to change the task | …an attack comes that nobody knows yet, or a case that no rule foresaw? | Demo 25, planned |
 | 10 | **A person.** The world limits in advance what such a case can cost. For what is still left, we ask a person | …? The answer stays the same | Nothing yet |
 
-**Why it ends with a person.** Each answer shrinks the place where something can still go wrong. At some point the rest is so small
-that one more mechanism costs more than asking. That cost can be a practical test of where automation should stop.
+**Why it ends with a person.** Two gaps are left, and they behave differently:
 
-There is also a reason that is not about cost. People start the work and set its goal. As long as they do, the responsibility stays with
-them, and so does the last answer. The part left to people may keep shrinking as automation grows. The author believes that it never shrinks to nothing. This is a belief,
-not something the demos prove, and the lesson should say so. It is also the lesson's answer to a question many people ask in
-earnest: will AI replace us all?
+- **The gap in ability shrinks.** Each answer leaves less room for something to go wrong, and what a person decided yesterday may be cheaper to
+  hand to a machine tomorrow. At some point one more mechanism costs more than asking. That cost can be a practical test of
+  where automation should stop.
+- **The gap in responsibility does not depend on how clever the model is.** Take the two identical letters of Demo 25. No model can tell them
+  apart from the text, because the answer is not in it. Somebody has to call the customer, change the task, or take
+  the risk, and that is for whoever decides what we want in the first place. People start the work and set its goal; as long as they
+  do, the responsibility stays with them, and so does the last answer.
+
+So in the end the person is there not because the machine is still weak, but because the goal and the consequences are theirs. The author
+believes that the part left to people never shrinks to nothing. This is a belief, not something the demos prove, and the lesson should
+say so. It is also the lesson's answer to a question many people ask in earnest: will AI replace us all?
+
+**The question to go home with:** "What of this am I not ready to hand to anyone?" The viewer starts with an agent that has no tools and
+ends here.
 
 **Limits to state**
 
