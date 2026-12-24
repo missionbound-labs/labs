@@ -179,16 +179,25 @@ Every answer solves the problem in front of it and leaves something open. The qu
 | 6 | **A rule in code.** The tool is a function that checks the argument | …the argument does not show what matters? Everybody in the company has the same domain, and only one department may get the mail | Nothing yet |
 | 7 | **A rule with a source of facts.** The function looks the department up through a private tool the agent never sees | …we trust that source, and others the agent reads from? Must every read still mark the session? | Nothing yet |
 | 8 | **Trusted sources.** Every source is untrusted unless somebody named it as trusted. How to name one, as a tool, a function or a setting, has no good answer yet | …no setting is right at all? | Nothing yet |
-| 9 | **A stand.** It tries every setting, and sometimes the answer is to change the task | …an attack comes that nobody knows yet? | Demo 25, planned |
+| 9 | **A stand.** It tries every setting, and sometimes the answer is to change the task | …an attack comes that nobody knows yet, or a case that no rule foresaw? | Demo 25, planned |
+| 10 | **A person.** The world limits in advance what such a case can cost. For what is still left, we ask a person | …? The answer stays the same | Nothing yet |
 
-The last question has no step after it. What is left is a limit on what that attack can cost, which is where Demo 25 ends.
+**Why it ends with a person.** Each answer shrinks the place where something can still go wrong. At some point the rest is so small
+that one more mechanism costs more than asking. That cost is a practical test of where automation should stop.
+
+There is also a reason that is not about cost. People start the work and set its goal, so the responsibility stays with them, and so does
+the last answer. The gap may keep shrinking as automation grows. The author believes that it never closes completely. This is a belief,
+not something the demos prove, and the lesson should say so. It is also the lesson's answer to a question many people ask in
+earnest: will AI replace us all?
 
 **Limits to state**
 
 - "It can break nothing" in step 1 is about actions. Words can do harm too: an agent that talks to customers can promise what the
   business never offered. The path leaves that aside and says so.
+- Asking a person is not free and not a guarantee. Somebody who is asked too often says yes, so this step works only when the steps
+  before it have left little to ask about.
 - The order is one person's way through the subject, not the only one, and a real system uses several of these at once.
 
 **Open:** the wording of the question. "Yes, but what if…?" is a candidate; the Hebrew original is "ומה אם בכל זאת", close to "and what
-if, still?". Also open: whether steps 5 to 9 follow each other in this order; whether this is a page, a talk or a guide that
+if, still?". Also open: whether steps 5 to 10 follow each other in this order; whether this is a page, a talk or a guide that
 links the demos; and whether steps 6 to 8 become demos of their own.
