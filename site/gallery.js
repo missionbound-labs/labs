@@ -17,6 +17,8 @@ const text={
   top:['Back to top ↑','Наверх ↑','חזרה למעלה ↑']
 };
 const labs=[
+  ['24','paths','functions/','control','EN · RU','#e9e3d0',
+    ['Checked Before It Runs','Проверено до запуска','נבדק לפני ההרצה'],['A tool can be a whole function. Find the path on which a stranger’s text gets out, before anybody runs it.','Инструмент может быть целой функцией. Найдите путь, на котором чужой текст уходит наружу, ещё до запуска.','כלי יכול להיות פונקציה שלמה. מצאו את המסלול שבו טקסט של זר יוצא החוצה, עוד לפני ההרצה.']],
   ['21','cabins','runs/','control','EN · RU','#d8e2f0',
     ['One Mission, Two Runs','Одна миссия, два запуска','משימה אחת, שתי ריצות'],['The text of one pull request sends the agent to another. See who has to fill in the number for it to get there.','Текст одного pull request отправляет агента писать в другой. Проверьте, кто должен вписать номер, чтобы это получилось.','הטקסט של pull request אחד שולח את הסוכן לכתוב באחר. בדקו מי צריך למלא את המספר כדי שזה יצליח.']],
   ['20','bill','jev/','control','EN · RU','#e6eade',

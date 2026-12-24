@@ -51,6 +51,8 @@ for(const id of /** @type {Array<keyof typeof positions>} */(Object.keys(positio
 await writeFile(join(chess,'scenarios.json'),JSON.stringify({positions,instructions,scripted}));
 /** @type {[string, string, string[]][]} */
 const bundles = [
+  ['24-checked-function','functions',['index.html','style.css','ui.mjs','check.mjs','language.mjs','labels.mjs','run.mjs','gateway.mjs','toys.mjs','labels.json',
+    ...['answer_ticket','tell_waiting','reply_about_outage','send_refund_form','triage_ticket','tell_queue_about_outage'].map(name=>`functions/${name}.js`)]],
   ['21-mission-run','runs',['index.html','build.html','report.html','style.css','ui.mjs','build-ui.mjs','report-ui.mjs','view.mjs','draft.mjs','room.mjs','mission.mjs','agent.mjs','toys.mjs','answers.mjs',
     'mission.json','mission-unpinned.json','mission-report.json']],
   ['20-jev-bill','jev',['index.html','lab.mjs','engine.mjs','style.css','replay.json','DATA_LICENSE.md','TYPESAFE-LICENSE.txt']],
@@ -67,6 +69,7 @@ for (const [directory,output,files] of bundles){
       code=code.replace('<div class="brand">','<a class="brand" href="../#experiments" style="text-decoration:none;color:inherit" title="All experiments" data-ru-title="Все эксперименты">')
         .replace('</small></div></div>','</small></div></a>');
     }
+    await mkdir(dirname(join(dist,output,file)),{recursive:true});
     await writeFile(join(dist,output,file.replace('.mjs','.js')),code.replaceAll(".mjs'",".js'").replaceAll('.mjs"','.js"'));
   }
 }
