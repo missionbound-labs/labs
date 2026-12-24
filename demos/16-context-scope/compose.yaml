@@ -1,0 +1,19 @@
+name: mb16-context
+services:
+  router:
+    image: ghcr.io/berriai/litellm@sha256:978a6546f3789c5632eed2416c3fd9e908632d7ce330ab9ba3d48fe1022029d6
+    command: ["--config","/lab/config.yaml","--port","4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${MB16_KEY:?Start with node demo.mjs}
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      LITELLM_TELEMETRY: "False"
+    volumes:
+      - ./config.yaml:/lab/config.yaml:ro
+  context:
+    image: docker.n8n.io/n8nio/n8n@sha256:e58f2e66fe8f22ddc13445a3eb7bdbb9417e68fb24565fd680b1db87767ede04
+    entrypoint: ["node","/lab/context.mjs"]
+    volumes:
+      - .:/lab:ro
+networks:
+  default:
+    internal: true
