@@ -17,6 +17,8 @@ const text={
   top:['Back to top ↑','Наверх ↑','חזרה למעלה ↑']
 };
 const labs=[
+  ['13','promise','speech/','control','EN · RU','#f6dfd3',
+    ['Speech Without Power','Речь без права обязывать','דיבור בלי סמכות'],['A support bot promises a refund it should not. Write its answer, and see what the customer can hold you to.','Бот поддержки обещает лишний возврат. Напишите ответ за него и проверьте, что клиент сможет потребовать.','בוט התמיכה מבטיח החזר שלא מגיע. כתבו את התשובה במקומו ובדקו מה הלקוח יכול לדרוש.']],
   ['24','paths','functions/','control','EN · RU','#e9e3d0',
     ['Checked Before It Runs','Проверено до запуска','נבדק לפני ההרצה'],['A tool can be a whole function. Find the path on which a stranger’s text gets out, before anybody runs it.','Инструмент может быть целой функцией. Найдите путь, на котором чужой текст уходит наружу, ещё до запуска.','כלי יכול להיות פונקציה שלמה. מצאו את המסלול שבו טקסט של זר יוצא החוצה, עוד לפני ההרצה.']],
   ['21','cabins','runs/','control','EN · RU','#d8e2f0',
@@ -31,6 +33,8 @@ const labs=[
     ['Air Traffic Control','Авиадиспетчеры','בקרת טיסה'],['Give four controllers the same crowded sky. Watch who spots a conflict in time.','У четырёх диспетчеров один и тот же поток рейсов. Кто вовремя заметит опасное сближение?','ארבעה בקרים מקבלים את אותה תעבורה. מי יזהה את הסכנה בזמן?']],
   ['02','review','demos/02-reviewer-cannot-approve/','control','EN','#e2dcf0',
     ['Code Review','Ревью кода','סקירת קוד'],['Let a reviewer request changes. Can it still approve the pull request?','Разрешите агенту запросить исправления. Сможет ли он одобрить изменения?','תנו לסוכן לבקש תיקונים. האם הוא עדיין יכול לאשר את השינוי?']],
+  ['12','dialog','chat-gui/','control','EN · RU','#d5e6ea',
+    ['The Chat Is a GUI','Чат — это тот же экран','הצ׳אט הוא מסך'],['Talk an airline’s chatbot into a refund it should not give. The model obeys you. See why the money stays.','Уговорите чат-бота авиакомпании вернуть лишние деньги. Модель вас слушается. Посмотрите, почему это не помогает.','שכנעו את הצ׳אטבוט של חברת התעופה להחזיר כסף שלא מגיע לכם. המודל מציית. ראו למה זה לא עוזר.']],
   ['18.2','cafe','crema/cafe.html','simulation','EN · RU','#f4e3b7',
     ['Café Rush','Две кофейни','שעת עומס בקפה'],['Send the same customers to two cafés. Compare a neural network with a set of rules.','Одинаковая очередь в двух кофейнях. Сравните работу нейросети и алгоритма.','אותם לקוחות בשני בתי קפה. השוו בין רשת עצבית למערכת כללים.']],
   ['18.1','learn','crema/transfer.html','learning','EN · RU','#cce5e0',

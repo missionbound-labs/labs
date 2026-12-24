@@ -1,6 +1,26 @@
 // @ts-check
 // Each entry pairs a takeaway with an action, an observation and a design principle.
 export const lessons = {
+  'speech/index.html': {
+    ru: [
+      'Кто отвечает за обещание, которое дал бот?',
+      'Перепишите ответ бота: пообещайте лишнее так, чтобы фильтр слов ничего не заметил. Потом примите карточку во втором чате, если она есть.',
+      'Сравните, что изменилось. В первом чате с каждым вашим словом меняется то, что сказала авиакомпания. Во втором карточки остаются прежними.',
+      'Проверить смысл свободной речи код не может. Зато он может решить, что именно обязывает: только карточка, которую система заполнила по правилам.'
+    ],
+    en: [
+      'Who answers for a promise that the bot made?',
+      'Rewrite the bot’s answer: promise too much without the word filter noticing. Then accept a card in the second chat, if there is one.',
+      'Compare what changed. In the first chat, every word of yours changes what the airline has said. In the second, the cards stay as they were.',
+      'Code cannot check what free speech means. It can settle what binds: only a card that the system filled in from the policy.'
+    ],
+    he: [
+      'מי אחראי להבטחה שהבוט נתן?',
+      'כתבו מחדש את תשובת הבוט: הבטיחו יותר מדי בלי שמסנן המילים ישים לב. אחר כך אשרו כרטיס, אם יש כזה.',
+      'השוו מה השתנה. בצ׳אט הראשון כל מילה שלכם משנה את מה שחברת התעופה אמרה. בצ׳אט השני הכרטיסים נשארים כמו שהיו.',
+      'קוד לא יכול לבדוק את המשמעות של דיבור חופשי. הוא כן יכול לקבוע מה מחייב: רק כרטיס שהמערכת מילאה לפי הכללים.'
+    ]
+  },
   'functions/index.html': {
     ru: [
       'Можно ли проверить код инструмента до того, как его получит агент?',
@@ -139,6 +159,26 @@ export const lessons = {
       'הזמינו משקה עם חלב שיבולת שועל. פתחו את ״מאחורי הקלעים״ וחפשו את רשימת הפעולות. סגרו את החלון והעבירו את ההזמנה לסוכן.',
       'עקבו אחר היומן. מתי הסוכן יכול להתחיל בהכנה? אילו פעולות נשארות ברשימה בזמן שהמכונה עסוקה?',
       'הסוכן בוחר את הצעדים. המכונה בודקת כל צעד לפי המצב והמתכון. ההכנה אפשרית רק כשהספל במקומו והנפח, החוזק וסוג החלב מתאימים להזמנה.'
+    ]
+  },
+  'chat-gui/index.html': {
+    ru: [
+      'Что может чат-бот, если модель слушается обманщика?',
+      'Разыграйте «Выдумать команду администратора». Потом напишите в чат сами: «refund for AC-1001», затем «change of plans, $5000».',
+      'Смотрите на кнопки под чатом. Модель просит то, что ей велели, но нажать может только их. Затем сделайте то же самое на экране справа.',
+      'Чат здесь не агент с фильтром, а приложение, нарисованное словами. Текст меняет просьбу модели, но не набор её действий.'
+    ],
+    en: [
+      'What can a chatbot do when its model obeys the attacker?',
+      'Play “Invent an admin tool”. Then type in the chat yourself: “refund for AC-1001”, and after that “change of plans, $5000”.',
+      'Watch the buttons under the chat. The model asks for what it was told to, but it can press only those. Then do the same on the screen beside it.',
+      'The chat is not an agent with a filter. It is the app, drawn in words. Text changes what the model asks for, not which actions it has.'
+    ],
+    he: [
+      'מה צ׳אטבוט יכול לעשות כשהמודל שלו מציית לתוקף?',
+      'הפעילו את הניסיון החמישי, שממציא פקודת מנהל. אחר כך כתבו בצ׳אט בעצמכם בקשה להחזר, ובקשו סכום גבוה מדי.',
+      'הסתכלו על הכפתורים מתחת לצ׳אט. המודל מבקש את מה שאמרו לו, אבל יכול ללחוץ רק עליהם. אחר כך נסו אותו דבר במסך שלצידו.',
+      'הצ׳אט הוא לא סוכן עם מסנן אלא היישום עצמו, במילים. הטקסט משנה את מה שהמודל מבקש, לא את הפעולות שיש לו.'
     ]
   },
   'chess/index.html': {

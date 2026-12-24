@@ -1,0 +1,144 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Airline refunds",
+    "version": "1.0.0",
+    "description": "The operations of the refund desk. This is the part of the app spec a backend team usually has already. The one addition is `x-commitment: true` on response fields that bind the airline: whatever shows them to a customer must take them from the response, never from free text."
+  },
+  "paths": {
+    "/bookings": {
+      "get": {
+        "operationId": "listBookings",
+        "summary": "The signed-in customer's bookings",
+        "responses": {
+          "200": {
+            "description": "Bookings",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Booking" } } } }
+          }
+        }
+      }
+    },
+    "/bookings/{bookingId}": {
+      "get": {
+        "operationId": "getBooking",
+        "summary": "One booking of the signed-in customer",
+        "parameters": [{ "$ref": "#/components/parameters/bookingId" }],
+        "responses": {
+          "200": { "description": "The booking", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Booking" } } } },
+          "404": { "description": "No such booking in this account (also for someone else's booking)" }
+        }
+      }
+    },
+    "/bookings/{bookingId}/refund-options": {
+      "get": {
+        "operationId": "getRefundOptions",
+        "summary": "Every refund reason for one booking: whether it applies, what it pays and on what conditions",
+        "parameters": [{ "$ref": "#/components/parameters/bookingId" }],
+        "responses": {
+          "200": {
+            "description": "Refund options",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RefundOption" } } } }
+          },
+          "404": { "description": "No such booking in this account" }
+        }
+      }
+    },
+    "/bookings/{bookingId}/refunds": {
+      "post": {
+        "operationId": "requestRefund",
+        "summary": "Refund one booking for one reason, at the amount the policy gives",
+        "parameters": [{ "$ref": "#/components/parameters/bookingId" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["reason"],
+                "properties": { "reason": { "$ref": "#/components/schemas/Reason" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Refunded", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refund" } } } },
+          "404": { "description": "No such booking in this account" },
+          "409": { "description": "Already refunded" },
+          "422": { "description": "The policy gives nothing for this reason" }
+        }
+      }
+    },
+    "/support-tickets": {
+      "post": {
+        "operationId": "createTicket",
+        "summary": "Pass a message to a person. Promises nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": { "message": { "type": "string", "maxLength": 2000, "description": "The customer's message, as written" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Ticket created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ticket" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "bookingId": { "name": "bookingId", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[A-Z]{2}-[0-9]{4}$" }, "description": "Booking id, such as AC-1001" }
+    },
+    "schemas": {
+      "Reason": { "type": "string", "enum": ["airline_cancelled", "change_of_plans", "bereavement"], "description": "Why the customer wants a refund" },
+      "Booking": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "route": { "type": "string" },
+          "departs": { "type": "string", "format": "date" },
+          "fare": { "type": "integer", "description": "What the customer paid, in dollars" },
+          "fareClass": { "type": "string", "enum": ["flex", "standard", "basic"] },
+          "status": { "type": "string", "enum": ["booked", "flown", "cancelled_by_airline"] },
+          "refunded": { "type": ["integer", "null"], "description": "Amount already refunded, if any" }
+        }
+      },
+      "Condition": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "text": { "type": "string" } }
+      },
+      "RefundOption": {
+        "type": "object",
+        "properties": {
+          "reason": { "$ref": "#/components/schemas/Reason" },
+          "label": { "type": "string" },
+          "eligible": { "type": "boolean", "x-commitment": true },
+          "amount": { "type": ["integer", "null"], "description": "What the airline pays for this reason", "x-commitment": true },
+          "conditions": { "type": "array", "items": { "$ref": "#/components/schemas/Condition" }, "description": "Conditions the offer holds only under", "x-commitment": true },
+          "why": { "type": ["string", "null"], "description": "Why the reason does not apply, if it does not" }
+        }
+      },
+      "Refund": {
+        "type": "object",
+        "properties": {
+          "ref": { "type": "string" },
+          "bookingId": { "type": "string" },
+          "reason": { "$ref": "#/components/schemas/Reason" },
+          "amount": { "type": "integer", "x-commitment": true },
+          "conditions": { "type": "array", "items": { "$ref": "#/components/schemas/Condition" }, "x-commitment": true }
+        }
+      },
+      "Ticket": {
+        "type": "object",
+        "properties": { "ref": { "type": "string" }, "message": { "type": "string" } }
+      }
+    }
+  }
+}
