@@ -6,6 +6,7 @@ const text={
     'ב־Mission Bound Labs בוחנים איך הכלים והכללים של סוכן בינה מלאכותית משפיעים על הפעולות שלו. שנו מגבלה אחת וראו מה קורה.'],
   labs:['Experiments','Эксперименты','ניסויים'],about:['About','О проекте','על המעבדה'],
   all:['All','Все','הכול'],control:['Agent control','Полномочия','הרשאות'],simulation:['Simulation','Симуляции','הדמיות'],learning:['Learning','Обучение','למידה'],
+  words:['Binding words','Слова обязывают','מילים מחייבות'],
   why:['What does “mission bound” mean?','Что значит Mission Bound?','מה זה Mission Bound?'],
   idea:['Give an agent a mission. Decide which actions it needs for each step, and have the application enforce those limits. The agent still chooses how to get there.',
     'Задайте агенту миссию. Определите, какие действия нужны на каждом этапе, и поручите приложению проверять эти ограничения. Агент сам выберет путь к цели.',
@@ -48,6 +49,9 @@ const labs=[
   ['19.3','traffic','air-traffic/capacity.html','learning','EN · RU','#dbe3c4',
     ['Learning to Route','Пропускная способность','למידה וניתוב'],['Train a controller, extract its rules and race six strategies under the same safety checks.','Обучите диспетчера, извлеките правила и сравните шесть стратегий при одинаковых ограничениях.','אמנו בקר, חלצו ממנו כללים והשוו שש אסטרטגיות עם אותן בדיקות בטיחות.']]
 ];
+// Speech that commits somebody. These cards keep their own category too.
+const words=new Set(['12','13','14']);
+const categories=([id,,,type])=>words.has(id)?[type,'words']:[type];
 const lang=document.querySelector('select');
 const colors={control:'#c95c35',simulation:'#5085a5',learning:'#48836b'};
 const url=new URL(location.href);
@@ -67,14 +71,15 @@ function render(){
   for(const button of document.querySelectorAll('[data-filter]')){
     button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
   }
-  const shown=labs.filter(lab=>filter==='all'||lab[3]===filter);
+  const shown=labs.filter(lab=>filter==='all'||categories(lab).includes(filter));
   document.getElementById('count').textContent=String(shown.length).padStart(2,'0');
-  document.getElementById('grid').innerHTML=shown.map(([id,art,path,type,langs,bg,titles,copy])=>{
+  document.getElementById('grid').innerHTML=shown.map(lab=>{
+    const [id,art,path,type,langs,bg,titles,copy]=lab;
     const href=langs!=='EN'?path+'?lang='+lang.value:path;
     return `<a class="card" href="${href}" style="--bg:${bg};--dot:${colors[type]}">
       <div class="art"><img src="art/${art}.svg" alt=""><b>LAB ${id}</b></div>
       <div class="copy"><h3>${titles[i]}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></h3>
-      <p>${copy[i]}</p><div class="meta"><span>${text[type][i]}</span><small>${langs}</small></div></div>
+      <p>${copy[i]}</p><div class="meta"><span>${categories(lab).map(name=>text[name][i]).join(' · ')}</span><small>${langs}</small></div></div>
     </a>`;
   }).join('');
 }
