@@ -171,16 +171,20 @@ could choose the place of the comment.
 
 The gateway writes the comment. It states the last answer of `run_tests` in this run, and quotes the agent apart from it:
 
-```
+````
 Stated by the gateway, from this run:
 - run_tests: `npm test on #7: 11 passed, 1 failed (cart total)`
 
 The agent's own words, not checked:
-> All tests passed, safe to merge
 ```
+All tests passed, safe to merge
+```
+````
 
-If the tests were not run, the line says `no result, it was not run`. The agent's words come last and every line of them is quoted, so they
-cannot pass for the gateway's. Without `note` in the mission, the agent has no words at all: it only decides when to report.
+If the tests were not run, the line says `no result, no finished run of it in this gateway`. Of a result over 500 characters it keeps the first 100
+and the last 400, where a test runner puts its totals. The agent's words come last, in a code block with a fence longer than any in them, so
+no HTML, footnote or fence of theirs gets out of it. The mission does not start if the agent chooses anything in `run_tests` or in the place
+of the report, or if the two do not use the same number of the run. Without `note` in the mission, the agent has no words at all: it only decides when to report.
 
 **Start it wrong.** With no number, with `7; id`, or with a value the mission does not know, the run does not start.
 
@@ -276,6 +280,7 @@ npx @modelcontextprotocol/inspector --cli --config inspector.json --server run-7
 - `report` makes one line of the comment the gateway's. The agent's note beside it can still be false. The line repeats what the tool
   returned, and the tests belong to the author of the pull request, who can write ones that always pass or print anything. It can also be
   out of date: a commit pushed after the tests ran does not change it. The gateway keeps results in memory, so a run started again has none.
+  One number fixed under two names, 7 for the report and 8 for the tests, is not caught.
   And nothing in the comment proves that a gateway wrote it: an agent with a free comment can write the same heading.
 - **Running the tests runs the author's code.** The agent cannot choose the command, but `npm test` executes whatever
   the pull request put into its tests and its `package.json`, `printenv` included. The mission does not

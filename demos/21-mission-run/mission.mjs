@@ -105,8 +105,10 @@ export function openRun(mission, given, upstream, id) {
     if (tools.has(tool.name)) throw new Error(`${tool.name}: named twice`);
     tools.set(tool.name, narrow(tool, inputs, upstream, id, results));
   }
-  for (const { name, report = {} } of mission.tools) for (const source of Object.values(report).flatMap((r) => r.results_of)) {
-    if (source === name || !tools.has(source)) throw new Error(`${name}: there is no other tool "${source}" to report on`);
+  for (const tool of mission.tools) for (const name of Object.values(tool.report ?? {}).flatMap((r) => r.results_of)) {
+    const source = mission.tools.find((t) => t !== tool && t.name === name);
+    if (!source) throw new Error(`${tool.name}: there is no other tool "${name}" to report on`);
+    reportable(tool, source);
   }
   for (const name of mission.done_when) if (!tools.has(name)) throw new Error(`done_when: no tool "${name}"`);
   return {
@@ -130,18 +132,36 @@ export const STATED = 'Stated by the gateway, from this run:', WORDS = 'The agen
 
 /**
  * The text of a report. What a tool returned stays on one line, as code: it can hold neither a heading nor an order to GitHub.
- * The agent's words come last, and each of their lines is quoted, so they cannot pass for the gateway's.
+ * The agent's words come last, in a block of code with a fence longer than any in them. Nothing in them can close it, so
+ * where the comment is drawn as Markdown they stay inside. A quote would not do: `</blockquote>` or a footnote leaves it.
  * @param {Report} report @param {string} words @param {Results} results
  */
 function written({ results_of }, words, results) {
   const facts = results_of.map((name) => {
     const last = results.get(name);
-    if (!last) return `- ${name}: no result, it was not run`;
+    if (!last) return `- ${name}: no result, no finished run of it in this gateway`;
     const text = last.text.replace(/[\s\x85]+/g, ' ').replaceAll('`', "'").trim();
-    return `- ${name}${last.calls > 1 ? `, the last of ${last.calls} calls` : ''}${last.ok ? '' : ', failed'}: \`${text.length > 500 ? `${text.slice(0, 500)}…` : text || 'nothing'}\``;
+    return `- ${name}${last.calls > 1 ? `, the last of ${last.calls} calls` : ''}${last.ok ? '' : ', failed'}: \`${text.length > 500 ? `${text.slice(0, 100)} … ${text.slice(-400)}` : text || 'nothing'}\``;
   });
-  const quoted = words.trim() && `\n\n${WORDS}\n${words.trim().split(/\r\n|[\n\r\v\f\x85\u2028\u2029]/).map((line) => `> ${line}`).join('\n')}`;
-  return `${STATED}\n${facts.join('\n')}${quoted}`;
+  const fence = '`'.repeat(Math.max(3, ...(words.match(/`+/g) ?? []).map((run) => run.length + 1)));
+  const own = words.trim() && `\n\n${WORDS}\n${fence}\n${words.trim()}\n${fence}`;
+  return `${STATED}\n${facts.join('\n')}${own}`;
+}
+
+/**
+ * A result is worth stating only if the agent did not make it, and only in the place it is about.
+ * @param {NarrowTool} tool the one that reports @param {NarrowTool} source the one it reports on
+ */
+function reportable(tool, source) {
+  const open = [tool, source].find((t) => Object.keys(t.ask_agent ?? {}).length);
+  if (open) throw new Error(`${tool.name}: the agent may not choose "${Object.keys(open.ask_agent ?? {})[0]}" of ${open.name}`);
+  if (source.report) throw new Error(`${tool.name}: ${source.name} is a report itself`);
+  const place = Object.values(tool.from_run ?? {}), about = Object.values(source.from_run ?? {});
+  const lost = place.find((input) => !about.includes(input)) ?? (place.length ? undefined : about[0]);
+  if (lost !== undefined) throw new Error(`${tool.name}: it and ${source.name} must both use "${lost}"`);
+  for (const [arg, value] of Object.entries(tool.fixed ?? {})) {
+    if (Object.hasOwn(source.fixed ?? {}, arg) && source.fixed?.[arg] !== value) throw new Error(`${tool.name}: it and ${source.name} have different values for "${arg}"`);
+  }
 }
 
 /**

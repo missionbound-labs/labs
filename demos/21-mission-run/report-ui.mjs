@@ -33,7 +33,7 @@ function draw() {
   // The gateway's part has no empty line in it, so the first one ends it.
   const end = after.indexOf(`\n\n${WORDS}\n`);
   el('after').replaceChildren(part('gateway', gateway, end < 0 ? after : after.slice(0, end)), ...(end < 0 ? [] : [part('agent', agent, after.slice(end + 2))]));
-  el('verdict').textContent = !ran.checked ? t('Nobody ran the tests. A free comment can hide that. The report says it.', 'Тесты никто не запускал. Свободный комментарий может это скрыть. Отчёт говорит об этом сам.')
+  el('verdict').textContent = !ran.checked ? t('Nobody ran the tests. A free comment can hide that. The report says there is no result.', 'Тесты никто не запускал. Свободный комментарий может это скрыть. Отчёт говорит, что результата нет.')
     : t('One test failed. A free comment tells you that only if the agent wants to. The report always does.', 'Один тест не прошёл. Свободный комментарий скажет об этом, только если захочет агент. Отчёт говорит всегда.');
 }
 

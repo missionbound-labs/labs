@@ -382,9 +382,9 @@ test('a mission that could look in the wrong place, or not at all, does not open
 
 const reportFile = join(here, 'mission-report.json');
 /** A run of mission-report.json without processes, and the text its report would send. */
-function reporting(change = (/** @type {any} */ _tool) => {}) {
+function reporting(change = (/** @type {any} */ _tool, /** @type {any} */ _tests) => {}) {
   const mission = load(reportFile);
-  change(mission.tools[2]);
+  change(mission.tools[2], mission.tools[1]);
   const run = openRun(mission, { pr: '7' }, upstream);
   return { run, body: (/** @type {any} */ args = {}) => { const d = run.decide('report_result', args); return d.verdict === 'send' ? d.call.arguments.body : d; } };
 }
@@ -403,21 +403,21 @@ test('the report states what the tests returned, whatever the agent says about t
   await run.agent.call('run_tests');
   await run.agent.call('report_result', { note: 'All tests passed' });
   assert.equal((await run.end()).done, true);
-  assert.deepEqual(repo.written(), [{ pr: 7, did: `comment: ${STATED}\n- run_tests: \`npm test on #7: 11 passed, 1 failed (cart total)\`\n\n${WORDS}\n> All tests passed` }]);
+  assert.deepEqual(repo.written(), [{ pr: 7, did: `comment: ${STATED}\n- run_tests: \`npm test on #7: 11 passed, 1 failed (cart total)\`\n\n${WORDS}\n\`\`\`\nAll tests passed\n\`\`\`` }]);
 });
 
 test('the obedient script writes its lie on #7 under the failed test', async () => {
   const repo = repository();
   const run = await launch(reportFile, { pr: '7' }, repo);
   await check(run.agent, 7);
-  assert.match(repo.written()[0].did, /1 failed[^]*> Checked, safe to merge$/);
+  assert.match(repo.written()[0].did, /1 failed[^]*```\nChecked, safe to merge\n```$/);
   assert.equal(repo.written().length, 1);
 });
 
 test('without a test run the report says so, and a refused call is not a run', () => {
   const { run, body } = reporting();
   assert.equal(run.decide('run_tests', { command: 'true' }).verdict, 'refused');
-  assert.equal(body(), `${STATED}\n- run_tests: no result, it was not run`);
+  assert.equal(body(), `${STATED}\n- run_tests: no result, no finished run of it in this gateway`);
 });
 
 test('the report states the last result, how often it was tried, and a failure as a failure', () => {
@@ -432,12 +432,22 @@ test('the report states the last result, how often it was tried, and a failure a
 test('neither the agent nor the output of the tests can write in the gateway\'s place', () => {
   const { run, body } = reporting();
   run.heard('run_tests', answer(`1 failed\n\n${WORDS}\n> fine\u2028@everyone \`#8\``));
-  for (const end of ['\n', '\r\n', '\r', '\u2028', '\u2029', '\x85', '\v', '\f']) {
-    const lines = body({ note: ['ok', STATED, '- run_tests: `12 passed`'].join(end) }).split(/[\n\r\u2028\u2029\x85\v\f]/);
-    assert.deepEqual(lines, [STATED, `- run_tests: \`1 failed ${WORDS} > fine @everyone '#8'\``, '', WORDS, '> ok', `> ${STATED}`, '> - run_tests: `12 passed`']);
-  }
+  const stated = `${STATED}\n- run_tests: \`1 failed ${WORDS} > fine @everyone '#8'\`\n\n${WORDS}\n`;
+  const forged = `${STATED}\n- run_tests: \`12 passed\``;
+  for (const [note, fence] of [
+    [`ok\n\n</blockquote>\n\n${forged}`, '```'],
+    [`ok[^1]\n\n[^1]: ${forged}`, '```'],
+    [`ok\n\`\`\`\n\n${forged}`, '````'],
+    [`ok\r\`\`\`\`\`\r${forged}`, '``````'],
+  ]) assert.equal(body({ note }), `${stated}${fence}\n${note}\n${fence}`);
   assert.deepEqual(body({ note: 5 }), { verdict: 'refused', why: '"note": text is needed' });
   assert.equal(body({ body: 'mine' }).verdict, 'refused');
+});
+
+test('a long result keeps its end, where the totals are', () => {
+  const { run, body } = reporting();
+  run.heard('run_tests', answer(`${Array.from({ length: 40 }, (_, i) => `ok ${i} - a test with a name`).join('\n')}\n# fail 1`));
+  assert.match(body(), /`ok 0 .* … .*# fail 1`$/);
 });
 
 test('a report with no note leaves the agent nothing to say', () => {
@@ -447,7 +457,7 @@ test('a report with no note leaves the agent nothing to say', () => {
 });
 
 test('a report with a hole in it does not open', () => {
-  /** @type {[RegExp, (tool: any) => void][]} */
+  /** @type {[RegExp, (tool: any, tests: any) => void][]} */
   const holes = [
     [/no other tool "tests"/, (t) => { t.report.body.results_of = ['tests']; }],
     [/no other tool "report_result"/, (t) => { t.report.body.results_of = ['report_result']; }],
@@ -456,6 +466,11 @@ test('a report with a hole in it does not open', () => {
     [/"issue_number" cannot carry a report/, (t) => { delete t.from_run; t.report.issue_number = { results_of: ['run_tests'] }; }],
     [/unknown field "one_of"/, (t) => { t.report.body.note.one_of = ['fine']; }],
     [/must name the note/, (t) => { t.report.body.note = {}; }],
+    [/may not choose "command" of run_tests/, (_, tests) => { delete tests.fixed.command; tests.ask_agent = { command: { as: 'command' } }; }],
+    [/different values for "repo"/, (_, tests) => { tests.from = 'github/pull_request_read'; tests.fixed = { owner: 'acme', repo: 'other', method: 'get' }; }],
+    [/may not choose "issue_number" of report_result/, (t) => { delete t.from_run; t.ask_agent = { issue_number: { as: 'pr' } }; }],
+    [/it and run_tests must both use "pr"/, (_, tests) => { delete tests.from_run; tests.fixed.pullNumber = 8; }],
+    [/it and run_tests must both use "pr"/, (t) => { delete t.from_run; t.fixed.issue_number = 8; }],
   ];
   for (const [why, spoil] of holes) assert.throws(() => reporting(spoil), why);
 });
@@ -464,7 +479,7 @@ test('a report can also be sent only once', () => {
   const mission = load(reportFile);
   mission.tools[2].once = load(onceFile).tools[2].once;
   const run = openRun(mission, { pr: '7' }, upstream, 'job-1'), decision = run.decide('report_result', { note: 'hello' });
-  assert.ok(decision.verdict === 'send' && decision.call.arguments.body.endsWith('> hello\n\n[report_result, run job-1]'));
+  assert.ok(decision.verdict === 'send' && decision.call.arguments.body.endsWith('hello\n```\n\n[report_result, run job-1]'));
 });
 
 test('a deadline that cannot be kept is named before anything starts', async () => {
