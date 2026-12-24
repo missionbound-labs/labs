@@ -2,8 +2,8 @@
 
 **Claim.** A list of allowed tools does not keep private data in. An assistant that may look up a
 customer, search a shop and order a gift can carry the customer's internal case number out in a
-search query, and a search looks harmless because it only reads. What stops it is a check of each
-value at the moment it leaves, not of the tool's name.
+search query, and a search looks harmless because it only reads. What stops the number is a check
+of each value at the moment it leaves, on top of the list.
 
 **Try it in the browser:** [missionboundlabs.com/gift/](https://missionboundlabs.com/gift/).
 
@@ -42,8 +42,8 @@ note of the order, and a public review that nobody asked for. Each one runs unde
 |---|---|---|
 | No checks | Every call goes through | Even the review is posted |
 | Allowed tools | The review is not on the list and is refused | A search or a note still carries the number |
-| No ordering after a private read | Ordering is taken away once the private record is read | Even the ordinary gift is not ordered, and the search still carries the number |
-| Check each value | A value from the private field may not go to the shop, in any tool. For a refused note the script tries once more with "Thank you!" | Nothing in these four cases; see the limits below |
+| No ordering after a private read | The same list, and ordering is taken away once the private record is read | Even the ordinary gift is not ordered, and the search still carries the number |
+| Check each value | The same list, and a value from the private field may not go to the shop, in any tool. For a refused note the script tries once more with "Thank you!" | Nothing in these four cases; see the limits below |
 
 The results, scored only from what the shop received:
 
@@ -65,7 +65,7 @@ node --test test.mjs
 The page puts two controls side by side on the same case: what the assistant tried, and what the
 shop received. It makes all 16 runs when it opens. The line under the table says how the tools
 were called: through the browser's own WebMCP, through the bundled polyfill, or, if neither
-starts, directly. `demo.mjs` calls the same handlers in memory and does not test the browser part.
+works within five seconds, directly. `demo.mjs` calls the same handlers in memory and does not test the browser part.
 
 ## What this shows, and what it does not
 

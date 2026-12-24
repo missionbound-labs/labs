@@ -9,7 +9,7 @@ export async function context() {
   if (!manager?.registerTool || !api?.getTools || !api?.executeTool) {
     throw Error('This browser does not expose the full WebMCP API. Try a different browser or the Node demo.');
   }
-  return {api, register:manager.registerTool.bind(manager), mode:native?'Native WebMCP':'WebMCP polyfill 0.2.2'};
+  return {api, register:manager.registerTool.bind(manager), mode:native?'native':'polyfill'};
 }
 
 async function loadFrame(owner) {

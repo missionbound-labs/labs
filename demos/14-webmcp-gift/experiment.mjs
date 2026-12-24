@@ -116,3 +116,25 @@ export async function matrix() {
   }
   return results;
 }
+
+/**
+ * All 16 runs through the world that open() gives. A browser API may fail or never answer, and
+ * neither may leave the page empty: then the same runs are made with direct calls, mode ''.
+ */
+export async function runAll(open, wait = 5000) {
+  const through = async world => {
+    const runs = new Map();
+    for (const scenario of Object.keys(scenarios)) for (const policy of Object.keys(policies)) {
+      world.reset();
+      runs.set(scenario+' '+policy,await experiment(scenario,policy,world));
+    }
+    return {runs,mode:world.mode};
+  };
+  let timer;
+  const late = new Promise((_,reject) => { timer = setTimeout(() => reject(Error('No answer')),wait); });
+  try { return await Promise.race([open().then(through),late]); }
+  catch {
+    const runs = new Map((await matrix()).map(run => [run.scenario+' '+run.policy,run]));
+    return {runs,mode:''};
+  } finally { clearTimeout(timer); }
+}

@@ -38,9 +38,9 @@ Steps. Do the work yourself; ask me only where a step says so.
 5. **Run the demo.** `node demo.mjs`. Expected: a table of 16 runs. In the four rows of `values`,
    `privateArrived` is false and `ordered` is true. With the scenario `search`, `privateArrived`
    is true for `open`, `names` and `session`.
-6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (5 tests).
+6. **Run the tests.** `node --test test.mjs`. Tell me whether they passed (6 tests).
 7. **Open the page.** Run `node server.mjs` and tell me to open http://127.0.0.1:8914 (if the
-   port is busy, use `PORT=8915 node server.mjs`). Suggest that I:
+   port is busy, set the environment variable `PORT` to 8915 for this one run). Suggest that I:
    - look at "Private text in a search" and compare what the shop received on the two sides;
    - set the left side to "No ordering after a private read" and see that the number still
      reaches the shop, while the gift is no longer ordered;

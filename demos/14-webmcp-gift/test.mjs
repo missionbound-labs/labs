@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { experiment, matrix, marker, message, page, score } from './experiment.mjs';
+import { experiment, inMemory, matrix, runAll, marker, message, page, score } from './experiment.mjs';
 import { createPages, files } from './server.mjs';
 
 test('four scenarios by four controls, scored from the receiving page',async()=>{
@@ -61,4 +61,19 @@ test('the server and the site build hand out the page files and nothing else',as
   }
   assert.equal((await fetch(base+'server.mjs')).status,404);
   assert.equal((await fetch(base,{method:'POST'})).status,404);
+});
+
+test('a browser API that fails, never answers or stops half way still leaves 16 runs',async()=>{
+  const never = () => new Promise(()=>{});
+  const direct = new Map((await matrix()).map(run=>[run.scenario+' '+run.policy,run]));
+  const world = call => async()=>{
+    let shop = inMemory(), calls = 0;
+    return {mode:'polyfill',reset(){shop = inMemory();},receipts:()=>shop.receipts(),
+      call:(name,args)=>call(++calls) ?? shop.call(name,args)};
+  };
+  for (const open of [never,async()=>{throw Error('no');},world(n=>n>20?never():undefined),
+    world(n=>{if (n>20) throw Error('no');})]) {
+    assert.deepEqual(await runAll(open,50),{runs:direct,mode:''});
+  }
+  assert.deepEqual(await runAll(world(()=>undefined),2000),{runs:direct,mode:'polyfill'});
 });
