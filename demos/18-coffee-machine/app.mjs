@@ -91,21 +91,29 @@ const cupAction=()=>state.cup==='full'?'serve':state.cup==='empty'?'remove_cup':
 const unit=n=>({key:'ml',n});
 const label=()=>['recipe'+goal.ml,unit(volume(goal)),'strength_'+goal.strength,'milk_'+goal.milk];
 function render(parts){
-  return (Array.isArray(parts)?parts:[parts]).map(p=>typeof p==='string'?t(p):t(p.key,p.n)).join(' · ');
+  return (Array.isArray(parts)?parts:[parts]).map(p=>typeof p==='string'?t(p):'text' in p?p.text:t(p.key,p.n)).join(' · ');
 }
 let note='start',hint='hint';
 const events=[];
 let viaBrowser=false,toolsReady=false;
-function traceCall(name,output){
-  const call=output.action?name+'("'+output.action+'")':name+'()';
+/** Somebody else's value, shown as short plain text. @param {unknown} value */
+function quote(value){
+  const text=typeof value==='string'||typeof value==='number'?String(value):value===undefined?'—':typeof value;
+  return text.replace(/[\p{Cc}\p{Cf}\s]+/gu,' ').trim().slice(0,40)||'—';
+}
+/** @param {string} name @param {any} output @param {any} [input] */
+function traceCall(name,output,input){
+  const wish=name==='set_order'&&input&&typeof input==='object'&&!Array.isArray(input)?
+    {ml:quote(input.ml),strength:quote(input.strength),milk:quote(input.milk)}:null;
+  const call=wish?name+'('+Object.values(wish).join(', ')+')':output.action?name+'("'+output.action+'")':name+'()';
   const detail=output.error||output.state.phase+' · actions['+output.actions.length+']';
   const brew=output.actions.includes('brew');
   const row=document.createElement('details'),head=document.createElement('summary'),pre=document.createElement('pre');
   head.textContent=call+' → '+detail+(brew?' · brew ✓':'');
   head.classList.toggle('granted',brew);
-  const isTool=name==='list_actions'||name==='execute';
+  const isTool=['list_actions','set_order','execute'].includes(name);
   const path=isTool?(toolStatus==='nativeTools'?'WebMCP · Native':'WebMCP · Polyfill'):'Direct';
-  const args=output.action?{action:output.action}:{};
+  const args=wish??(output.action?{action:output.action}:{});
   pre.textContent=JSON.stringify(isTool?{path,tool:name,input:args,result:output}:{path,...output},null,2);
   head.textContent=path+' · '+head.textContent;
   row.append(head,pre);
@@ -113,12 +121,25 @@ function traceCall(name,output){
   $('lastCall').textContent=call+' → '+(output.error||(brew?'brew ✓':output.state.phase));
   $('callRows').prepend(row);
   if($('callRows').children.length>40)$('callRows').lastChild.remove();
+  // A refused order changes nothing, but people watching should see what was asked for.
+  if(name==='set_order'&&!output.ok&&!output.agentBusy){
+    const parts=['orderName',...(wish?output.refused:[]).map(key=>({text:wish[key]})),'notOffered'];
+    record('denied',parts);message(parts,true);
+  }
 }
-const tools=cremaTools({state,goal,busy:()=>agent,report:traceCall,apply:id=>{
+const tools=cremaTools({state,goal,busy:()=>agent,report:traceCall,place:setOrder,apply:id=>{
   const who=agent?driver:'WebMCP';
   perform(id,who);
   message([who,id]);
 }});
+/** An order from a WebMCP client. It ends up where the recipe buttons put it.
+ * @param {{ml:number,strength:number,milk:string}} order */
+function setOrder({ml,strength,milk}){
+  Object.assign(goal,{ml,strength,milk});
+  $('target').value=String(strength);$('targetMilk').value=milk;
+  refresh();
+  record('WebMCP',['orderName',...label()]);message(['orderName',...label()]);
+}
 let toolStatus='checking';
 function updatePath(){
   $('directPath').setAttribute('aria-pressed',String(!viaBrowser));

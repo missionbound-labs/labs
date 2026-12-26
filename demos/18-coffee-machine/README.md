@@ -227,6 +227,14 @@ Use HTTPS or loopback. If Chrome requires its testing flag, enable
 `chrome://flags/#enable-webmcp-testing` and relaunch. For Edge 159+ see the
 [Microsoft testing guide](https://learn.microsoft.com/en-us/microsoft-edge/web-ai/webmcp) (web search).
 
+Three tools are registered: `list_actions` reads, `set_order` chooses the drink and `execute` makes one move.
+
+An agent that reads your words can take the whole order. Ask it for "something big and strong, but no
+cow's milk". It can send `set_order` with `{"ml":120,"strength":3,"milk":"oat"}`, and the recipe changes on the
+page as if you had pressed the buttons. **Activity** names WebMCP as the one who set it. Then ask for half a
+litre with almond milk. The machine has neither, so `set_order` returns `ok:false` with the values on offer,
+Activity shows what was refused, and the order stays as it was. By hand, without an agent:
+
 1. Run `list_actions` with `{}`. It returns the current goal, machine state and action IDs.
 2. Run `execute` with `{"action":"power_on"}`. The new observation includes the remaining
    heating time in `refreshAfterMs`. Wait, then read again.
@@ -236,10 +244,15 @@ Use HTTPS or loopback. If Chrome requires its testing flag, enable
    Check again after the indicated delay, including the frothing phase for a milk order.
    Stop at `orderReady:true`. The customer can collect the cup.
 
-Both tool names stay fixed. [The adapter](webmcp.mjs) checks each move against the live order,
-including changes made by a human. While a built-in agent owns the machine, `agentBusy` is true
-and the external action list is empty. These tools operate only on this tab's simulation.
-They cannot change the order, start Codex, edit the scene or reset the machine.
+The tool names stay fixed. [The adapter](webmcp.mjs) checks each move against the live order,
+including changes made by a human. While a built-in agent owns the machine, `agentBusy` is true,
+the external action list is empty and `set_order` is refused with `agent_busy`. Setting an order while the
+machine heats or pours changes only the order: the cup in progress is finished as it was started. These tools
+operate only on this tab's simulation. They cannot start Codex, edit the scene or reset the machine.
+
+`set_order` takes exactly three values, each from the list on the machine. The code checks them itself, because a
+browser may pass on input that breaks the schema. It cannot check that the agent understood you: a wrong but
+offered drink is a valid order, so look at the recipe on the page.
 
 ## Optional live model
 
