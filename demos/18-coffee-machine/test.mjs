@@ -79,7 +79,7 @@ test('The scoped polyfill serves the same order without a browser API',async()=>
   const tools=cremaTools({state,goal,busy:()=>true,apply:id=>execute(state,id,0)});
   assert.equal(await registerCrema(context,tools),'polyfillTools');
   const entries=await context.getTools();
-  assert.deepEqual(entries.map(t=>t.name),['list_actions','execute']);
+  assert.deepEqual(entries.map(t=>t.name),['list_actions','set_order','execute']);
   await assert.rejects(context.executeTool({...entries[0]}));
   for(let i=0;i<10;i++){
     const screen=await tools.invoke(context,origin,undefined,true);
@@ -94,7 +94,7 @@ test('The scoped polyfill serves the same order without a browser API',async()=>
   assert.equal(state.tanks.oat,120);
 });
 
-test('WebMCP registers both tools or rolls back to local controls',async()=>{
+test('WebMCP registers all three tools or rolls back to local controls',async()=>{
   const tools=cremaTools({state:initial(),goal:{ml:40,strength:2},busy:()=>false,apply:()=>{}});
   assert.equal(await registerCrema(undefined,tools),'localOnly');
   const registered=new Set();
@@ -102,13 +102,83 @@ test('WebMCP registers both tools or rolls back to local controls',async()=>{
     registered.add(tool.name);
     signal.addEventListener('abort',()=>registered.delete(tool.name));
   }};
-  assert.equal(await registerCrema({async registerTool(tool,opts){
-    if(tool===tools.act)throw Error('unsupported');
-    await context.registerTool(tool,opts);
-  }},tools),'toolError');
-  assert.equal(registered.size,0);
+  for(const broken of [tools.list,tools.order,tools.act]){
+    assert.equal(await registerCrema({async registerTool(tool,opts){
+      if(tool===broken)throw Error('unsupported');
+      await context.registerTool(tool,opts);
+    }},tools),'toolError');
+    assert.equal(registered.size,0);
+  }
   assert.equal(await registerCrema(context,tools),'nativeTools');
-  assert.deepEqual([...registered],['list_actions','execute']);
+  assert.deepEqual([...registered],['list_actions','set_order','execute']);
+});
+
+test('set_order accepts only what the machine offers and changes nothing else',async()=>{
+  const state=initial(),goal={ml:80,strength:3,milk:'none'};
+  let busy=false;
+  const placed=[],trace=[];
+  const {order,list}=cremaTools({state,goal,busy:()=>busy,apply:()=>assert.fail('moved'),now:()=>0,
+    place:next=>{placed.push(next);Object.assign(goal,next)},report:(name,result,input)=>trace.push([name,result.ok,input])});
+  const offered={ml:[...sizes],strength:[1,2,3],milk:[...milkTypes]};
+  const good={ml:120,strength:3,milk:'oat'};
+  for(const [change,refused] of /** @type {[any,string[]][]} */([[{ml:500},['ml']],[{ml:'120'},['ml']],[{ml:NaN},['ml']],[{strength:0},['strength']],[{strength:'strong'},['strength']],
+    [{milk:'almond'},['milk']],[{milk:'OAT'},['milk']],[{milk:null},['milk']],[{milk:'constructor'},['milk']],[{milk:['oat']},['milk']],[{ml:500,strength:9,milk:'rum'},['ml','strength','milk']]])){
+    const result=await order.execute({...good,...change});
+    assert.deepEqual([result.ok,result.error,result.refused],[false,'not_offered',refused],JSON.stringify(change));
+    assert.deepEqual(result.offered,offered);
+    assert.deepEqual(result.goal,goal);
+  }
+  for(const bad of [undefined,null,[],'oat',{},{ml:120},{...good,sugar:2},{...good,turn:'x'},{ml:120,strength:3,action:'brew'}]){
+    assert.equal((await order.execute(bad)).error,'invalid_input',JSON.stringify(bad));
+  }
+  busy=true;
+  assert.equal((await order.execute(good)).error,'agent_busy');
+  busy=false;
+  assert.deepEqual([placed,goal,state],[[],{ml:80,strength:3,milk:'none'},initial()]);
+  assert.ok(trace.every(([name,ok])=>name==='set_order'&&ok===false));
+  const result=await order.execute(good);
+  assert.equal(result.ok,true);
+  assert.deepEqual(result.goal,good);
+  assert.deepEqual(result.actions,orderPage(state,good).actions);
+  assert.ok(result.actions.includes('milk_oat')&&!result.actions.includes('milk_soy'));
+  assert.deepEqual([placed,goal,state],[[good],good,initial()],'the machine itself has not moved');
+  assert.deepEqual(trace.at(-1),['set_order',true,good]);
+  assert.deepEqual((await list.execute()).goal,good);
+  // What the schema tells a model is what the code accepts.
+  const {properties,required}=order.inputSchema;
+  assert.deepEqual([properties.ml.enum,properties.strength.enum,properties.milk.enum,required],[offered.ml,offered.strength,offered.milk,['ml','strength','milk']]);
+  assert.equal(order.annotations,undefined,'it is not a read-only tool');
+});
+
+test('Every order set through WebMCP can be finished, also in the middle of another one',async()=>{
+  for(const ml of sizes)for(const strength of [1,2,3])for(const milk of milkTypes)for(const phase of ['off','heating','ready','pouring','frothing','full']){
+    const state=initial(),goal={ml:40,strength:2,milk:'soy'};
+    let now=0;
+    const {order,act}=cremaTools({state,goal,busy:()=>false,now:()=>now,apply:id=>execute(state,id,now)});
+    const rest=()=>{while(state.duration)update(state,now=state.since+state.duration)};
+    if(phase!=='off'){
+      execute(state,'power_on',0);
+      if(phase!=='heating')rest();
+      if(['pouring','frothing','full'].includes(phase)){
+        execute(state,'milk_soy',now);execute(state,'brew',now);
+        if(phase!=='pouring')update(state,now=state.since+state.duration);
+        if(phase==='full')rest();
+      }
+    }
+    const before=structuredClone(state),next={ml,strength,milk};
+    const set=await order.execute(next);
+    assert.equal(set.ok,true);
+    assert.deepEqual(state,before,phase+' goes on as it was');
+    if(state.duration){assert.ok(set.refreshAfterMs>0);assert.deepEqual(set.actions.includes('brew'),false)}
+    for(let i=0;i<10&&!complete(state,goal);i++){
+      rest();
+      if(complete(state,goal))break;
+      const id=policy(orderPage(state,goal),goal);
+      assert.equal((await act.execute({action:id})).ok,true,phase+' '+id);
+    }
+    rest();
+    assert.ok(complete(state,next),phase+JSON.stringify(next));
+  }
 });
 
 test('Lesson 11 exposes the power loop and two separate, reproducible interventions',()=>{
