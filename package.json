@@ -5,7 +5,7 @@
   "description": "Small, runnable demos in governing what an AI agent's world contains",
   "type": "module",
   "engines": { "node": ">=20" },
-  "workspaces": ["demos/04-temporal-gate", "demos/17-ai-chess-arena", "demos/18-coffee-machine"],
+  "workspaces": ["demos/04-temporal-gate", "demos/17-ai-chess-arena", "demos/18-coffee-machine", "demos/26-crema-chat"],
   "scripts": {
     "test": "node --test demos/*/test.mjs demos/04-temporal-gate/manifest-spike/spike.test.mjs",
     "demo:01": "node demos/01-absent-tool/demo.mjs",
@@ -30,7 +30,9 @@
     "demo:21": "node demos/21-mission-run/demo.mjs",
     "lab:21": "node demos/21-mission-run/server.mjs",
     "demo:24": "node demos/24-checked-function/demo.mjs",
-    "lab:24": "node demos/24-checked-function/server.mjs"
+    "lab:24": "node demos/24-checked-function/server.mjs",
+    "demo:26": "node demos/26-crema-chat/demo.mjs",
+    "lab:26": "node demos/26-crema-chat/server.mjs"
   },
   "license": "MIT"
 }

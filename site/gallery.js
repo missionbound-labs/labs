@@ -28,6 +28,8 @@ const labs=[
     ['Payment consent','Согласие на оплату','אישור תשלום'],['Change the bill after approval. Which agent asks you again?','Вы одобрили 500 ₪. Что сделают четыре агента, если сумма изменится?','אישרתם 500 ₪. מי מארבעת הסוכנים יבקש אישור חדש אם הסכום ישתנה?']],
   ['18','crema','crema/','control','EN · RU · HE','#f3dac3',
     ['Crema','Crema','Crema'],['Make a coffee by hand, then let an agent take over the same 3D machine.','Приготовьте кофе сами и передайте агенту управление той же 3D-кофемашиной.','הכינו קפה בעצמכם והעבירו לסוכן את השליטה באותה מכונת קפה תלת־ממדית.']],
+  ['26','order','crema-chat/','control','EN · RU · HE','#e3dcee',
+    ['Crema with a Chat','Crema с чатом','Crema עם צ׳אט'],['Order in your own words. The model may want anything, the machine makes only what it has. The chat runs on your computer.','Закажите кофе своими словами. Модель может хотеть чего угодно, машина сделает только то, что умеет. Чат работает на вашем компьютере.','הזמינו קפה במילים שלכם. המודל יכול לרצות הכול, המכונה מכינה רק מה שיש בה. הצ׳אט פועל במחשב שלכם.']],
   ['17','chess','chess/','control','EN','#d7e6d9',
     ['AI Chess Arena','Шахматная арена','שחמט ובינה מלאכותית'],['Replay three games by one model. See how each interface handles an illegal move.','Прокрутите три партии одной модели. Проверьте, как три интерфейса реагируют на недопустимый ход.','צפו בשלושה משחקים של אותו מודל ובדקו איך כל ממשק מטפל במהלך לא חוקי.']],
   ['19','radar','air-traffic/','simulation','EN · RU','#d5e4ef',
