@@ -1,5 +1,6 @@
 // @ts-check
-import {complete,orderPage,milkDose} from './machine.mjs';
+import {complete,orderPage,milkDose,milkTypes,sizes,doses} from './machine.mjs';
+const strengths=doses.map((_,i)=>i+1);
 const polyfills=new WeakSet();
 
 /** Page-only subset used by Crema. Never replace the browser's document.modelContext.
@@ -55,6 +56,37 @@ export function cremaTools({state,goal,busy,apply,now=()=>performance.now(),repo
     cancel();
     return true;
   }
+  const set={
+    name:'set_order',
+    description:'For a new drink call set_order first, then follow list_actions and execute one listed action at a time. This selects a simulated order without brewing. For relative requests read the current goal first. Never substitute unsupported ingredients or sizes.',
+    inputSchema:{type:'object',properties:{
+      ml:{type:'integer',enum:sizes,description:'Coffee only, before any milk.'},
+      strength:{type:'integer',enum:strengths,description:'1 mild, 2 medium, 3 strong.'},
+      milk:{type:'string',enum:milkTypes,description:'Dairy is cow’s milk. Choose none for black coffee.'}
+    },required:['ml','strength','milk'],additionalProperties:false},
+    /** @param {unknown} input */
+    async execute(input){
+      /** @param {string} [error] */
+      const finish=error=>{
+        const result={...observe(),ok:!error,...(error?{error}:{})};
+        report('set_order',result);
+        return result;
+      };
+      if(busy())return finish('agent_busy');
+      if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==3||
+        !['ml','strength','milk'].every(key=>Object.hasOwn(input,key))){
+        return finish('invalid_input: provide only ml, strength and milk');
+      }
+      const {ml,strength,milk}=/** @type {Required<import('./machine.mjs').Order>} */(input);
+      if(!sizes.includes(ml)||!strengths.includes(strength)||!milkTypes.includes(milk)){
+        return finish(`Choose ml from ${sizes.join(', ')}, strength from ${strengths.join(', ')} and milk from ${milkTypes.join(', ')}.`);
+      }
+      if(['heating','pouring','frothing'].includes(state.phase))return finish(`Machine is ${state.phase}. Wait refreshAfterMs and try again.`);
+      if(state.cup==='full')return finish('Cup full. Use execute with serve before setting another order.');
+      Object.assign(goal,{ml,strength,milk});
+      return finish();
+    }
+  };
   const list={
     name:'list_actions',
     description:'Read the simulated Crema coffee machine and the order selected on the page. ml is coffee only, milk adds milkDoseMl. Use only actions listed now. If agentBusy, leave control to the active agent. During heating, pouring or frothing wait refreshAfterMs before reading again. Stop when orderReady unless asked to serve.',
@@ -112,17 +144,18 @@ export function cremaTools({state,goal,busy,apply,now=()=>performance.now(),repo
       return output;
     }finally{if(pending===ticket)cancel()}
   }
-  return {list,act,observe,invoke,cancel};
+  return {list,act,set,observe,invoke,cancel};
 }
 
-/** Register the pair together. Roll back the first registration if the second fails.
+/** Roll back all registrations if any tool fails.
  * @param {any} context @param {ReturnType<typeof cremaTools>} tools */
-export async function registerCrema(context,{list,act}){
+export async function registerCrema(context,{list,act,set}){
   if(typeof context?.registerTool!=='function')return 'localOnly';
   const controller=new AbortController();
   try{
     await context.registerTool(list,{signal:controller.signal});
     await context.registerTool(act,{signal:controller.signal});
+    await context.registerTool(set,{signal:controller.signal});
     return polyfills.has(context)?'polyfillTools':'nativeTools';
   }catch{
     controller.abort();

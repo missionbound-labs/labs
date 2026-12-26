@@ -227,6 +227,14 @@ Use HTTPS or loopback. If Chrome requires its testing flag, enable
 `chrome://flags/#enable-webmcp-testing` and relaunch. For Edge 159+ see the
 [Microsoft testing guide](https://learn.microsoft.com/en-us/microsoft-edge/web-ai/webmcp) (web search).
 
+For a new drink, call `set_order` first with all three fields, for example
+`{"ml":80,"strength":3,"milk":"none"}`. Use a coffee volume from [volume.json](volume.json),
+strength 1 (mild), 2 (medium) or 3 (strong), and milk `none`, `dairy`, `oat` or `soy`.
+Milk adds 60 ml. The order panel updates immediately and Activity identifies WebMCP.
+For a relative request, read the current goal with `list_actions` before choosing the new values.
+Unsupported orders leave the goal and machine unchanged. Wait out heating, pouring or
+frothing. If a previous drink is still in the cup, serve it with `execute` before ordering again.
+
 1. Run `list_actions` with `{}`. It returns the current goal, machine state and action IDs.
 2. Run `execute` with `{"action":"power_on"}`. The new observation includes the remaining
    heating time in `refreshAfterMs`. Wait, then read again.
@@ -236,10 +244,10 @@ Use HTTPS or loopback. If Chrome requires its testing flag, enable
    Check again after the indicated delay, including the frothing phase for a milk order.
    Stop at `orderReady:true`. The customer can collect the cup.
 
-Both tool names stay fixed. [The adapter](webmcp.mjs) checks each move against the live order,
+All three tool names stay fixed. [The adapter](webmcp.mjs) checks each move against the live order,
 including changes made by a human. While a built-in agent owns the machine, `agentBusy` is true
 and the external action list is empty. These tools operate only on this tab's simulation.
-They cannot change the order, start Codex, edit the scene or reset the machine.
+They cannot start Codex, edit the scene or reset the machine.
 
 ## Optional live model
 
