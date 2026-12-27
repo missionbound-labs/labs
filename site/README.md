@@ -19,6 +19,7 @@ can request a translated guide. Crema updates the guide when the machine languag
 | `/gift/` | Demo 14 runs four cases under four controls, with WebMCP tools on two local pages. The experiment is that of the terminal version. |
 | `/chess/` | Demo 17 supplies recorded games and generates scripted positions at build time. |
 | `/crema/`, `/crema/cafe.html`, `/crema/transfer.html` | Demo 18 supplies the machine, café simulation and transfer learning experiment. |
+| `/crema-chat/` | Demo 26 is the Crema machine with a free-text order. The public page has no model: the chat explains how to run it on your computer. |
 | `/air-traffic/`, `/air-traffic/capacity.html` | Demo 19 supplies the four-controller simulation and throughput experiment. |
 
 In a clean checkout with Node 22 or later, run

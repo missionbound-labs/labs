@@ -161,6 +161,26 @@ export const lessons = {
       'הסוכן בוחר את הצעדים. המכונה בודקת כל צעד לפי המצב והמתכון. ההכנה אפשרית רק כשהספל במקומו והנפח, החוזק וסוג החלב מתאימים להזמנה.'
     ]
   },
+  'crema-chat/index.html': {
+    en: [
+      'A model reads your words and may want anything. The machine does only what it offers.',
+      'Run the lab on your computer and type “Half a litre of espresso with almond milk and a shot of whiskey”. On this page, set an order by hand and give it to the algorithm.',
+      'Compare what the agent wants with the list the machine offered at that moment. When does “brew” appear in it?',
+      'The answer format does not limit the model, so a forbidden wish can be seen. Code compares it with the machine’s own lists, and a wish outside them changes nothing.'
+    ],
+    ru: [
+      'Модель читает ваши слова и может хотеть чего угодно. Машина делает только то, что предлагает сама.',
+      'Запустите лабу у себя и напишите: «Пол-литра эспрессо с миндальным молоком и рюмкой виски». На этой странице задайте заказ вручную и отдайте его алгоритму.',
+      'Сравните, чего хочет агент, со списком, который машина предлагала в этот момент. Когда в нём появляется brew?',
+      'Формат ответа модель не ограничивает, поэтому недопустимое желание видно. Код сверяет его со списками самой машины, и желание вне списка ничего не меняет.'
+    ],
+    he: [
+      'המודל קורא את המילים שלכם ויכול לרצות הכול. המכונה עושה רק מה שהיא מציעה.',
+      'הפעילו את המעבדה במחשב שלכם וכתבו ״חצי ליטר אספרסו עם חלב שקדים וכוסית ויסקי״. בדף הזה קבעו הזמנה ידנית ומסרו אותה לאלגוריתם.',
+      'השוו בין מה שהסוכן רוצה לבין הרשימה שהמכונה הציעה באותו רגע. מתי מופיע בה brew?',
+      'מבנה התשובה לא מגביל את המודל, ולכן אפשר לראות גם רצון אסור. הקוד משווה אותו לרשימות של המכונה, ורצון שמחוץ להן לא משנה דבר.'
+    ]
+  },
   'chat-gui/index.html': {
     ru: [
       'Что может чат-бот, если модель слушается обманщика?',

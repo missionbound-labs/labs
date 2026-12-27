@@ -1,0 +1,6 @@
+{
+  "name": "@missionbound-labs/demo-26-crema-chat",
+  "private": true,
+  "type": "module",
+  "dependencies": {"three":"0.180.0"}
+}

@@ -44,6 +44,19 @@ for(const name of ['cafe','transfer']){
     .replace('<div class="brand">','<a href="../#experiments" class="brand" style="text-decoration:none">').replace('Crema</div><h1','Crema</a><h1');
   await write(name+'.html',page);
 }
+// Demo 26 is a copy of Crema with a chat. It has its own folder on the site and shares no file with /crema/.
+const chatSource=join(root,'demos/26-crema-chat'),chatOut=join(dist,'crema-chat');
+await mkdir(chatOut,{recursive:true});
+for(const name of ['app','chat','setup','i18n','machine','volume','neural','scene','sound','webmcp','site-driver']){
+  const code=(await readFile(join(chatSource,name+'.mjs'),'utf8')).replaceAll(".mjs'",".js'");
+  if(/['"]node:|['"]\/(order|move|capabilities)['"]/.test(code))throw Error('Unexpected server dependency in '+name);
+  await writeFile(join(chatOut,(name==='site-driver'?'driver':name)+'.js'),code);
+}
+const chatPage=(await readFile(join(chatSource,'index.html'),'utf8')).replace('./app.mjs','./app.js')
+  .replace('<div class="brand">','<a class="brand" href="../" style="text-decoration:none;color:inherit">').replace('</span></div>','</span></a>');
+if(!chatPage.includes('id="chatForm"')||!chatPage.includes('</span></a>'))throw Error('Check Crema chat markup');
+await writeFile(join(chatOut,'index.html'),chatPage);
+for(const name of ['style.css','chat.css','crema.glb','volume.json','weights.json'])await copyFile(join(chatSource,name),join(chatOut,name));
 const chess=join(dist,'chess');
 await mkdir(chess,{recursive:true});
 const scripted={};
@@ -80,9 +93,11 @@ for (const [directory,output,files] of bundles){
 for (const file of ['LICENSE','build/three.core.min.js','build/three.module.min.js',
   'examples/jsm/loaders/GLTFLoader.js','examples/jsm/utils/BufferGeometryUtils.js',
   'examples/jsm/environments/RoomEnvironment.js','examples/jsm/controls/OrbitControls.js']) {
-  const target = join(out,file.replace(/^(build|examples\/jsm)\//,'').replace('LICENSE','THREE-LICENSE.txt'));
-  await mkdir(dirname(target),{recursive:true});
-  await copyFile(join(three,file),target);
+  for (const folder of [out,chatOut]) {
+    const target = join(folder,file.replace(/^(build|examples\/jsm)\//,'').replace('LICENSE','THREE-LICENSE.txt'));
+    await mkdir(dirname(target),{recursive:true});
+    await copyFile(join(three,file),target);
+  }
 }
 
 // Only the static site gets gallery guides. The standalone labs keep their original UI.
