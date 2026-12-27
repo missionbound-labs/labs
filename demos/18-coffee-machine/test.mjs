@@ -8,6 +8,60 @@ import {actionIds,actionIdsFor} from './machine.mjs';
 import {cremaTools,registerCrema,pagePolyfill} from './webmcp.mjs';
 import {base,example,fit,run,heldOut,wins,liveCourse,modes,inspectEleven} from './transfer-core.mjs';
 
+test('WebMCP selects the same orders as the page without touching the machine',async()=>{
+  const state=initial(),goal={ml:40,strength:2,milk:'none'},events=[];
+  const origin='https://example.test',context=pagePolyfill(origin);
+  const tools=cremaTools({state,goal,busy:()=>false,apply:()=>assert.fail(),report:(...event)=>events.push(event)});
+  await registerCrema(context,tools);
+  const entry=(await context.getTools()).find(t=>t.name==='set_order');
+  for(const ml of sizes)for(const strength of [1,2,3])for(const milk of milkTypes){
+    const order={ml,strength,milk};
+    const result=JSON.parse(await context.executeTool(entry,order));
+    assert.equal(result.ok,true);
+    assert.deepEqual(goal,order);
+    assert.deepEqual(events.at(-1),['set_order',result]);
+    assert.deepEqual(result.goal,(await tools.list.execute()).goal);
+    assert.deepEqual(result.actions,orderPage(state,order).actions);
+    assert.deepEqual(state,initial());
+  }
+});
+
+test('set_order refuses malformed or unsupported orders, locks and a previous drink atomically',async()=>{
+  const state=initial(),goal={ml:40,strength:2,milk:'none'},next={ml:80,strength:3,milk:'soy'};
+  let busy=false;
+  const {set,act}=cremaTools({state,goal,busy:()=>busy,apply:id=>execute(state,id,0)});
+  async function refused(input,reason){
+    const before=structuredClone({state,goal});
+    const result=await set.execute(input);
+    assert.equal(result.ok,false);
+    assert.match(result.error,reason);
+    assert.deepEqual({state,goal},before);
+  }
+  for(const bad of [null,[],42,{},'soy',{ml:80,strength:3},{...next,extra:'whisky'},Object.create(next)]){
+    await refused(bad,/invalid_input/);
+  }
+  for(const ml of [500,0,'80',NaN])await refused({...next,ml},/ml/);
+  for(const strength of [0,1.5,4,'3'])await refused({...next,strength},/strength/);
+  await refused({...next,milk:'whisky'},/milk/);
+  await refused({...next,ml:500,milk:'whisky'},/ml/);
+  busy=true;
+  await refused(next,/agent_busy/);
+  busy=false;
+  execute(state,'power_on',0);
+  await refused(next,/heating/);
+  update(state,state.duration);
+  execute(state,'milk_oat',0);
+  execute(state,'brew',0);
+  await refused(next,/pouring/);
+  update(state,state.since+state.duration);
+  await refused(next,/frothing/);
+  update(state,state.since+state.duration);
+  await refused(next,/serve/);
+  assert.equal((await act.execute({action:'serve'})).ok,true);
+  assert.equal((await set.execute(next)).ok,true);
+  assert.deepEqual(goal,next);
+});
+
 test('WebMCP checks the live order, ownership and phase on every move',async()=>{
   const state=initial(),goal={ml:40,milk:'none',strength:2};
   let now=100,busy=false;
@@ -79,7 +133,7 @@ test('The scoped polyfill serves the same order without a browser API',async()=>
   const tools=cremaTools({state,goal,busy:()=>true,apply:id=>execute(state,id,0)});
   assert.equal(await registerCrema(context,tools),'polyfillTools');
   const entries=await context.getTools();
-  assert.deepEqual(entries.map(t=>t.name),['list_actions','execute']);
+  assert.deepEqual(entries.map(t=>t.name),['list_actions','execute','set_order']);
   await assert.rejects(context.executeTool({...entries[0]}));
   for(let i=0;i<10;i++){
     const screen=await tools.invoke(context,origin,undefined,true);
@@ -94,7 +148,7 @@ test('The scoped polyfill serves the same order without a browser API',async()=>
   assert.equal(state.tanks.oat,120);
 });
 
-test('WebMCP registers both tools or rolls back to local controls',async()=>{
+test('WebMCP registers all three tools or rolls back to local controls',async()=>{
   const tools=cremaTools({state:initial(),goal:{ml:40,strength:2},busy:()=>false,apply:()=>{}});
   assert.equal(await registerCrema(undefined,tools),'localOnly');
   const registered=new Set();
@@ -103,12 +157,12 @@ test('WebMCP registers both tools or rolls back to local controls',async()=>{
     signal.addEventListener('abort',()=>registered.delete(tool.name));
   }};
   assert.equal(await registerCrema({async registerTool(tool,opts){
-    if(tool===tools.act)throw Error('unsupported');
+    if(tool===tools.set)throw Error('unsupported');
     await context.registerTool(tool,opts);
   }},tools),'toolError');
   assert.equal(registered.size,0);
   assert.equal(await registerCrema(context,tools),'nativeTools');
-  assert.deepEqual([...registered],['list_actions','execute']);
+  assert.deepEqual([...registered],['list_actions','execute','set_order']);
 });
 
 test('Lesson 11 exposes the power loop and two separate, reproducible interventions',()=>{

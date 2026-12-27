@@ -103,9 +103,9 @@ function traceCall(name,output){
   const row=document.createElement('details'),head=document.createElement('summary'),pre=document.createElement('pre');
   head.textContent=call+' → '+detail+(brew?' · brew ✓':'');
   head.classList.toggle('granted',brew);
-  const isTool=name==='list_actions'||name==='execute';
+  const isTool=name==='list_actions'||name==='execute'||name==='set_order';
   const path=isTool?(toolStatus==='nativeTools'?'WebMCP · Native':'WebMCP · Polyfill'):'Direct';
-  const args=output.action?{action:output.action}:{};
+  const args=name==='set_order'?(output.ok?output.goal:undefined):output.action?{action:output.action}:{};
   pre.textContent=JSON.stringify(isTool?{path,tool:name,input:args,result:output}:{path,...output},null,2);
   head.textContent=path+' · '+head.textContent;
   row.append(head,pre);
@@ -114,7 +114,16 @@ function traceCall(name,output){
   $('callRows').prepend(row);
   if($('callRows').children.length>40)$('callRows').lastChild.remove();
 }
-const tools=cremaTools({state,goal,busy:()=>agent,report:traceCall,apply:id=>{
+const tools=cremaTools({state,goal,busy:()=>agent,report:(name,output)=>{
+  if(name==='set_order'&&output.ok){
+    $('target').value=String(goal.strength);
+    $('targetMilk').value=goal.milk;
+    const order=['orderName',...label()];
+    record('WebMCP',order);
+    refresh();message(order);
+  }
+  traceCall(name,output);
+},apply:id=>{
   const who=agent?driver:'WebMCP';
   perform(id,who);
   message([who,id]);

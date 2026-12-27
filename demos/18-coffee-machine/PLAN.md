@@ -149,7 +149,9 @@ choice of the next move to the actor.
   Adding a temporary fifth row to the JSON alone exposed a 140 ml stop, card and agent action.
 - [ ] Automate the browser comparison and demonstrate a failing check with a stale dial.
 
-### Two stable tools and WebMCP
+### Three stable WebMCP tools
+
+- [x] Let a browser agent choose a supported recipe with `set_order` before the action loop.
 
 - [x] Keep `list_actions()` and `execute({ action })` stable. Return the current observation
   and next choices after a move. During heating or pouring, show when to refresh without
